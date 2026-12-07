@@ -6390,7 +6390,8 @@
               y: Number(py.toFixed(2)),
               z: Number(pz.toFixed(2)),
               yaw: Number(yaw.toFixed(2)),
-              seated: (STATE.seatedStoolIdx >= 0 || STATE.inFerris || STATE.inCoaster || STATE.inSleigh || STATE.inHotSpring)
+              seated: (STATE.seatedStoolIdx >= 0 || STATE.inFerris || STATE.inCoaster || STATE.inSleigh || STATE.inHotSpring),
+              ride: STATE.inFerris ? { type: 'ferris', seat: STATE.ferrisSeatSide } : (STATE.inCoaster ? { type: 'coaster', car: STATE.coasterCarIdx } : null)
             });
           }
 
@@ -6402,20 +6403,48 @@
             }
             const prevX = r.avatar.root.position.x;
             const prevZ = r.avatar.root.position.z;
-            r.avatar.root.position.lerp(r.targetPos, 0.18);
-            const moveDist = Math.hypot(r.avatar.root.position.x - prevX, r.avatar.root.position.z - prevZ);
+            const rideInfo = r.data.ride;
+            let moveDist = 0;
 
-            // Smooth shortest-angle yaw interpolation
-            let diff = r.targetYaw - r.avatar.root.rotation.y;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            r.avatar.root.rotation.y += diff * 0.18;
-
-            if (r.data.seated) {
-              r.avatar.bodyPivot.position.y = -0.32;
-              r.avatar.leftArm.rotation.x = -0.35;
-              r.avatar.rightArm.rotation.x = -0.35;
+            if (rideInfo && rideInfo.type === 'ferris' && ferrisCabins[0]) {
+              // Anchor directly onto the Ferris cabin velvet bench (no eyeHeight drop, no lerp lag!)
+              const rSeatZ = rideInfo.seat === 1 ? -0.56 : 0.56;
+              const rCabPos = new THREE.Vector3(0, -2.06, rSeatZ);
+              ferrisCabins[0].localToWorld(rCabPos);
+              r.avatar.root.position.copy(rCabPos);
+              r.avatar.root.scale.setScalar(0.78);
+              r.avatar.root.rotation.y = ferrisGroup.rotation.y + (rideInfo.seat === 1 ? 0 : Math.PI);
+              r.avatar.bodyPivot.position.y = 0;
+              r.avatar.leftArm.rotation.x = -0.32;
+              r.avatar.rightArm.rotation.x = -0.32;
+            } else if (rideInfo && rideInfo.type === 'coaster' && coasterCars.length > 0) {
+              // Anchor directly inside the player's coaster sleigh car (even if they use 3rd-person cam!)
+              const rCar = coasterCars[rideInfo.car || 0] || coasterCars[0];
+              const rCarPos = new THREE.Vector3(0, 0.34, -0.05);
+              rCar.localToWorld(rCarPos);
+              r.avatar.root.position.copy(rCarPos);
+              r.avatar.root.scale.setScalar(0.82);
+              const carFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(rCar.getWorldQuaternion(new THREE.Quaternion()));
+              r.avatar.root.rotation.y = Math.atan2(carFwd.x, carFwd.z);
+              r.avatar.bodyPivot.position.y = 0;
+              r.avatar.leftArm.rotation.x = -0.55;
+              r.avatar.rightArm.rotation.x = -0.55;
             } else {
+              r.avatar.root.scale.setScalar(1);
+              r.avatar.root.position.lerp(r.targetPos, 0.18);
+              moveDist = Math.hypot(r.avatar.root.position.x - prevX, r.avatar.root.position.z - prevZ);
+
+              // Smooth shortest-angle yaw interpolation
+              let diff = r.targetYaw - r.avatar.root.rotation.y;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              r.avatar.root.rotation.y += diff * 0.18;
+
+              if (r.data.seated) {
+                r.avatar.bodyPivot.position.y = -0.06;
+                r.avatar.leftArm.rotation.x = -0.35;
+                r.avatar.rightArm.rotation.x = -0.35;
+              } else {
               r.avatar.bodyPivot.position.y = moveDist > 0.01 ? Math.abs(Math.sin(r.avatar.walkPhase)) * 0.09 : 0;
               if (moveDist > 0.008) {
                 r.avatar.walkPhase += moveDist * 5.2;
@@ -6431,6 +6460,8 @@
                 r.avatar.leftArm.rotation.x *= 0.85;
                 r.avatar.rightArm.rotation.x *= 0.85;
               }
+            }
+
             }
 
             if (r.avatar.chatSprite.visible && nowMs > r.avatar.chatUntil) {
@@ -9069,7 +9100,7 @@
         }
 
         // ---- FERRIS WHEEL, ROLLER COASTER & SHOOTING TARGETS ANIMATION ----
-        ferrisWheelPivot.rotation.z += dt * 0.18;
+        ferrisWheelPivot.rotation.z = ((Date.now() * 0.001) * 0.18) % (Math.PI * 2);
         ferrisCabins.forEach((cab) => { cab.rotation.z = -ferrisWheelPivot.rotation.z; });
         if (STATE.inFerris && STATE.viewMode === 'walk') {
           const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;

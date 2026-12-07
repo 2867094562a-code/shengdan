@@ -638,6 +638,117 @@
       color: #6ee7b7;
     }
 
+    /* Public Chat Feed (Bottom-Left Translucent Glass Box) */
+    .chat-panel {
+      position: fixed;
+      bottom: calc(82px + var(--safe-bottom));
+      left: 14px;
+      width: min(290px, 68vw);
+      z-index: 23;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    body.walk-mode.show-touch-ui .chat-panel {
+      bottom: calc(205px + var(--safe-bottom));
+    }
+
+    .hud-hidden .chat-panel {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chat-panel.collapsed .chat-log,
+    .chat-panel.collapsed .chat-input-row {
+      opacity: 0;
+      max-height: 0;
+      padding: 0;
+      margin: 0;
+      overflow: hidden;
+      pointer-events: none;
+      border-width: 0;
+    }
+
+    .chat-head {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(10, 16, 30, 0.52);
+      border: 1px solid rgba(255, 232, 180, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 11px;
+      font-weight: 600;
+      color: #fef3c7;
+      cursor: pointer;
+    }
+
+    .chat-log {
+      max-height: 138px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(8, 14, 28, 0.44);
+      border: 1px solid rgba(255, 232, 180, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      line-height: 1.4;
+      transition: all 0.28s ease;
+      scrollbar-width: none;
+    }
+
+    .chat-log::-webkit-scrollbar { display: none; }
+
+    .chat-line {
+      color: #f8fafc;
+      word-break: break-word;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .chat-line .chat-name {
+      color: #fde68a;
+      font-weight: 700;
+      margin-right: 5px;
+    }
+
+    .chat-line.sys {
+      color: #93c5fd;
+      font-size: 11px;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 6px;
+      transition: all 0.28s ease;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 232, 180, 0.24);
+      background: rgba(8, 14, 28, 0.62);
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+    }
+
+    .chat-input-row input:focus {
+      border-color: var(--accent);
+    }
+
     .minimap-legend {
       font-size: 10px;
       color: rgba(226, 232, 240, 0.72);
@@ -1281,12 +1392,58 @@
       display: none;
     }
 
+    .mp-progress-bar {
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .mp-offset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 10px;
+      color: rgba(226, 232, 240, 0.72);
+    }
+
+    .mp-offset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fef3c7;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .mini-player.collapsed .mp-offset-row {
+      display: none !important;
+    }
+
     @media (max-width: 640px) {
-      .brand-title { font-size: 12px; }
+      .top-hud { top: calc(8px + var(--safe-top)); left: 8px; right: 8px; gap: 6px; }
+      .brand-pill { padding: 5px 10px; gap: 5px; }
+      .brand-title { font-size: 11px; }
+      .smash-badge { padding: 5px 9px; font-size: 11px; }
+      .room-pill { padding: 5px 9px; font-size: 11px; }
+      .icon-btn { height: 32px; padding: 0 9px; }
       .icon-btn span.btn-text { display: none; }
-      .icon-btn { padding: 0 10px; }
-      .quick-btn { padding: 8px 9px; font-size: 12px; }
       .walk-hint-pill { display: none !important; }
+
+      .bottom-dock { width: calc(100vw - 14px); bottom: calc(8px + var(--safe-bottom)); }
+      .quick-bar { padding: 5px 6px; gap: 4px; }
+      .quick-btn { padding: 7px 6px; font-size: 11px; gap: 3px; }
+      .quick-btn .ico { width: 13px; height: 13px; }
+      .drawer-panel { max-height: 60vh; padding: 13px 12px; border-radius: 18px; -webkit-overflow-scrolling: touch; }
+      .chip-btn { padding: 7px 10px; font-size: 11px; }
+
+      .mini-player { top: calc(46px + var(--safe-top)); right: 8px; width: 196px; padding: 8px 10px; }
+      .chat-panel { left: 8px; width: min(240px, 64vw); bottom: calc(66px + var(--safe-bottom)); }
+      body.walk-mode.show-touch-ui .chat-panel { bottom: calc(66px + var(--safe-bottom)); left: 50%; transform: translateX(-50%); align-items: center; }
+      .minimap-wrap { right: 8px; width: 176px; bottom: calc(68px + var(--safe-bottom)); padding: 8px; }
+      #minimap-canvas { width: 156px; height: 156px; }
+      #audio-welcome { bottom: calc(68px + var(--safe-bottom)); padding: 8px 11px; }
+      .context-action-bar { bottom: calc(68px + var(--safe-bottom)); }
     }
   </style>
 </head>
@@ -1361,6 +1518,13 @@
     <div class="mp-vol-row" style="display:flex;align-items:center;gap:6px;">
       <svg class="ico" style="width:12px;height:12px;opacity:0.75;"><use href="#ic-volume" /></svg>
       <input type="range" id="mini-vol-slider" min="0" max="100" value="82" style="flex:1;height:3px;accent-color:#f6c453;cursor:pointer;" title="调节音乐音量" />
+    </div>
+    <div class="mp-offset-row">
+      <span>歌词微调 <strong id="lyric-offset-val" style="color:#fde68a;">+0.0s</strong></span>
+      <div style="display:flex;gap:3px;">
+        <button class="mp-offset-btn" id="lyric-slower-btn" title="歌词延后0.5秒">-0.5s</button>
+        <button class="mp-offset-btn" id="lyric-faster-btn" title="歌词提前0.5秒">+0.5s</button>
+      </div>
     </div>
     <div class="mp-lyric-box">
       <div id="mini-lyric-curr" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">准备播放圣诞歌单...</div>
@@ -1446,6 +1610,21 @@
     </div>
   </div>
 
+  <!-- Public Chat Feed (Shows all messages + syncs 3D head bubbles!) -->
+  <div class="chat-panel" id="chat-panel">
+    <button class="chat-head" id="chat-collapse-btn" title="展开/收起公屏聊天">
+      <svg class="ico" style="width:13px;height:13px;"><use href="#ic-send" /></svg>
+      <span>雪村公屏</span>
+    </button>
+    <div class="chat-log" id="chat-log">
+      <div class="chat-line sys">欢迎来到圣诞雪村！按回车或下方输入即可公屏发言，对应人物头顶也会同步弹出气泡。</div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="public-chat-input" maxlength="40" placeholder="说点什么（回车发送）..." />
+      <button class="chip-btn active" id="public-chat-send" style="padding:5px 11px;">发送</button>
+    </div>
+  </div>
+
   <!-- Press-M Interactive Snow Village Minimap -->
   <div class="minimap-wrap" id="minimap-wrap">
     <div class="minimap-head">
@@ -1515,6 +1694,7 @@
       <div class="panel-row">
         <span class="panel-label"><svg class="ico"><use href="#ic-users" /></svg>我的昵称</span>
         <input class="mp-input" id="mp-nick-input" maxlength="12" placeholder="输入昵称（如：圣诞旅人）" />
+        <button class="chip-btn active" id="mp-nick-save-btn">确认改名</button>
       </div>
       <div class="panel-row">
         <span class="panel-label"><svg class="ico"><use href="#ic-spark" /></svg>角色形象</span>
@@ -1523,6 +1703,10 @@
           <button class="chip-btn" data-avatar="elf">驯鹿角精灵</button>
           <button class="chip-btn" data-avatar="gingerbread">糖霜姜饼人</button>
           <button class="chip-btn" data-avatar="penguin">围巾小企鹅</button>
+          <button class="chip-btn" data-avatar="santa">圣诞老人</button>
+          <button class="chip-btn" data-avatar="polarbear">极地小白熊</button>
+          <button class="chip-btn" data-avatar="deerboy">暖绒驯鹿人</button>
+          <button class="chip-btn" data-avatar="treesprite">金星圣诞树精</button>
         </div>
       </div>
 
@@ -5207,6 +5391,61 @@
           leftArm.position.set(-0.36, 0.92, 0); leftArm.add(flipL);
           const flipR = flipL.clone();
           rightArm.position.set(0.36, 0.92, 0); rightArm.add(flipR);
+        } else if (type === 'santa') {
+          const redM = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.65 });
+          const whiteM = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+          const skinM = new THREE.MeshStandardMaterial({ color: 0xfde2c4, roughness: 0.65 });
+          const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), redM); belly.scale.set(1, 1.22, 0.95); belly.position.y = 0.68;
+          const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.42, 0.11, 16), hoofMat); belt.position.y = 0.65;
+          const trim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 8, 16), whiteM); trim.rotation.x = Math.PI / 2; trim.position.y = 0.25;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), skinM); head.position.y = 1.32;
+          const beard = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), whiteM); beard.position.set(0, 1.18, 0.16);
+          const hat = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.48, 12), redM); hat.position.y = 1.72; hat.rotation.z = -0.18;
+          const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.055, 8, 14), whiteM); hatBrim.rotation.x = Math.PI / 2; hatBrim.position.y = 1.5;
+          const pom = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), whiteM); pom.position.set(0.08, 1.94, 0);
+          bodyPivot.add(belly, belt, trim, head, beard, hat, hatBrim, pom);
+          const slL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.075, 0.44, 8), redM); slL.position.y = -0.18;
+          leftArm.position.set(-0.4, 1.0, 0); leftArm.add(slL);
+          const slR = slL.clone(); rightArm.position.set(0.4, 1.0, 0); rightArm.add(slR);
+        } else if (type === 'polarbear') {
+          const bearM = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.78 });
+          const scarfB = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.7 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), bearM); body.scale.set(1, 1.25, 0.95); body.position.y = 0.65;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), bearM); head.position.y = 1.32;
+          const snout = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), bearM); snout.position.set(0, 1.26, 0.25);
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeDarkMat); nose.position.set(0, 1.29, 0.35);
+          [-0.2, 0.2].forEach((ex) => {
+            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), bearM); ear.position.set(ex, 1.56, 0); bodyPivot.add(ear);
+          });
+          const scf = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.07, 8, 14), scarfB); scf.rotation.x = Math.PI / 2; scf.position.y = 1.08;
+          bodyPivot.add(body, head, snout, nose, scf);
+          const pawL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.075, 0.42, 8), bearM); pawL.position.y = -0.18;
+          leftArm.position.set(-0.4, 0.98, 0); leftArm.add(pawL);
+          const pawR = pawL.clone(); rightArm.position.set(0.4, 0.98, 0); rightArm.add(pawR);
+        } else if (type === 'deerboy') {
+          const coatM = new THREE.MeshStandardMaterial({ color: 0x9a5b2c, roughness: 0.75 });
+          const skinM = new THREE.MeshStandardMaterial({ color: 0xfde2c4, roughness: 0.65 });
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.88, 14), coatM); body.position.y = 0.62;
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), skinM); head.position.y = 1.3;
+          const rNose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), btnRedMat); rNose.position.set(0, 1.28, 0.26);
+          const scf = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.065, 8, 14), btnRedMat); scf.rotation.x = Math.PI / 2; scf.position.y = 1.06;
+          [-1, 1].forEach((sd) => {
+            const a1 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.036, 0.42, 7), antlerMat);
+            a1.position.set(sd * 0.16, 1.66, 0); a1.rotation.z = -sd * 0.35;
+            const a2 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.24, 6), antlerMat);
+            a2.position.set(sd * 0.26, 1.72, 0.08); a2.rotation.x = 0.55;
+            bodyPivot.add(a1, a2);
+          });
+          bodyPivot.add(body, head, rNose, scf);
+          const arL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.065, 0.42, 8), coatM); arL.position.y = -0.18;
+          leftArm.position.set(-0.34, 0.98, 0); leftArm.add(arL);
+          const arR = arL.clone(); rightArm.position.set(0.34, 0.98, 0); rightArm.add(arR);
+        } else if (type === 'treesprite') {
+          const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.72, 10), pineDarkMat); c1.position.y = 0.46;
+          const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.68, 10), pineMidMat); c2.position.y = 0.94;
+          const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.56, 10), pineDarkMat); c3.position.y = 1.38;
+          const topSt = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), miniStarMat); topSt.position.y = 1.75;
+          bodyPivot.add(c1, c2, c3, topSt);
         } else {
           const gb = buildGingerbreadMan(2.15);
           gb.position.y = 0.85;
@@ -5214,7 +5453,7 @@
         }
 
         // Eyes for snowman/elf/penguin
-        if (type !== 'gingerbread') {
+        if (type !== 'gingerbread' && type !== 'treesprite') {
           const ey = type === 'snowman' ? 1.48 : type === 'elf' ? 1.35 : 1.32;
           [-0.085, 0.085].forEach((ex) => {
             const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeDarkMat);
@@ -5289,10 +5528,21 @@
           modeTag.textContent = this.transport === 'webrtc' ? (this.isHost ? '房主 · P2P在线' : '已连入 · P2P在线') : '本地多窗口联机';
 
           let html = `<span class="mp-member-tag">${this.myNick} (我${this.isHost ? '·房主' : ''})</span>`;
-          this.remotes.forEach((r) => {
-            html += `<span class="mp-member-tag">${r.data.nick || '好友'}</span>`;
+          this.remotes.forEach((r, rid) => {
+            html += `<button class="mp-member-tag" data-tp-id="${rid}" style="cursor:pointer;" title="点击传送到好友身边">${r.data.nick || '好友'} (去找TA)</button>`;
           });
           listEl.innerHTML = html;
+          listEl.querySelectorAll('[data-tp-id]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const target = this.remotes.get(btn.dataset.tpId);
+              if (!target) return;
+              const tp = target.avatar.root.position;
+              if (STATE.viewMode !== 'walk') setViewMode('walk');
+              if (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh) standUpFromStool();
+              walkCtrl.pos.set(tp.x + 1.4, getSnowHeight(tp.x + 1.4, tp.z + 1.4) + walkCtrl.eyeHeight, tp.z + 1.4);
+              showToast(`已瞬移到 ${target.data.nick || '好友'} 身边！`);
+            });
+          });
         },
 
         ensureRemote(id, data) {
@@ -5394,15 +5644,18 @@
             } else {
               renderNoticeTexture(currentNoticeText);
             }
+          } else if (msg.evt === 'music') {
+            MusicPlayer.applyRemoteSync(msg.action, msg.idx, msg.time);
           } else if (msg.evt === 'chat') {
+            const safe = filterForbiddenText(msg.text || '').text;
             const r = this.remotes.get(msg.id);
-            if (r && msg.text) {
-              r.avatar.chatSprite.material.map = createLabelTexture(msg.text, 'rgba(185, 28, 28, 0.9)', '#fffbeb');
+            if (r && safe) {
+              r.avatar.chatSprite.material.map = createLabelTexture(safe, 'rgba(185, 28, 28, 0.92)', '#fffbeb');
               r.avatar.chatSprite.material.needsUpdate = true;
               r.avatar.chatSprite.visible = true;
-              r.avatar.chatUntil = performance.now() + 5000;
+              r.avatar.chatUntil = performance.now() + 6500;
             }
-            showToast(`${msg.nick || '好友'}：${msg.text}`, 3200);
+            if (safe) appendPublicChat(msg.nick || '好友', safe, false);
           }
         },
 
@@ -5469,6 +5722,22 @@
                   return;
                 }
                 this.guestConns.set(conn.peer, conn);
+                conn.on('open', () => {
+                  // Auto-sync room's current music track & timestamp + noticeboard to new guest!
+                  try {
+                    conn.send({
+                      type: 'event', id: this.myId, evt: 'music',
+                      action: MusicPlayer.playing ? 'play' : 'pause',
+                      idx: MusicPlayer.idx,
+                      time: MusicPlayer.getCurrentTime()
+                    });
+                    conn.send({
+                      type: 'event', id: this.myId, evt: 'notice',
+                      text: currentNoticeText,
+                      photo: currentNoticePhotoDataUrl || undefined
+                    });
+                  } catch (e) {}
+                });
                 conn.on('data', (data) => this.handleMessage(data, conn));
                 conn.on('close', () => {
                   this.guestConns.delete(conn.peer);
@@ -6471,19 +6740,62 @@
       mpToggleBtn.addEventListener('click', toggleMpDrawer);
       document.getElementById('room-status-pill').addEventListener('click', toggleMpDrawer);
 
+      // Public Chat Helper (Bottom-Left Log + Forbidden Word Filter)
+      const chatLogEl = document.getElementById('chat-log');
+      const chatPanelEl = document.getElementById('chat-panel');
+      function appendPublicChat(sender, text, isSys) {
+        if (!chatLogEl || !text) return;
+        const div = document.createElement('div');
+        div.className = 'chat-line' + (isSys ? ' sys' : '');
+        if (isSys) {
+          div.textContent = text;
+        } else {
+          const sp = document.createElement('span');
+          sp.className = 'chat-name';
+          sp.textContent = sender + '：';
+          div.appendChild(sp);
+          div.appendChild(document.createTextNode(text));
+        }
+        chatLogEl.appendChild(div);
+        while (chatLogEl.children.length > 40) chatLogEl.removeChild(chatLogEl.firstChild);
+        chatLogEl.scrollTop = chatLogEl.scrollHeight;
+      }
+
+      document.getElementById('chat-collapse-btn').addEventListener('click', () => {
+        chatPanelEl.classList.toggle('collapsed');
+      });
+
+      // Load saved nickname & avatar safely
+      try {
+        const sn = localStorage.getItem('xmas3d_nick');
+        if (sn && sn.trim()) MP.myNick = sn.trim().slice(0, 12);
+        const sa = localStorage.getItem('xmas3d_avatar');
+        if (sa) MP.myAvatar = sa;
+      } catch (e) {}
+
       // Multiplayer Panel Listeners
       const mpNickInput = document.getElementById('mp-nick-input');
       mpNickInput.value = MP.myNick;
+      function commitNickname() {
+        const res = filterForbiddenText(mpNickInput.value.trim());
+        MP.myNick = (res.text || '圣诞旅人').slice(0, 12);
+        mpNickInput.value = MP.myNick;
+        try { localStorage.setItem('xmas3d_nick', MP.myNick); } catch (e) {}
+        MP.updateUI();
+        showToast(`昵称已更新为「${MP.myNick}」`);
+      }
       mpNickInput.addEventListener('input', () => {
-        MP.myNick = mpNickInput.value.trim() || '圣诞旅人';
+        MP.myNick = (mpNickInput.value.trim() || '圣诞旅人').slice(0, 12);
         MP.updateUI();
       });
+      document.getElementById('mp-nick-save-btn').addEventListener('click', commitNickname);
 
       document.querySelectorAll('#avatar-group .chip-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#avatar-group .chip-btn').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           MP.myAvatar = btn.dataset.avatar;
+          try { localStorage.setItem('xmas3d_avatar', MP.myAvatar); } catch (e) {}
           showToast(`已切换联机角色形象：${btn.textContent}`);
         });
       });
@@ -6507,11 +6819,19 @@
       }
 
       function sendChatMessage(txt) {
-        const clean = (txt || '').trim();
+        const res = filterForbiddenText(txt || '');
+        const clean = res.text;
         if (!clean) return;
         MP.broadcastEvent({ evt: 'chat', text: clean });
-        showToast(`我：${clean}`, 2400);
+        appendPublicChat(MP.myNick + '(我)', clean, false);
+        if (res.blocked) showToast('已自动过滤不当用词并发送', 1800);
       }
+
+      const publicChatInput = document.getElementById('public-chat-input');
+      document.getElementById('public-chat-send').addEventListener('click', () => { sendChatMessage(publicChatInput.value); publicChatInput.value = ''; });
+      publicChatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { sendChatMessage(publicChatInput.value); publicChatInput.value = ''; publicChatInput.blur(); }
+      });
       const mpChatInput = document.getElementById('mp-chat-input');
       document.getElementById('mp-chat-send').addEventListener('click', () => { sendChatMessage(mpChatInput.value); mpChatInput.value = ''; });
       mpChatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { sendChatMessage(mpChatInput.value); mpChatInput.value = ''; } });
@@ -6533,19 +6853,28 @@
       // ============================================================
       // 23B. 9-SONG CHRISTMAS PLAYLIST + SYNCED LRC LYRICS ENGINE
       // ============================================================
-      const USER_PLAYLIST = [{"id": "圣诞星-周杰伦", "title": "圣诞星", "artist": "周杰伦 / 杨瑞代", "url": "./shengdan/圣诞星-周杰伦.m4a", "lrc": "[ti:圣诞星]\n[ar:周杰伦 / 杨瑞代]\n[00:00.00]圣诞星 - 周杰伦 / 杨瑞代\n[00:18.50]驯鹿的响铃 和雪花的相遇\n[00:22.50]当作是我对你离开描绘的旋律\n[00:27.00]柴火斜的熏 暖过童话的过去\n[00:34.00]远方的烟囱冒着烟 该不会是我的卡片\n[00:38.50]那是我让圣诞老人捎去的想念\n[00:42.50]壁炉的窗边 圣诞袜的许愿等待实现\n[00:50.00]梦境正碎散模糊 钟声敲醒雪的晨露\n[00:54.50]手写的微凉的圣诞颂 我不想拆开的礼物\n[00:58.50]我放下 圣诞的曲目 放不下 美丽的旅途\n[01:02.50]当烛火点燃了孤独 我还在回想拥抱的温度\n[01:06.50]我的爱就像圣诞树顶的星星\n[01:10.50]装饰完到最后才能够献上真心\n[01:14.50]等不及的你被掩住留的脚印\n[01:18.50]以为怀里的热情已结冰\n[01:22.50]我的爱就像圣诞树顶的星星\n[01:26.50]冰天雪地的夜里只为了你证明\n[01:30.50]你就像头也不回任性的流星\n[01:34.50]怎么体会极光的美丽\n[01:40.00]\n[01:55.50]远方的烟囱冒着烟 该不会是我的卡片\n[01:59.50]那是我让圣诞老人捎去的想念\n[02:03.50]壁炉的窗边 圣诞袜的许愿等待实现\n[02:11.00]梦境正碎散模糊 钟声敲醒雪的晨露\n[02:15.50]手写的微凉的圣诞颂 我不想拆开的礼物\n[02:19.50]我放下 圣诞的曲目 放不下 美丽的旅途\n[02:23.50]当烛火点燃了孤独 我还在回想拥抱的温度\n[02:27.50]我的爱就像圣诞树顶的星星\n[02:31.50]装饰完到最后才能够献上真心\n[02:35.50]等不及的你被掩住留的脚印\n[02:39.50]以为怀里的热情已结冰\n[02:43.50]我的爱就像圣诞树顶的星星\n[02:47.50]冰天雪地的夜里只为了你证明\n[02:51.50]你就像头也不回任性的流星\n[02:55.50]怎么体会极光的美丽\n"}, {"id": "圣诞结-陈奕迅", "title": "圣诞结", "artist": "陈奕迅", "url": "./shengdan/圣诞结-陈奕迅.m4a", "lrc": "[ti:圣诞结]\n[ar:陈奕迅]\n[00:00.00]圣诞结 - 陈奕迅\n[00:32.50]我住的城市从不下雪\n[00:37.50]记忆却堆满冷的感觉\n[00:42.50]思念的旺季霓虹扫过喧哗的街\n[00:48.50]把快乐赶得好远\n[00:54.00]落单的恋人最怕过节\n[00:59.00]只能独自庆祝尽量喝醉\n[01:04.50]我爱过的人没有一个留在身边\n[01:10.50]寂寞它陪我过夜\n[01:15.50]Merry Merry Christmas\n[01:18.50]Lonely Lonely Christmas\n[01:21.50]想祝福不知该给谁\n[01:24.50]爱被我们打了死结\n[01:27.00]Lonely Lonely Christmas\n[01:30.00]Merry Merry Christmas\n[01:33.00]写了卡片能寄给谁\n[01:36.00]心碎的像街上的纸屑\n[01:41.00]\n[01:57.50]落单的恋人最怕过节\n[02:02.50]只能独自庆祝尽量喝醉\n[02:08.00]我爱过的人没有一个留在身边\n[02:14.00]寂寞它陪我过夜\n[02:19.00]Merry Merry Christmas\n[02:22.00]Lonely Lonely Christmas\n[02:25.00]想祝福不知该给谁\n[02:28.00]爱被我们打了死结\n[02:30.50]Lonely Lonely Christmas\n[02:33.50]Merry Merry Christmas\n[02:36.50]写了卡片能寄给谁\n[02:39.50]心碎的像街上的纸屑\n[02:44.00]电话不接 不要被人\n[02:47.00]发现我整夜都关在房间\n[02:50.00]狂欢的笑声 听来像哀悼的音乐\n[02:56.00]眼眶的泪 温热冻结\n[02:59.00]望着电视里的无聊节目\n[03:02.00]躺在沙发上变成没知觉的植物\n[03:09.00]Merry Merry Christmas\n[03:12.00]Lonely Lonely Christmas\n[03:15.00]想祝福不知该给谁\n[03:18.00]爱被我们打了死结\n[03:20.50]Lonely Lonely Christmas\n[03:23.50]Merry Merry Christmas\n[03:26.50]写了卡片能寄给谁\n[03:29.50]心碎的像街上的纸屑\n[03:33.50]Merry Merry Christmas\n[03:36.50]Lonely Lonely Christmas\n[03:39.50]想祝福不知该给谁\n[03:42.50]爱被我们打了死结\n[03:45.00]Lonely Lonely Christmas\n[03:48.00]Merry Merry Christmas\n[03:51.00]写了卡片能寄给谁\n[03:54.00]心碎的像街上的纸屑\n[04:01.50]谁来陪我过这圣诞节\n[04:22.50]Merry Christmas\n"}, {"id": "铃儿响叮当", "title": "铃儿响叮当", "artist": "圣诞精选", "url": "./shengdan/铃儿响叮当.m4a", "lrc": "[ti:铃儿响叮当]\n[00:00.00]铃儿响叮当\n[00:08.50]冲破大风雪 我们坐在雪橇上\n[00:12.00]快奔驰过田野 我们欢笑又歌唱\n[00:15.50]马儿铃声响叮当 令人精神多欢畅\n[00:19.00]我们今晚滑雪真快乐 把滑雪歌儿唱\n[00:23.00]叮叮当 叮叮当 铃儿响叮当\n[00:26.50]今晚滑雪多快乐 我们坐在雪橇上\n[00:30.50]叮叮当 叮叮当 铃儿响叮当\n[00:34.00]今晚滑雪多快乐 我们坐在雪橇上\n[00:38.00]在一两天之前 我想出外去游荡\n[00:41.50]那美丽小姑娘 她坐在我身旁\n[00:45.00]那马儿瘦又老 它命运不吉祥\n[00:48.50]把雪橇拖进泥塘里 害得我们遭了殃\n[00:52.50]叮叮当 叮叮当 铃儿响叮当\n[00:56.00]今晚滑雪多快乐 我们坐在雪橇上\n[01:00.00]叮叮当 叮叮当 铃儿响叮当\n[01:03.50]今晚滑雪多快乐 我们坐在雪橇上\n"}, {"id": "All I Want for Christmas Is You", "title": "All I Want for Christmas Is You", "artist": "Mariah Carey", "url": "./shengdan/All I Want for Christmas Is You.m4a", "lrc": "[ti:All I Want for Christmas Is You]\n[ar:Mariah Carey]\n[00:00.00]All I Want for Christmas Is You\n[00:08.50]I don't want a lot for Christmas\n[00:15.50]There is just one thing I need\n[00:21.50]I don't care about the presents\n[00:26.00]Underneath the Christmas tree\n[00:31.50]I just want you for my own\n[00:36.00]More than you could ever know\n[00:40.00]Make my wish come true\n[00:45.00]All I want for Christmas is you\n[00:54.50]Yeah\n[00:57.50]I don't want a lot for Christmas\n[01:00.50]There is just one thing I need (And I)\n[01:03.50]Don't care about the presents underneath the Christmas tree\n[01:09.50]I don't need to hang my stocking there upon the fireplace\n[01:15.50]Santa Claus won't make me happy with a toy on Christmas Day\n[01:21.50]I just want you for my own\n[01:24.50]More than you could ever know\n[01:27.50]Make my wish come true\n[01:30.50]All I want for Christmas is you\n[01:37.00]You, baby\n[01:40.00]Oh, I won't ask for much this Christmas\n[01:43.00]I won't even wish for snow (And I)\n[01:46.00]I'm just gonna keep on waiting underneath the mistletoe\n[01:52.00]I won't make a list and send it to the North Pole for Saint Nick\n[01:58.00]I won't even stay awake to hear those magic reindeer click\n[02:04.00]'Cause I just want you here tonight\n[02:07.00]Holding on to me so tight\n[02:10.00]What more can I do?\n[02:13.00]Oh, baby, all I want for Christmas is you\n[02:19.50]You, baby\n[02:23.00]Oh, all the lights are shining so brightly everywhere (So brightly, baby)\n[02:29.00]And the sound of children's laughter fills the air (Oh, oh, yeah)\n[02:35.00]And everyone is singing (Oh, yeah)\n[02:38.00]I hear those sleigh bells ringing\n[02:41.00]Santa, won't you bring me the one I really need?\n[02:44.00]Won't you please bring my baby to me?\n[02:47.50]Oh, I don't want a lot for Christmas\n[02:50.50]This is all I'm asking for\n[02:53.50]I just wanna see my baby standing right outside my door\n[02:59.50]Oh, I just want you for my own\n[03:02.50]More than you could ever know\n[03:05.50]Make my wish come true\n[03:08.50]Oh, baby, all I want for Christmas is you\n[03:17.50]You, baby\n[03:20.50]All I want for Christmas is you, baby\n[03:26.50]All I want for Christmas is you, baby\n[03:32.50]All I want for Christmas is you, baby\n[03:38.50]All I want for Christmas is you, baby\n[03:44.50]All I want for Christmas is you, baby\n"}, {"id": "Last Christmas", "title": "Last Christmas", "artist": "Wham!", "url": "./shengdan/Last Christmas.m4a", "lrc": "[ti:Last Christmas]\n[ar:Wham!]\n[00:00.00]Last Christmas\n[00:17.50]Last Christmas, I gave you my heart\n[00:21.50]But the very next day, you gave it away\n[00:26.00]This year, to save me from tears\n[00:30.50]I'll give it to someone special\n[00:35.00]Last Christmas, I gave you my heart\n[00:39.00]But the very next day, you gave it away (You gave it away)\n[00:43.50]This year, to save me from tears\n[00:48.00]I'll give it to someone special (Special)\n[00:53.00]\n[01:10.00]Once bitten and twice shy\n[01:14.50]I keep my distance, but you still catch my eye\n[01:19.00]Tell me, baby, do you recognize me?\n[01:23.50]Well, it's been a year, it doesn't surprise me\n[01:28.00](Happy Christmas) I wrapped it up and sent it\n[01:32.00]With a note saying, \"I love you,\" I meant it\n[01:36.50]Now I know what a fool I've been\n[01:41.00]But if you kissed me now, I know you'd fool me again\n[01:45.50]Last Christmas, I gave you my heart\n[01:49.50]But the very next day, you gave it away (You gave it away)\n[01:54.00]This year, to save me from tears\n[01:58.50]I'll give it to someone special (Special)\n[02:03.00]Last Christmas, I gave you my heart\n[02:07.00]But the very next day, you gave it away\n[02:11.50]This year, to save me from tears\n[02:16.00]I'll give it to someone special (Special)\n[02:21.00]Oh, oh, baby\n[02:26.00]\n[02:38.00]A crowded room, friends with tired eyes\n[02:42.50]I'm hiding from you and your soul of ice\n[02:47.00]My God, I thought you were someone to rely on\n[02:51.50]Me? I guess I was a shoulder to cry on\n[02:55.50]A face on a lover with a fire in his heart\n[03:00.00]A man under cover, but you tore me apart\n[03:05.00]Ooh-hoo\n[03:07.50]Now I've found a real love, you'll never fool me again\n[03:13.00]Last Christmas, I gave you my heart\n[03:17.50]But the very next day, you gave it away (You gave it away)\n[03:22.00]This year, to save me from tears\n[03:26.50]I'll give it to someone special (Special)\n[03:31.00]Last Christmas, I gave you my heart\n[03:35.00]But the very next day, you gave me away\n[03:39.50]This year, to save me from tears\n[03:44.00]I'll give it to someone special (Special)\n[03:49.00]A face on a lover with a fire in his heart (Gave you my heart)\n[03:53.50]A man under cover, but you tore him apart\n[03:58.00]Maybe next year\n[04:01.50]I'll give it to someone, I'll give it to someone special\n[04:07.00]Special...\n[04:12.00]Someone...\n"}, {"id": "Jingle Bells", "title": "Jingle Bells", "artist": "圣诞精选", "url": "./shengdan/Jingle Bells.m4a", "lrc": "[ti:Jingle Bells]\n[00:00.00]Jingle Bells\n[00:15.50]Dashing through the snow\n[00:17.50]In a one-horse open sleigh\n[00:19.50]O'er the fields we go\n[00:21.50]Laughing all the way\n[00:23.50]Bells on bobtail ring\n[00:25.50]Making spirits bright\n[00:27.50]What fun it is to ride and sing\n[00:29.50]A sleighing song tonight\n[00:31.50]Oh, jingle bells, jingle bells\n[00:33.50]Jingle all the way\n[00:35.50]Oh, what fun it is to ride\n[00:37.50]In a one-horse open sleigh, hey!\n[00:39.50]Jingle bells, jingle bells\n[00:41.50]Jingle all the way\n[00:43.50]Oh, what fun it is to ride\n[00:45.50]In a one-horse open sleigh\n[00:48.00]Dashing through the snow\n[00:50.00]In a one-horse open sleigh\n[00:52.00]O'er the fields we go\n[00:54.00]Laughing all the way\n[00:56.00]Bells on bobtail ring\n[00:58.00]Making spirits bright\n[01:00.00]What fun it is to ride and sing\n[01:02.00]A sleighing song tonight\n[01:04.00]Oh, jingle bells, jingle bells\n[01:06.00]Jingle all the way\n[01:08.00]Oh, what fun it is to ride\n[01:10.00]In a one-horse open sleigh, hey!\n[01:12.00]Jingle bells, jingle bells\n[01:14.00]Jingle all the way\n[01:16.00]Oh, what fun it is to ride\n[01:18.00]In a one-horse open sleigh\n[01:20.00]Jingle bells, jingle bells\n[01:22.00]Jingle all the way\n[01:24.00]Oh, what fun it is to ride\n[01:26.00]In a one-horse open sleigh, hey!\n[01:28.00]Jingle bells, jingle bells\n[01:30.00]Jingle all the way\n[01:32.00]Oh, what fun it is to ride\n[01:34.00]In a one-horse open sleigh\n[01:36.50]Oh, what fun it is to ride\n[01:39.00]In a one-horse open sleigh\n"}, {"id": "We Wish You a Merry Christmas", "title": "We Wish You a Merry Christmas", "artist": "圣诞精选", "url": "./shengdan/We Wish You a Merry Christmas.m4a", "lrc": "[ti:We Wish You a Merry Christmas]\n[00:00.00]We Wish You a Merry Christmas\n[00:05.00]We wish you a Merry Christmas\n[00:08.00]We wish you a Merry Christmas\n[00:11.00]We wish you a Merry Christmas and a Happy New Year\n[00:15.50]Glad tidings we bring to you and your kin\n[00:19.50]Glad tidings for Christmas and a Happy New Year\n[00:24.00]We want some milk and cookies\n[00:27.00]We want some milk and cookies\n[00:30.00]We want some milk and cookies, please bring it right here\n[00:34.50]Glad tidings we bring to you and your kin\n[00:39.00]Glad tidings for Christmas and a Happy New Year\n[00:43.50]We won't go until we get some\n[00:46.50]We won't go until we get some\n[00:49.50]We won't go until we get some, so bring it out here\n[00:54.00]Glad tidings we bring to you and your kin\n[00:58.50]Glad tidings for Christmas and a Happy New Year\n[01:03.00]We wish you a Merry Christmas\n[01:06.00]We wish you a Merry Christmas\n[01:09.00]We wish you a Merry Christmas and a Happy New Year\n[01:13.50]Glad tidings we bring to you and your kin\n[01:17.50]Glad tidings for Christmas and a Happy New Year\n"}, {"id": "Deck the Halls", "title": "Deck the Halls", "artist": "圣诞精选", "url": "./shengdan/Deck the Halls.m4a", "lrc": "[ti:Deck the Halls]\n[00:00.00]Deck the Halls\n[00:13.50]Deck the halls with boughs of holly\n[00:17.50]Fa-la-la-la-la, la-la-la-la\n[00:21.00]'Tis the season to be jolly\n[00:25.00]Fa-la-la-la-la, la-la-la-la\n[00:28.50]Don we now our gay apparel\n[00:32.50]Fa-la-la, la-la-la, la-la-la\n[00:36.00]Troll the ancient Yuletide carol\n[00:40.00]Fa-la-la-la-la, la-la-la-la\n[00:44.00]\n[00:48.50]See the blazing Yule before us\n[00:52.50]Fa-la-la-la-la, la-la-la-la\n[00:56.00]Strike the harp and join the chorus\n[01:00.00]Fa-la-la-la-la, la-la-la-la\n[01:03.50]Follow me in merry measure\n[01:07.50]Fa-la-la, la-la-la, la-la-la\n[01:11.00]While I tell of Yuletide treasure\n[01:15.00]Fa-la-la-la-la, la-la-la-la\n[01:19.00]\n[01:28.50]Deck the halls with boughs of holly\n[01:32.50]Fa-la-la-la-la, la-la-la-la\n[01:36.00]'Tis the season to be jolly\n[01:40.00]Fa-la-la-la-la, la-la-la-la\n[01:43.50]Don we now our gay apparel\n[01:47.50]Fa-la-la, la-la-la, la-la-la\n[01:51.00]Troll the ancient Yuletide carol\n[01:55.00]Fa-la-la-la-la, la-la-la-la\n[01:58.50]Fa-la-la-la-la, la-la-la-la\n[02:02.00]Fa-la-la-la-la, la-la-la-la\n"}, {"id": "STRUCT DESTRUCT", "title": "STRUCT DESTRUCT", "artist": "圣诞精选", "url": "./shengdan/STRUCT DESTRUCT.m4a", "lrc": "[ti:STRUCT DESTRUCT]\n[00:00.00]纯音乐，请欣赏\n"}];
+      const USER_PLAYLIST = [{"id": "圣诞星-周杰伦", "title": "圣诞星", "artist": "周杰伦 / 杨瑞代", "url": "./shengdan/圣诞星-周杰伦.m4a", "lrc": "[ti:圣诞星]\n[ar:周杰伦 / 杨瑞代]\n[00:00.00]圣诞星 - 周杰伦 / 杨瑞代\n[00:16.86]驯鹿的响铃 和雪花的相遇\n[00:20.60]当作是我对你离开描绘的旋律\n[00:24.40]柴火斜的熏 暖过童话的过去\n[00:30.76]远方的烟囱冒着烟 该不会是我的卡片\n[00:35.20]那是我让圣诞老人捎去的想念\n[00:38.40]壁炉的窗边 圣诞袜的许愿等待实现\n[00:45.30]梦境正碎散模糊 钟声敲醒雪的晨露\n[00:49.10]手写的微凉的圣诞颂 我不想拆开的礼物\n[00:52.70]我放下 圣诞的曲目 放不下 美丽的旅途\n[00:56.50]当烛火点燃了孤独 我还在回想拥抱的温度\n[00:59.50]我的爱就像圣诞树顶的星星\n[01:02.94]装饰完到最后才能够献上真心\n[01:06.60]等不及的你被掩住留的脚印\n[01:10.10]以为怀里的热情已结冰\n[01:13.82]我的爱就像圣诞树顶的星星\n[01:17.30]冰天雪地的夜里只为了你证明\n[01:21.20]你就像头也不回任性的流星\n[01:24.70]怎么体会极光的美丽\n[01:43.50]远方的烟囱冒着烟 该不会是我的卡片\n[01:48.00]那是我让圣诞老人捎去的想念\n[01:51.50]壁炉的窗边 圣诞袜的许愿等待实现\n[01:58.20]梦境正碎散模糊 钟声敲醒雪的晨露\n[02:02.00]手写的微凉的圣诞颂 我不想拆开的礼物\n[02:05.50]我放下 圣诞的曲目 放不下 美丽的旅途\n[02:09.20]当烛火点燃了孤独 我还在回想拥抱的温度\n[02:12.20]我的爱就像圣诞树顶的星星\n[02:15.60]装饰完到最后才能够献上真心\n[02:19.50]等不及的你被掩住留的脚印\n[02:23.00]以为怀里的热情已结冰\n[02:26.80]我的爱就像圣诞树顶的星星\n[02:30.20]冰天雪地的夜里只为了你证明\n[02:34.00]你就像头也不回任性的流星\n[02:37.50]怎么体会极光的美丽\n"}, {"id": "圣诞结-陈奕迅", "title": "圣诞结", "artist": "陈奕迅", "url": "./shengdan/圣诞结-陈奕迅.m4a", "lrc": "[ti:圣诞结]\n[ar:陈奕迅]\n[00:00.00]圣诞结 - 陈奕迅\n[00:37.80]我住的城市从不下雪\n[00:44.20]记忆却堆满冷的感觉\n[00:50.25]思念的旺季霓虹扫过喧哗的街\n[00:56.40]把快乐赶得好远\n[01:02.60]落单的恋人最怕过节\n[01:08.60]只能独自庆祝尽量喝醉\n[01:15.00]我爱过的人没有一个留在身边\n[01:21.10]寂寞它陪我过夜\n[01:26.40]Merry Merry Christmas\n[01:29.50]Lonely Lonely Christmas\n[01:32.30]想祝福不知该给谁\n[01:35.30]爱被我们打了死结\n[01:38.60]Lonely Lonely Christmas\n[01:41.80]Merry Merry Christmas\n[01:44.60]写了卡片能寄给谁\n[01:47.70]心碎的像街上的纸屑\n[02:07.30]落单的恋人最怕过节\n[02:13.20]只能独自庆祝尽量喝醉\n[02:19.60]我爱过的人没有一个留在身边\n[02:25.80]寂寞它陪我过夜\n[02:31.00]Merry Merry Christmas\n[02:34.10]Lonely Lonely Christmas\n[02:36.90]想祝福不知该给谁\n[02:40.00]爱被我们打了死结\n[02:43.30]Lonely Lonely Christmas\n[02:46.40]Merry Merry Christmas\n[02:49.20]写了卡片能寄给谁\n[02:52.20]心碎的像街上的纸屑\n[02:58.10]电话不接 不要被人\n[03:01.30]发现我整夜都关在房间\n[03:04.50]狂欢的笑声 听来像哀悼的音乐\n[03:10.60]眼眶的泪 温热冻结\n[03:13.80]望着电视里的无聊节目\n[03:16.80]躺在沙发上变成没知觉的植物\n[03:23.40]Merry Merry Christmas\n[03:26.30]Lonely Lonely Christmas\n[03:29.20]想祝福不知该给谁\n[03:32.20]爱被我们打了死结\n[03:35.60]Lonely Lonely Christmas\n[03:39.00]Merry Merry Christmas\n[03:41.50]写了卡片能寄给谁\n[03:44.50]心碎的像街上的纸屑\n[03:51.10]Merry Merry Christmas\n[03:54.10]Lonely Lonely Christmas\n[03:56.90]想祝福不知该给谁\n[03:59.90]爱被我们打了死结\n[04:03.30]Lonely Lonely Christmas\n[04:06.70]Merry Merry Christmas\n[04:09.20]写了卡片能寄给谁\n[04:12.20]心碎的像街上的纸屑\n[04:18.30]谁来陪我过这圣诞节\n[04:31.86]Merry Christmas\n"}, {"id": "铃儿响叮当", "title": "铃儿响叮当", "artist": "圣诞精选", "url": "./shengdan/铃儿响叮当.m4a", "lrc": "[ti:铃儿响叮当]\n[00:00.00]铃儿响叮当\n[00:08.30]冲破大风雪 我们坐在雪橇上\n[00:11.96]快奔驰过田野 我们欢笑又歌唱\n[00:15.98]马儿铃声响叮当 令人精神多欢畅\n[00:19.86]我们今晚滑雪真快乐 把滑雪歌儿唱\n[00:24.00]叮叮当 叮叮当 铃儿响叮当\n[00:27.92]今晚滑雪多快乐 我们坐在雪橇上\n[00:31.66]叮叮当 叮叮当 铃儿响叮当\n[00:35.76]今晚滑雪多快乐 我们坐在雪橇上\n[00:39.32]在一两天之前 我想出外去游荡\n[00:43.02]那美丽小姑娘 她坐在我身旁\n[00:47.06]那马儿瘦又老 它命运不吉祥\n[00:50.96]把雪橇拖进泥塘里 害得我们遭了殃\n[00:55.60]叮叮当 叮叮当 铃儿响叮当\n[00:59.50]今晚滑雪多快乐 我们坐在雪橇上\n[01:03.50]叮叮当 叮叮当 铃儿响叮当\n[01:07.24]今晚滑雪多快乐 我们坐在雪橇上\n"}, {"id": "All I Want for Christmas Is You", "title": "All I Want for Christmas Is You", "artist": "Mariah Carey", "url": "./shengdan/All I Want for Christmas Is You.m4a", "lrc": "[ti:All I Want for Christmas Is You]\n[ar:Mariah Carey]\n[00:00.00]All I Want for Christmas Is You\n[00:06.60]I don't want a lot for Christmas\n[00:11.62]There is just one thing I need\n[00:16.62]I don't care about the presents\n[00:20.36]Underneath the Christmas tree\n[00:23.62]I just want you for my own\n[00:28.40]More than you could ever know\n[00:32.62]Make my wish come true\n[00:38.30]All I want for Christmas is you\n[00:49.00]Yeah\n[00:56.30]I don't want a lot for Christmas\n[01:00.28]There is just one thing I need (And I)\n[01:03.72]Don't care about the presents underneath the Christmas tree\n[01:09.38]I don't need to hang my stocking there upon the fireplace\n[01:16.38]Santa Claus won't make me happy with a toy on Christmas Day\n[01:22.12]I just want you for my own\n[01:25.78]More than you could ever know\n[01:28.68]Make my wish come true\n[01:32.16]All I want for Christmas is you\n[01:37.94]You, baby\n[01:40.98]Oh, I won't ask for much this Christmas\n[01:44.62]I won't even wish for snow (And I)\n[01:47.60]I'm just gonna keep on waiting underneath the mistletoe\n[01:54.14]I won't make a list and send it to the North Pole for Saint Nick\n[02:00.66]I won't even stay awake to hear those magic reindeer click\n[02:06.78]'Cause I just want you here tonight\n[02:10.04]Holding on to me so tight\n[02:13.50]What more can I do?\n[02:16.56]Oh, baby, all I want for Christmas is you\n[02:24.34]You, baby\n[02:27.04]Oh, all the lights are shining so brightly everywhere (So brightly, baby)\n[02:34.24]And the sound of children's laughter fills the air (Oh, oh, yeah)\n[02:39.58]And everyone is singing (Oh, yeah)\n[02:42.52]I hear those sleigh bells ringing\n[02:45.42]Santa, won't you bring me the one I really need?\n[02:48.62]Won't you please bring my baby to me?\n[02:51.70]Oh, I don't want a lot for Christmas\n[02:55.46]This is all I'm asking for\n[02:58.32]I just wanna see my baby standing right outside my door\n[03:04.50]Oh, I just want you for my own\n[03:07.84]More than you could ever know\n[03:11.16]Make my wish come true\n[03:13.52]Oh, baby, all I want for Christmas is you\n[03:24.92]You, baby\n[03:27.54]All I want for Christmas is you, baby\n[03:33.84]All I want for Christmas is you, baby\n[03:40.30]All I want for Christmas is you, baby\n[03:45.78]All I want for Christmas is you, baby\n[03:52.78]All I want for Christmas is you, baby\n"}, {"id": "Last Christmas", "title": "Last Christmas", "artist": "Wham!", "url": "./shengdan/Last Christmas.m4a", "lrc": "[ti:Last Christmas]\n[ar:Wham!]\n[00:00.00]Last Christmas\n[00:18.30]Last Christmas, I gave you my heart\n[00:22.16]But the very next day, you gave it away\n[00:26.64]This year, to save me from tears\n[00:31.06]I'll give it to someone special\n[00:35.94]Last Christmas, I gave you my heart\n[00:40.04]But the very next day, you gave it away (You gave it away)\n[00:44.64]This year, to save me from tears\n[00:49.16]I'll give it to someone special (Special)\n[01:11.76]Once bitten and twice shy\n[01:16.08]I keep my distance, but you still catch my eye\n[01:21.66]Tell me, baby, do you recognize me?\n[01:25.34]Well, it's been a year, it doesn't surprise me\n[01:29.92](Happy Christmas) I wrapped it up and sent it\n[01:34.44]With a note saying, \"I love you,\" I meant it\n[01:39.18]Now I know what a fool I've been\n[01:42.76]But if you kissed me now, I know you'd fool me again\n[01:48.56]Last Christmas, I gave you my heart\n[01:52.20]But the very next day, you gave it away (You gave it away)\n[01:57.42]This year, to save me from tears\n[02:01.00]I'll give it to someone special (Special)\n[02:06.42]Last Christmas, I gave you my heart\n[02:10.26]But the very next day, you gave it away\n[02:15.26]This year, to save me from tears\n[02:19.10]I'll give it to someone special (Special)\n[02:23.90]Oh, oh, baby\n[02:43.02]A crowded room, friends with tired eyes\n[02:46.90]I'm hiding from you and your soul of ice\n[02:51.18]My God, I thought you were someone to rely on\n[02:55.38]Me? I guess I was a shoulder to cry on\n[02:59.62]A face on a lover with a fire in his heart\n[03:04.00]A man under cover, but you tore me apart\n[03:09.80]Ooh-hoo\n[03:13.04]Now I've found a real love, you'll never fool me again\n[03:17.34]Last Christmas, I gave you my heart\n[03:21.82]But the very next day, you gave it away (You gave it away)\n[03:27.18]This year, to save me from tears\n[03:31.00]I'll give it to someone special (Special)\n[03:36.12]Last Christmas, I gave you my heart\n[03:40.20]But the very next day, you gave me away\n[03:45.30]This year, to save me from tears\n[03:49.30]I'll give it to someone special (Special)\n[03:53.86]A face on a lover with a fire in his heart (Gave you my heart)\n[03:57.70]A man under cover, but you tore him apart\n[04:02.18]Maybe next year\n[04:07.12]I'll give it to someone, I'll give it to someone special\n[04:11.32]Special...\n[04:13.18]Someone...\n"}, {"id": "Jingle Bells", "title": "Jingle Bells", "artist": "圣诞精选", "url": "./shengdan/Jingle Bells.m4a", "lrc": "[ti:Jingle Bells]\n[00:00.00]Jingle Bells\n[00:14.18]Dashing through the snow\n[00:17.06]In a one-horse open sleigh\n[00:20.00]O'er the fields we go\n[00:22.70]Laughing all the way\n[00:24.48]Bells on bobtail ring\n[00:27.42]Making spirits bright\n[00:29.44]What fun it is to ride and sing\n[00:32.30]A sleighing song tonight\n[00:34.12]Oh, jingle bells, jingle bells\n[00:37.54]Jingle all the way\n[00:39.44]Oh, what fun it is to ride\n[00:42.26]In a one-horse open sleigh, hey!\n[00:45.00]Jingle bells, jingle bells\n[00:47.30]Jingle all the way\n[00:49.20]Oh, what fun it is to ride\n[00:52.16]In a one-horse open sleigh\n[00:54.34]Dashing through the snow\n[00:56.56]In a one-horse open sleigh\n[00:59.76]O'er the fields we go\n[01:02.24]Laughing all the way\n[01:04.14]Bells on bobtail ring\n[01:06.76]Making spirits bright\n[01:08.92]What fun it is to ride and sing\n[01:11.88]A sleighing song tonight\n[01:13.70]Oh, jingle bells, jingle bells\n[01:17.16]Jingle all the way\n[01:18.92]Oh, what fun it is to ride\n[01:21.82]In a one-horse open sleigh\n[01:23.94]Jingle bells, jingle bells\n[01:27.16]Jingle all the way\n[01:28.86]Oh, what fun it is to ride\n[01:31.72]In a one-horse open sleigh\n[01:33.92]Jingle bells, jingle bells\n[01:36.94]Jingle all the way\n[01:38.76]Oh, what fun it is to ride\n[01:41.58]In a one-horse open sleigh\n[01:44.24]Jingle bells, jingle bells\n[01:46.88]Jingle all the way\n[01:48.56]Oh, what fun it is to ride\n[01:51.52]In a one-horse open sleigh\n[01:53.68]Oh, what fun it is to ride\n[01:56.48]In a one-horse open sleigh\n"}, {"id": "We Wish You a Merry Christmas", "title": "We Wish You a Merry Christmas", "artist": "圣诞精选", "url": "./shengdan/We Wish You a Merry Christmas.m4a", "lrc": "[ti:We Wish You a Merry Christmas]\n[00:00.00]We Wish You a Merry Christmas\n[00:03.86]We wish you a Merry Christmas\n[00:06.90]We wish you a Merry Christmas\n[00:09.50]We wish you a Merry Christmas and a Happy New Year\n[00:14.02]Glad tidings we bring to you and your kin\n[00:18.60]Glad tidings for Christmas and a Happy New Year\n[00:22.98]We want some milk and cookies\n[00:25.80]We want some milk and cookies\n[00:28.06]We want some milk and cookies, please bring it right here\n[00:32.44]Glad tidings we bring to you and your kin\n[00:37.06]Glad tidings for Christmas and a Happy New Year\n[00:42.12]We won't go until we get some\n[00:44.54]We won't go until we get some\n[00:46.86]We won't go until we get some, so bring it out here\n[00:51.32]Glad tidings we bring to you and your kin\n[00:55.88]Glad tidings for Christmas and a Happy New Year\n[01:00.70]We wish you a Merry Christmas\n[01:03.18]We wish you a Merry Christmas\n[01:05.60]We wish you a Merry Christmas and a Happy New Year\n[01:10.22]Glad tidings we bring to you and your kin\n[01:14.76]Glad tidings for Christmas and a Happy New Year\n"}, {"id": "Deck the Halls", "title": "Deck the Halls", "artist": "圣诞精选", "url": "./shengdan/Deck the Halls.m4a", "lrc": "[ti:Deck the Halls]\n[00:00.00]Deck the Halls\n[00:10.24]Deck the halls with boughs of holly\n[00:13.46]Fa-la-la-la-la, la-la-la-la\n[00:15.60]'Tis the season to be jolly\n[00:18.74]Fa-la-la-la-la, la-la-la-la\n[00:21.04]Don we now our gay apparel\n[00:24.02]Fa-la-la, la-la-la, la-la-la\n[00:26.48]Troll the ancient Yuletide carol\n[00:29.66]Fa-la-la-la-la, la-la-la-la\n[00:37.26]See the blazing Yule before us\n[00:40.36]Fa-la-la-la-la, la-la-la-la\n[00:42.70]Strike the harp and join the chorus\n[00:45.66]Fa-la-la-la-la, la-la-la-la\n[00:48.36]Follow me in merry measure\n[00:51.02]Fa-la-la, la-la-la, la-la-la\n[00:54.04]While I tell of Yuletide treasure\n[00:56.04]Fa-la-la-la-la, la-la-la-la\n[01:14.72]Deck the halls with boughs of holly\n[01:17.48]Fa-la-la-la-la, la-la-la-la\n[01:20.18]'Tis the season to be jolly\n[01:22.88]Fa-la-la-la-la, la-la-la-la\n[01:25.44]Don we now our gay apparel\n[01:28.60]Fa-la-la, la-la-la, la-la-la\n[01:30.81]Troll the ancient Yuletide carol\n[01:33.44]Fa-la-la-la-la, la-la-la-la\n[01:36.16]Fa-la-la-la-la, la-la-la-la\n[01:38.84]Fa-la-la-la-la, la-la-la-la\n[01:41.58]Fa-la-la-la-la, la-la-la-la\n"}, {"id": "STRUCT DESTRUCT", "title": "STRUCT DESTRUCT", "artist": "圣诞精选", "url": "./shengdan/STRUCT DESTRUCT.m4a", "lrc": "[ti:STRUCT DESTRUCT]\n[00:00.00]纯音乐，请欣赏\n"}];
 
       function parseLRC(lrcText) {
         const lines = [];
         if (!lrcText) return lines;
-        const regex = /\[(\d{2}):(\d{2}(?:\.\d{1,3})?)\](.*)/;
+        let offsetSec = 0;
+        const offM = lrcText.match(/\[offset:([+-]?\d+)\]/i);
+        if (offM) offsetSec = parseInt(offM[1], 10) / 1000;
+
+        const tsRe = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
         lrcText.split(/\r?\n/).forEach((raw) => {
-          const m = raw.match(regex);
-          if (m) {
-            const time = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
-            const text = m[3].trim();
-            if (text) lines.push({ time, text });
-          }
+          const matches = [...raw.matchAll(tsRe)];
+          if (!matches.length) return;
+          const text = raw.replace(tsRe, '').trim();
+          if (!text) return;
+          matches.forEach((m) => {
+            const min = parseInt(m[1], 10);
+            const sec = parseInt(m[2], 10);
+            const frac = m[3] ? parseFloat('0.' + m[3]) : 0;
+            const time = Math.max(0, min * 60 + sec + frac + offsetSec);
+            lines.push({ time, text });
+          });
         });
         lines.sort((a, b) => a.time - b.time);
         return lines;
@@ -6563,13 +6892,74 @@
         usingSynthFallback: false,
         synthStartAt: 0,
         lastLyricIdx: -1,
+        playToken: 0,
+        pendingSync: null,
+
+        lyricLeadMap: {},
+
+        getLyricLead() {
+          const tr = USER_PLAYLIST[this.idx];
+          const key = tr ? tr.id : 'default';
+          return (key in this.lyricLeadMap) ? this.lyricLeadMap[key] : 0;
+        },
+
+        adjustLyricLead(delta) {
+          const tr = USER_PLAYLIST[this.idx];
+          if (!tr) return;
+          const nextVal = Math.round((this.getLyricLead() + delta) * 10) / 10;
+          this.lyricLeadMap[tr.id] = THREE.MathUtils.clamp(nextVal, -10, 10);
+          try { localStorage.setItem('xmas3d_lyric_leads', JSON.stringify(this.lyricLeadMap)); } catch (e) {}
+          this.lastLyricIdx = -1;
+          this.updateOffsetLabel();
+          this.tick();
+        },
+
+        updateOffsetLabel() {
+          const el = document.getElementById('lyric-offset-val');
+          if (!el) return;
+          const v = this.getLyricLead();
+          el.textContent = (v >= 0 ? '+' : '') + v.toFixed(1) + 's';
+        },
 
         init() {
-          this.audioEl.preload = 'metadata';
-          this.audioEl.volume = 0.85;
-          this.audioEl.addEventListener('ended', () => this.next());
+          try {
+            const saved = localStorage.getItem('xmas3d_lyric_leads');
+            if (saved) this.lyricLeadMap = JSON.parse(saved);
+          } catch (e) {}
+          this.audioEl.preload = 'auto';
+          this.audioEl.crossOrigin = 'anonymous';
+          this.audioEl.volume = 0.82;
+          this.audioEl.addEventListener('ended', () => this.next(false));
+          this.audioEl.addEventListener('timeupdate', () => this.tick());
+          this.audioEl.addEventListener('seeked', () => { this.lastLyricIdx = -1; this.tick(); });
+          this.updateOffsetLabel();
+          this.audioEl.addEventListener('error', () => {
+            if (!this.playing) return;
+            // Only fall back to built-in synth if the actual audio file failed to load (e.g. standalone preview without ./shengdan/)
+            this.usingSynthFallback = true;
+            this.synthStartAt = performance.now();
+            STATE.currentSong = this.idx % 3;
+            AudioEngine.startMusic();
+          });
           this.renderPlaylistChips();
           this.updateMetaUI();
+        },
+
+        getCurrentTime() {
+          if (!this.usingSynthFallback && !isNaN(this.audioEl.currentTime)) return this.audioEl.currentTime;
+          return this.playing ? (performance.now() - this.synthStartAt) / 1000 : 0;
+        },
+
+        applyRemoteSync(action, idx, timeSec) {
+          const safeIdx = ((Number(idx) || 0) % USER_PLAYLIST.length + USER_PLAYLIST.length) % USER_PLAYLIST.length;
+          if (action === 'pause') {
+            this.pause(true);
+            appendPublicChat('系统', '房间音乐已同步暂停', true);
+            return;
+          }
+          this.playTrack(safeIdx, true, Number(timeSec) || 0);
+          const tr = USER_PLAYLIST[safeIdx];
+          appendPublicChat('系统', `房间同步播放：${tr ? tr.title : '圣诞歌曲'}`, true);
         },
 
         renderPlaylistChips() {
@@ -6594,54 +6984,79 @@
           document.getElementById('mini-artist').textContent = tr.artist;
           document.getElementById('mini-play-ico').innerHTML = this.playing ? '<use href="#ic-pause" />' : '<use href="#ic-music" />';
           this.renderPlaylistChips();
+          this.updateOffsetLabel();
           STATE.musicPlaying = this.playing;
           updatePlayButton();
         },
 
-        playTrack(i) {
+        playTrack(i, fromRemote, seekSec) {
+          const token = ++this.playToken;
           this.idx = ((i % USER_PLAYLIST.length) + USER_PLAYLIST.length) % USER_PLAYLIST.length;
           const tr = USER_PLAYLIST[this.idx];
           this.lastLyricIdx = -1;
           AudioEngine.stopMusic();
           this.usingSynthFallback = false;
 
-          const src = tr.blobUrl || tr.url;
-          this.audioEl.src = src;
+          const targetSrc = tr.blobUrl || tr.url;
+          const needReload = !this.audioEl.src || !this.audioEl.src.endsWith(encodeURI(targetSrc).replace('./', '/')) && this.audioEl.src !== targetSrc;
+          if (needReload) {
+            this.audioEl.pause();
+            this.audioEl.src = targetSrc;
+            this.audioEl.load();
+          }
+          if (typeof seekSec === 'number' && seekSec > 0.5) {
+            try { this.audioEl.currentTime = seekSec; } catch (e) {}
+          }
+
           this.playing = true;
           this.updateMetaUI();
+          if (!fromRemote) {
+            MP.broadcastEvent({ evt: 'music', action: 'play', idx: this.idx, time: Number((seekSec || 0).toFixed(1)) });
+          }
 
           const p = this.audioEl.play();
           if (p && p.catch) {
-            p.catch(() => {
-              // If ./shengdan/*.m4a is not hosted next to the single-file preview, gracefully play built-in melody while syncing real LRC lyrics!
+            p.catch((err) => {
+              if (token !== this.playToken) return; // superseded by newer track switch
+              if (err && err.name === 'NotAllowedError') {
+                // Browser blocked remote auto-play before user gesture -> show friendly 1-tap sync pill!
+                this.playing = false;
+                this.updateMetaUI();
+                this.pendingSync = { idx: this.idx, time: seekSec || 0 };
+                audioWelcome.classList.remove('hidden');
+                showToast('好友开启了房间音乐，点下方「点亮音乐」即可同步收听！', 3200);
+                return;
+              }
+              // File missing (standalone preview) -> smooth fallback while keeping synced lyrics!
               this.usingSynthFallback = true;
-              this.synthStartAt = performance.now();
+              this.synthStartAt = performance.now() - (seekSec || 0) * 1000;
               STATE.currentSong = this.idx % 3;
               AudioEngine.startMusic();
               this.playing = true;
               this.updateMetaUI();
-              showToast(`当前为单文件预览，已同步「${tr.title}」歌词；部署 GitHub ZIP 或导入本地歌曲可听原声`, 3400);
             });
           }
         },
 
         toggle() {
-          if (this.playing) {
-            this.pause();
-          } else {
-            this.playTrack(this.idx);
-          }
+          if (this.playing) this.pause(false);
+          else if (this.pendingSync) {
+            const ps = this.pendingSync; this.pendingSync = null;
+            this.playTrack(ps.idx, true, ps.time);
+          } else this.playTrack(this.idx, false, this.getCurrentTime());
         },
 
-        pause() {
+        pause(fromRemote) {
+          this.playToken++;
           this.playing = false;
           this.audioEl.pause();
           AudioEngine.stopMusic();
           this.updateMetaUI();
+          if (!fromRemote) MP.broadcastEvent({ evt: 'music', action: 'pause', idx: this.idx, time: Number(this.getCurrentTime().toFixed(1)) });
         },
 
-        next() { this.playTrack(this.idx + 1); },
-        prev() { this.playTrack(this.idx - 1); },
+        next(fromRemote) { this.playTrack(this.idx + 1, !!fromRemote, 0); },
+        prev(fromRemote) { this.playTrack(this.idx - 1, !!fromRemote, 0); },
 
         tick() {
           if (!this.playing) return;
@@ -6661,9 +7076,10 @@
 
           const lrc = tr.parsedLrc;
           if (lrc && lrc.length > 0) {
+            const syncedTime = curTime + this.getLyricLead();
             let activeIdx = 0;
             for (let k = 0; k < lrc.length; k++) {
-              if (curTime >= lrc[k].time) activeIdx = k;
+              if (syncedTime >= lrc[k].time) activeIdx = k;
               else break;
             }
             if (activeIdx !== this.lastLyricIdx) {
@@ -6687,11 +7103,36 @@
       document.getElementById('mini-play-btn').addEventListener('click', () => { audioWelcome.classList.add('hidden'); MusicPlayer.toggle(); });
       document.getElementById('mini-prev-btn').addEventListener('click', () => { audioWelcome.classList.add('hidden'); MusicPlayer.prev(); });
       document.getElementById('mini-next-btn').addEventListener('click', () => { audioWelcome.classList.add('hidden'); MusicPlayer.next(); });
+      document.getElementById('lyric-slower-btn').addEventListener('click', () => MusicPlayer.adjustLyricLead(-0.5));
+      document.getElementById('lyric-faster-btn').addEventListener('click', () => MusicPlayer.adjustLyricLead(0.5));
+
+      // Click progress bar to seek song & snap lyrics immediately!
+      document.querySelector('.mp-progress-bar').addEventListener('click', (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const frac = THREE.MathUtils.clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        if (!MusicPlayer.usingSynthFallback && MusicPlayer.audioEl.duration > 0) {
+          MusicPlayer.audioEl.currentTime = frac * MusicPlayer.audioEl.duration;
+          MusicPlayer.lastLyricIdx = -1;
+          MusicPlayer.tick();
+          MP.broadcastEvent({ evt: 'music', action: 'play', idx: MusicPlayer.idx, time: Number(MusicPlayer.audioEl.currentTime.toFixed(1)) });
+        }
+      });
+
+      // Auto-collapse mini player & chat on narrow mobile screens for an uncluttered 3D view!
+      if (isMobile) {
+        document.getElementById('mini-player').classList.add('collapsed');
+        document.getElementById('chat-panel').classList.add('collapsed');
+      }
 
       const audioWelcome = document.getElementById('audio-welcome');
       document.getElementById('welcome-start-btn').addEventListener('click', () => {
         audioWelcome.classList.add('hidden');
-        MusicPlayer.playTrack(0);
+        if (MusicPlayer.pendingSync) {
+          const ps = MusicPlayer.pendingSync; MusicPlayer.pendingSync = null;
+          MusicPlayer.playTrack(ps.idx, true, ps.time);
+        } else {
+          MusicPlayer.playTrack(MusicPlayer.idx, false, 0);
+        }
         STATE.starWaveTime = clock.getElapsedTime();
         spawnMeteor();
       });

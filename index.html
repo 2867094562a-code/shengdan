@@ -1572,7 +1572,7 @@
 
   <!-- Desktop Walk Mode Helper Pill -->
   <div class="walk-hint-pill" id="walk-hint-pill">
-    <span>WASD 移动 · 空格跳跃 · Q 扔雪球 · G 放烟花 · M 地图传送 · E 摇树 · R 骑/抱驯鹿</span>
+    <span>WASD 移动 · 空格跳跃 · Q 雪球 · G 烟花 · L 许愿灯 · M 地图 · E 摇树 · R 骑/抱驯鹿</span>
     <button class="lock-btn" id="pointer-lock-btn">锁定鼠标视角</button>
   </div>
 
@@ -1771,6 +1771,9 @@
           <button class="chip-btn" data-cam="lake">星光冰湖</button>
           <button class="chip-btn" data-cam="market">圣诞集市</button>
           <button class="chip-btn" data-cam="pool">雪地台球桌</button>
+          <button class="chip-btn" data-cam="ferris">极光摩天轮</button>
+          <button class="chip-btn" data-cam="coaster">雪夜过山车</button>
+          <button class="chip-btn" data-cam="target">雪球射击场</button>
         </div>
       </div>
 
@@ -1853,6 +1856,7 @@
           <button class="chip-btn" id="stoke-fire-btn"><svg class="ico"><use href="#ic-flame" /></svg>篝火添柴</button>
           <button class="chip-btn" id="summon-santa-btn"><svg class="ico"><use href="#ic-santa" /></svg>召唤圣诞老人</button>
           <button class="chip-btn" id="firework-btn"><svg class="ico"><use href="#ic-firework" /></svg>放圣诞烟花</button>
+          <button class="chip-btn" id="lantern-btn"><svg class="ico"><use href="#ic-sun" /></svg>放飞许愿天灯</button>
           <button class="chip-btn" id="meteor-btn"><svg class="ico"><use href="#ic-meteor" /></svg>召唤流星</button>
           <button class="chip-btn" id="refill-food-btn"><svg class="ico"><use href="#ic-spark" /></svg>补满圣诞大餐</button>
           <button class="chip-btn" id="screenshot-btn"><svg class="ico"><use href="#ic-camera" /></svg>保存贺卡截图</button>
@@ -1996,6 +2000,10 @@
         huggingDeerIdx: -1,
         inHotSpring: false,
         inSleigh: false,
+        inFerris: false,
+        ferrisSeatSide: 0,
+        inCoaster: false,
+        coasterCarIdx: 0,
         minimapOpen: false,
         activeStockingIdx: 0,
         lastFenceToast: 0
@@ -2664,9 +2672,9 @@
       // ============================================================
       const container = document.getElementById('canvas-container');
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(THEMES.classic.fog, 0.0072);
+      scene.fog = new THREE.FogExp2(THEMES.classic.fog, 0.0052);
 
-      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 240);
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 320);
 
       const renderer = new THREE.WebGLRenderer({
         antialias: !isMobile,
@@ -2738,7 +2746,7 @@
           }
         `
       });
-      scene.add(new THREE.Mesh(new THREE.SphereGeometry(140, 32, 20), skyMat));
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(185, 32, 20), skyMat));
 
       const starCount = isMobile ? 550 : 1100;
       const starPos = new Float32Array(starCount * 3);
@@ -2892,8 +2900,14 @@
       // ============================================================
       // 8. 5X-SIZE SNOWY TERRAIN, FENCE PERIMETER & AIR WALLS
       // ============================================================
-      const FENCE_RADIUS = 54.0;
-      const AIR_WALL_RADIUS = 52.4;
+      const FENCE_RADIUS = 72.0;
+      const AIR_WALL_RADIUS = 70.2;
+      const FERRIS_X = 36.0;
+      const FERRIS_Z = 30.0;
+      const COASTER_X = 34.0;
+      const COASTER_Z = -34.0;
+      const TARGET_X = 18.0;
+      const TARGET_Z = 16.0;
       const CABIN_X = -17.5;
       const CABIN_Z = -14.5;
       const CABIN_ROT = 0.72;
@@ -2916,6 +2930,9 @@
         const distMarket = Math.hypot(x - MARKET_X, z - MARKET_Z);
         const distPav = Math.hypot(x - PAVILION_X, z - PAVILION_Z);
         const distPool = Math.hypot(x - POOL_X, z - POOL_Z);
+        const distFerris = Math.hypot(x - FERRIS_X, z - FERRIS_Z);
+        const distCoaster = Math.hypot(x - COASTER_X, z - COASTER_Z);
+        const distTarget = Math.hypot(x - TARGET_X, z - TARGET_Z);
         const flatPlaza = THREE.MathUtils.smoothstep(distCenter, 10.0, 24.0);
         const flatCabin = THREE.MathUtils.smoothstep(distCabin, 16.5, 23.0);
         const flatSpring = THREE.MathUtils.smoothstep(distSpring, 8.0, 13.0);
@@ -2923,14 +2940,17 @@
         const flatMarket = THREE.MathUtils.smoothstep(distMarket, 9.5, 15.0);
         const flatPav = THREE.MathUtils.smoothstep(distPav, 6.2, 11.5);
         const flatPool = THREE.MathUtils.smoothstep(distPool, 5.5, 10.0);
-        const hill = Math.sin(x * 0.085) * Math.cos(z * 0.085) * 1.35 + Math.sin(x * 0.045 + z * 0.05) * 1.45;
-        const baseH = hill * flatPlaza * flatCabin * flatSpring * flatLake * flatMarket * flatPav * flatPool - 0.05;
+        const flatFerris = THREE.MathUtils.smoothstep(distFerris, 11.0, 18.0);
+        const flatCoaster = THREE.MathUtils.smoothstep(distCoaster, 24.0, 32.0);
+        const flatTarget = THREE.MathUtils.smoothstep(distTarget, 7.5, 13.0);
+        const hill = Math.sin(x * 0.07) * Math.cos(z * 0.07) * 1.4 + Math.sin(x * 0.038 + z * 0.042) * 1.5;
+        const baseH = hill * flatPlaza * flatCabin * flatSpring * flatLake * flatMarket * flatPav * flatPool * flatFerris * flatCoaster * flatTarget - 0.05;
         // Real carved-out sunken hot spring basin (0.92m deep!)
         const basin = (1 - THREE.MathUtils.smoothstep(distSpring, 2.2, 4.55)) * 0.92;
         return baseH - basin;
       }
 
-      const groundGeo = new THREE.PlaneGeometry(260, 260, 96, 96);
+      const groundGeo = new THREE.PlaneGeometry(320, 320, 104, 104);
       groundGeo.rotateX(-Math.PI / 2);
       const gPos = groundGeo.attributes.position;
       for (let i = 0; i < gPos.count; i++) {
@@ -2972,7 +2992,7 @@
       // Snow-Dusted Wooden Fence Perimeter at R = 31m
       const fenceWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.9 });
       const fenceSnowMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.8 });
-      const FENCE_SEGMENTS = 108;
+      const FENCE_SEGMENTS = 136;
       const postGeo = new THREE.BoxGeometry(0.2, 1.2, 0.2);
       const postSnowGeo = new THREE.BoxGeometry(0.23, 0.12, 0.23);
       const postPositions = [];
@@ -3079,7 +3099,7 @@
         { x: 16.5, z: -12.5, s: 1.55 }, { x: 24.0, z: 12.5, s: 1.48 },
         { x: 13.5, z: 26.5, s: 1.55 }, { x: -11.5, z: 24.0, s: 1.62 },
         { x: -28.5, z: 2.5, s: 1.5 }, { x: 2.5, z: -16.5, s: 1.5 },
-        { x: 38.0, z: -22.0, s: 1.75 }, { x: 40.0, z: 18.0, s: 1.65 },
+        { x: -34.0, z: 38.0, s: 1.75 }, { x: 46.0, z: 12.0, s: 1.65 },
         { x: -38.0, z: -24.0, s: 1.7 }, { x: -40.0, z: 22.0, s: 1.6 },
         { x: -6.0, z: -42.0, s: 1.75 }, { x: 28.0, z: 36.0, s: 1.65 }
       ].forEach((bt) => {
@@ -3101,6 +3121,9 @@
         if (Math.hypot(x - MARKET_X, z - MARKET_Z) < 9.5) continue;
         if (Math.hypot(x - PAVILION_X, z - PAVILION_Z) < 7.5) continue;
         if (Math.hypot(x - POOL_X, z - POOL_Z) < 7.0) continue;
+        if (Math.hypot(x - FERRIS_X, z - FERRIS_Z) < 12.0) continue;
+        if (Math.hypot(x - COASTER_X, z - COASTER_Z) < 28.0) continue;
+        if (Math.hypot(x - TARGET_X, z - TARGET_Z) < 8.0) continue;
         if (Math.hypot(x - 7.2, z - 3.8) < 6.5) continue;
         if (Math.abs(x) < 4.5 && z > 2 && z < 20) continue;
 
@@ -3115,7 +3138,7 @@
       const bgConeMat = new THREE.MeshStandardMaterial({ color: 0x0b1f28, roughness: 0.95 });
       for (let i = 0; i < 64; i++) {
         const a = (i / 64) * Math.PI * 2 + (Math.random() - 0.5) * 0.1;
-        const r = 59 + Math.random() * 32;
+        const r = 78 + Math.random() * 38;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
         const h = 5.5 + Math.random() * 6.5;
         const pine = new THREE.Group();
@@ -3961,6 +3984,14 @@
       function consumeItem(idx) {
         const c = consumables[idx];
         if (!c) return;
+        if (STATE.viewMode === 'walk') {
+          const cwp = new THREE.Vector3();
+          c.group.getWorldPosition(cwp);
+          if (Math.hypot(cwp.x - walkCtrl.pos.x, cwp.z - walkCtrl.pos.z) > 4.2) {
+            showToast('走近餐桌或摊位再品尝美食吧！', 1600);
+            return;
+          }
+        }
         if (c.servings <= 0) {
           showToast(`${c.label}已经享用完啦，马上自动补餐（也可在设置点「补满圣诞大餐」）！`, 2200);
           return;
@@ -5059,6 +5090,306 @@
         cueGroup.visible = false;
       }
 
+
+      // ============================================================
+      // 15D. CHRISTMAS THEME PARK: 24M FERRIS WHEEL, ROLLER COASTER & SHOOTING TARGETS!
+      // ============================================================
+
+      // --- 1. 30M ROYAL CRYSTAL FERRIS WHEEL (FULLY ENCLOSED TRANSPARENT GLASS CABINS + NEON RIMS!) ---
+      const ferrisY = getSnowHeight(FERRIS_X, FERRIS_Z);
+      const ferrisGroup = new THREE.Group();
+      ferrisGroup.position.set(FERRIS_X, ferrisY, FERRIS_Z);
+      ferrisGroup.rotation.y = -0.78;
+      scene.add(ferrisGroup);
+
+      const fwSteelRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.48 });
+      const fwGoldMat = new THREE.MeshStandardMaterial({ color: 0xf6c453, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.86, roughness: 0.18 });
+      const fwGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.12,
+        transparent: true, opacity: 0.28, roughness: 0.06, metalness: 0.45, side: THREE.DoubleSide
+      });
+      const fwHubY = 16.0;
+      const fwRadius = 13.0;
+
+      // Grand illuminated boarding deck + sturdy A-frame support towers
+      const fwDeck = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.55, 7.2), innerFloorMat);
+      fwDeck.position.set(0, 0.28, 0);
+      const fwDeckTrim = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.14, 7.4), fwGoldMat);
+      fwDeckTrim.position.set(0, 0.56, 0);
+      ferrisGroup.add(fwDeck, fwDeckTrim);
+
+      [-1.85, 1.85].forEach((tz) => {
+        [-1, 1].forEach((side) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 17.6, 10), fwSteelRed);
+          leg.position.set(side * 3.8, 8.4, tz);
+          leg.rotation.z = side * 0.23;
+          ferrisGroup.add(leg);
+        });
+      });
+
+      const fwAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.4, 14), fwGoldMat);
+      fwAxle.rotation.x = Math.PI / 2; fwAxle.position.y = fwHubY;
+      ferrisGroup.add(fwAxle);
+
+      const ferrisWheelPivot = new THREE.Group();
+      ferrisWheelPivot.position.set(0, fwHubY, 0);
+      ferrisGroup.add(ferrisWheelPivot);
+
+      // Glowing Royal Starburst Hub Centerpiece
+      const hubStar = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), miniGoldStarMat);
+      const hubHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe49e, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+      hubHalo.scale.set(7.2, 7.2, 1);
+      ferrisWheelPivot.add(hubStar, hubHalo);
+
+      // Twin luxury glowing rims + 36 festive neon rim bulbs!
+      [-1.15, 1.15].forEach((rz) => {
+        const outerRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius, 0.2, 10, 56), fwGoldMat);
+        outerRim.position.z = rz;
+        const midRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius * 0.7, 0.12, 8, 42), fwSteelRed);
+        midRim.position.z = rz;
+        const innerRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius * 0.36, 0.1, 8, 32), fwGoldMat);
+        innerRim.position.z = rz;
+        ferrisWheelPivot.add(outerRim, midRim, innerRim);
+      });
+
+      const fwBulbPos = new Float32Array(72 * 3);
+      const fwBulbCol = new Float32Array(72 * 3);
+      const fwPal = [0xffe066, 0xff4d6d, 0x38bdf8, 0x34d399, 0xc084fc];
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2;
+        const c = new THREE.Color(fwPal[i % fwPal.length]);
+        [-1.32, 1.32].forEach((rz, sIdx) => {
+          const idx = i * 2 + sIdx;
+          fwBulbPos[idx * 3] = Math.cos(a) * fwRadius;
+          fwBulbPos[idx * 3 + 1] = Math.sin(a) * fwRadius;
+          fwBulbPos[idx * 3 + 2] = rz;
+          fwBulbCol[idx * 3] = c.r; fwBulbCol[idx * 3 + 1] = c.g; fwBulbCol[idx * 3 + 2] = c.b;
+        });
+      }
+      const fwBulbGeo = new THREE.BufferGeometry();
+      fwBulbGeo.setAttribute('position', new THREE.BufferAttribute(fwBulbPos, 3));
+      fwBulbGeo.setAttribute('color', new THREE.BufferAttribute(fwBulbCol, 3));
+      ferrisWheelPivot.add(new THREE.Points(fwBulbGeo, new THREE.PointsMaterial({
+        size: 0.72, map: glowTexSoft, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
+      })));
+
+      // 12 Fully Enclosed Panoramic Crystal-Glass Cabins (with plush velvet seats & golden frames!)
+      const ferrisCabins = [];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, fwRadius * 2, 7), fwGoldMat);
+        spoke.rotation.z = a;
+        ferrisWheelPivot.add(spoke);
+
+        const cabPivot = new THREE.Group();
+        cabPivot.position.set(Math.cos(a) * fwRadius, Math.sin(a) * fwRadius, 0);
+
+        // Suspension arm + golden crown dome roof
+        const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 8), fwGoldMat);
+        hanger.position.y = -0.25;
+        const cabFloor = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.05, 0.16, 8), fwGoldMat);
+        cabFloor.position.y = -2.25;
+        // Two Face-to-Face Plush Velvet Benches for 2-Player Opposite Seating!
+        const cabSeatA = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.42), stoolCushionMat);
+        cabSeatA.position.set(0, -2.04, 0.56);
+        const cabSeatB = cabSeatA.clone();
+        cabSeatB.position.set(0, -2.04, -0.56);
+        const cabSeat = new THREE.Group();
+        cabSeat.add(cabSeatA, cabSeatB);
+
+        // 360-degree Fully Enclosed Transparent Panoramic Glass Shell!
+        const glassShell = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 1.65, 8, 1, false), fwGlassMat);
+        glassShell.position.y = -1.35;
+
+        // 8 slender golden window mullions around the glass cabin
+        for (let m = 0; m < 8; m++) {
+          const ma = (m / 8) * Math.PI * 2;
+          const mull = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.68, 6), fwGoldMat);
+          mull.position.set(Math.cos(ma) * 1.12, -1.35, Math.sin(ma) * 1.12);
+          cabPivot.add(mull);
+        }
+
+        const cabRoof = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.55, 8), fwGoldMat);
+        cabRoof.position.y = -0.28;
+        const cabGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe8a3, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
+        cabGlow.position.y = -0.75; cabGlow.scale.set(2.4, 2.4, 1);
+
+        cabPivot.add(hanger, cabFloor, cabSeat, glassShell, cabRoof, cabGlow);
+        ferrisWheelPivot.add(cabPivot);
+        ferrisCabins.push(cabPivot);
+      }
+
+      const ferrisHit = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.5, 6.2), new THREE.MeshBasicMaterial({ visible: false }));
+      ferrisHit.position.y = 2.2; ferrisHit.userData = { type: 'ferris_wheel' };
+      ferrisGroup.add(ferrisHit);
+      interactables.push(ferrisHit);
+      COLLIDERS.push({ x: FERRIS_X, z: FERRIS_Z, r: 4.2 });
+
+      // --- 2. GRAND THRILLING SNOWY ROLLER COASTER (48M x 40M CIRCUIT + 23M SUMMIT + NEON ARCHES!) ---
+      const coasterY = getSnowHeight(COASTER_X, COASTER_Z);
+      const coasterGroup = new THREE.Group();
+      coasterGroup.position.set(COASTER_X, coasterY, COASTER_Z);
+      scene.add(coasterGroup);
+
+      // Massive Thrilling 3D Roller Coaster Spline (Zero Tree Clipping!)
+      const coasterPts = [
+        new THREE.Vector3(-18,  1.6,  12),  // Station
+        new THREE.Vector3( -4,  2.2,  18),  // Launch straight
+        new THREE.Vector3( 12, 11.5,  16),  // Steep climb
+        new THREE.Vector3( 22, 23.0,   4),  // 23m Giant Summit!
+        new THREE.Vector3( 20,  3.2, -12),  // 20m Plunge Drop!
+        new THREE.Vector3(  6, 13.8, -20),  // High Airtime Hill 1
+        new THREE.Vector3( -9,  3.5, -18),  // Low High-Speed Valley
+        new THREE.Vector3(-21, 12.2, -10),  // High Banked Overbank Turn
+        new THREE.Vector3(-23,  5.5,   2)   // Sweeping Return Curve
+      ];
+      const coasterCurve = new THREE.CatmullRomCurve3(coasterPts, true, 'catmullrom', 0.45);
+      const trackMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.42, metalness: 0.58, roughness: 0.22 });
+      const trackTube = new THREE.Mesh(new THREE.TubeGeometry(coasterCurve, 260, 0.26, 8, true), trackMat);
+      coasterGroup.add(trackTube);
+
+      // Glowing Golden Track Guide Lights & Support Pillars along the 48m Circuit
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0xf6c453, metalness: 0.72, roughness: 0.28 });
+      const archRingMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.82 });
+      for (let i = 0; i < 36; i++) {
+        const u = i / 36;
+        const pt = coasterCurve.getPointAt(u);
+        if (pt.y > 1.4) {
+          const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.24, pt.y, 7), pillarMat);
+          pil.position.set(pt.x, pt.y / 2, pt.z);
+          coasterGroup.add(pil);
+        }
+        // 4 Glowing Neon Tunnel Arches to blast through at top speed!
+        if (i === 14 || i === 16 || i === 23 || i === 25) {
+          const pNext = coasterCurve.getPointAt((u + 0.01) % 1);
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.09, 8, 24), archRingMat);
+          arch.position.copy(pt);
+          arch.position.y += 1.1;
+          arch.lookAt(coasterGroup.localToWorld(pNext.clone()).add(new THREE.Vector3(0, 1.1, 0)));
+          coasterGroup.add(arch);
+        }
+      }
+
+      // Grand Coaster Boarding Station
+      const stDeck = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.45, 4.8), innerFloorMat);
+      stDeck.position.set(-18, 0.22, 12);
+      const stSign = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.78, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('极速雪夜过山车', '23米极速俯冲 · 点击登车'), roughness: 0.55 }));
+      stSign.position.set(-18, 3.0, 14.4);
+      const stHit = new THREE.Mesh(new THREE.BoxGeometry(7.8, 3.4, 5.2), new THREE.MeshBasicMaterial({ visible: false }));
+      stHit.position.set(-18, 1.7, 12); stHit.userData = { type: 'roller_coaster' };
+      coasterGroup.add(stDeck, stSign, stHit);
+      interactables.push(stHit);
+
+      // 3-Car Festive Red-Gold Coaster Train
+      const coasterCars = [];
+      for (let c = 0; c < 3; c++) {
+        const car = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.62, 1.85), fwSteelRed);
+        body.position.y = 0.45;
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.1, 1.92), fwGoldMat);
+        rim.position.y = 0.78;
+        car.add(body, rim);
+        if (c === 0) {
+          const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xfff3b0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+          hl.position.set(0, 0.55, 1.05); hl.scale.set(1.8, 1.8, 1);
+          car.add(hl);
+        }
+        coasterGroup.add(car);
+        coasterCars.push(car);
+      }
+      let coasterT = 0;
+
+      // --- 3. SNOWBALL SHOOTING TARGET GALLERY (SOUTH-EAST PLAZA) ---
+      const targetY = getSnowHeight(TARGET_X, TARGET_Z);
+      const targetGroup = new THREE.Group();
+      targetGroup.position.set(TARGET_X, targetY, TARGET_Z);
+      targetGroup.rotation.y = -0.32;
+      scene.add(targetGroup);
+
+      // Carnival Booth Frame + Striped Awning + Front Counter
+      const tgCounter = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.05, 1.1), wallMat); tgCounter.position.set(0, 0.52, 2.4);
+      const tgBack = new THREE.Mesh(new THREE.BoxGeometry(7.4, 3.4, 0.22), beamMat); tgBack.position.set(0, 1.7, -2.2);
+      const tgRoof = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.22, 5.4), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.65 }));
+      tgRoof.position.set(0, 3.55, 0.1); tgRoof.rotation.x = 0.08;
+      [-3.5, 3.5].forEach((px) => {
+        const pF = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.5, 8), beamMat); pF.position.set(px, 1.75, 2.4);
+        const pB = pF.clone(); pB.position.z = -2.1;
+        targetGroup.add(pF, pB);
+      });
+      const tgLight = new THREE.PointLight(0xffe6a3, 2.0, 14, 1.5); tgLight.position.set(0, 3.1, 0.8);
+      targetGroup.add(tgCounter, tgBack, tgRoof, tgLight);
+
+      // Live 3D Scoreboard Canvas
+      const tgScoreCanvas = document.createElement('canvas'); tgScoreCanvas.width = 512; tgScoreCanvas.height = 112;
+      const tgScoreTex = new THREE.CanvasTexture(tgScoreCanvas);
+      let targetScore = 0, targetBest = 0;
+      try { targetBest = parseInt(localStorage.getItem('xmas3d_target_best') || '0', 10) || 0; } catch (e) {}
+
+      function updateTargetScoreboard() {
+        const ctx = tgScoreCanvas.getContext('2d');
+        ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, 0, 512, 112);
+        ctx.strokeStyle = '#f6c453'; ctx.lineWidth = 6; ctx.strokeRect(5, 5, 502, 102);
+        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('雪球射击靶场 · 按 Q 扔雪球打靶', 256, 44);
+        ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 30px sans-serif';
+        ctx.fillText(`当前得分: ${targetScore}   最高纪录: ${targetBest}`, 256, 88);
+        tgScoreTex.needsUpdate = true;
+      }
+      updateTargetScoreboard();
+
+      const tgScoreBoard = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.96, 0.14), new THREE.MeshStandardMaterial({ map: tgScoreTex, roughness: 0.4 }));
+      tgScoreBoard.position.set(0, 4.15, 2.55);
+      targetGroup.add(tgScoreBoard);
+
+      // Bullseye Texture
+      function createBullseyeTex(isGold) {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const cols = isGold ? ['#d97706', '#fef08a', '#b91c1c', '#ffe066'] : ['#dc2626', '#ffffff', '#dc2626', '#facc15'];
+        [60, 44, 28, 12].forEach((r, idx) => {
+          ctx.fillStyle = cols[idx]; ctx.beginPath(); ctx.arc(64, 64, r, 0, Math.PI * 2); ctx.fill();
+        });
+        return new THREE.CanvasTexture(c);
+      }
+      const bullRedTex = createBullseyeTex(false);
+      const bullGoldTex = createBullseyeTex(true);
+
+      // 9 Interactive 3D Targets in 3 Rows (10pt static, 20pt moving, 50pt fast gold!)
+      const shootingTargets = [];
+      const rowConfigs = [
+        { z: 0.6, y: 1.25, pts: 10, r: 0.42, speed: 0, amp: 0, gold: false },
+        { z: -0.45, y: 1.85, pts: 20, r: 0.38, speed: 1.4, amp: 1.15, gold: false },
+        { z: -1.45, y: 2.45, pts: 50, r: 0.30, speed: 2.35, amp: 1.65, gold: true }
+      ];
+      rowConfigs.forEach((rc, rIdx) => {
+        for (let c = -1; c <= 1; c++) {
+          const piv = new THREE.Group();
+          const baseX = c * 1.95;
+          piv.position.set(baseX, rc.y, rc.z);
+          const disc = new THREE.Mesh(
+            new THREE.CylinderGeometry(rc.r, rc.r, 0.08, 18),
+            new THREE.MeshStandardMaterial({ map: rc.gold ? bullGoldTex : bullRedTex, roughness: 0.35 })
+          );
+          disc.rotation.x = Math.PI / 2;
+          disc.position.y = rc.r;
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 6), beamMat);
+          post.position.y = 0.1;
+          piv.add(disc, post);
+          targetGroup.add(piv);
+          shootingTargets.push({
+            pivot: piv, baseX, y: rc.y, z: rc.z, r: rc.r,
+            pts: rc.pts, speed: rc.speed, amp: rc.amp,
+            phase: rIdx * 1.7 + c * 1.2,
+            down: false, downProg: 0
+          });
+        }
+      });
+
+      const tgCounterHit = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.2, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
+      tgCounterHit.position.set(0, 0.6, 2.4); tgCounterHit.userData = { type: 'target_booth' };
+      targetGroup.add(tgCounterHit); interactables.push(tgCounterHit);
+      COLLIDERS.push({ x: TARGET_X, z: TARGET_Z, r: 3.6 });
+
       // ============================================================
       // 16. OUTDOOR CAMPFIRE
       // ============================================================
@@ -5625,6 +5956,8 @@
             shootPoolCue(msg.vx, msg.vz, true);
           } else if (msg.evt === 'snowball') {
             throwSnowball(msg.ox, msg.oy, msg.oz, msg.vx, msg.vy, msg.vz, true);
+          } else if (msg.evt === 'lantern') {
+            launchSkyLantern(msg.x, msg.z, true);
           } else if (msg.evt === 'firework') {
             launchFirework(msg.x, msg.z, msg.color, true);
           } else if (msg.evt === 'pool_reset') {
@@ -5830,7 +6163,7 @@
               y: Number(py.toFixed(2)),
               z: Number(pz.toFixed(2)),
               yaw: Number(yaw.toFixed(2)),
-              seated: STATE.seatedStoolIdx >= 0
+              seated: (STATE.seatedStoolIdx >= 0 || STATE.inFerris || STATE.inCoaster || STATE.inSleigh || STATE.inHotSpring)
             });
           }
 
@@ -6043,6 +6376,26 @@
         throwSnowball(start.x, start.y, start.z, dir.x * speed, dir.y * speed + 3.2, dir.z * speed, false);
       }
 
+      // Floating Christmas Wish Sky Lanterns (L key + Settings button + MP Sync!)
+      const skyLanterns = [];
+      const lanternPaperMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9 });
+      function launchSkyLantern(lx, lz, fromRemote) {
+        const x = lx !== undefined ? lx : (STATE.viewMode === 'walk' ? walkCtrl.pos.x : 0) + (Math.random() - 0.5) * 4;
+        const z = lz !== undefined ? lz : (STATE.viewMode === 'walk' ? walkCtrl.pos.z : 8) + (Math.random() - 0.5) * 4;
+        const lg = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.19, 0.56, 10), lanternPaperMat);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexFire, color: 0xffaa33, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
+        halo.scale.set(2.2, 2.2, 1);
+        lg.add(body, halo);
+        lg.position.set(x, getSnowHeight(x, z) + 1.4, z);
+        scene.add(lg);
+        skyLanterns.push({ group: lg, phase: Math.random() * Math.PI * 2, speed: 1.1 + Math.random() * 0.6, life: 32.0 });
+        if (!fromRemote) {
+          AudioEngine.playMagicChime();
+          MP.broadcastEvent({ evt: 'lantern', x: Number(x.toFixed(1)), z: Number(z.toFixed(1)) });
+        }
+      }
+
       const fireworks = [];
       const fwColors = [0xff4d6d, 0xffe066, 0x38bdf8, 0x34d399, 0xc084fc, 0xfb923c];
 
@@ -6086,7 +6439,10 @@
         hotspring: { theta: 0.85, phi: 1.24, radius: 12.5, target: [HOTSPRING_X, 1.2, HOTSPRING_Z] },
         lake: { theta: 0.35, phi: 1.22, radius: 18.0, target: [LAKE_X, 1.6, LAKE_Z] },
         market: { theta: -1.1, phi: 1.26, radius: 13.5, target: [MARKET_X, 1.8, MARKET_Z] },
-        pool: { theta: 0.25, phi: 0.92, radius: 8.6, target: [POOL_X, poolY + 1.25, POOL_Z] }
+        pool: { theta: 0.25, phi: 0.92, radius: 8.6, target: [POOL_X, poolY + 1.25, POOL_Z] },
+        ferris: { theta: 0.55, phi: 1.25, radius: 26.0, target: [FERRIS_X, ferrisY + 12.0, FERRIS_Z] },
+        coaster: { theta: 0.65, phi: 1.18, radius: 32.0, target: [COASTER_X, coasterY + 7.0, COASTER_Z] },
+        target: { theta: -0.32, phi: 1.32, radius: 11.5, target: [TARGET_X, targetY + 2.0, TARGET_Z] }
       };
 
       const walkCtrl = {
@@ -6228,7 +6584,16 @@
       function sitOnStool(idx) {
         const s = stools[idx];
         if (!s) return;
-        if (STATE.viewMode !== 'walk') setViewMode('walk');
+        if (STATE.viewMode === 'walk') {
+          const swp = new THREE.Vector3();
+          s.group.getWorldPosition(swp);
+          if (Math.hypot(swp.x - walkCtrl.pos.x, swp.z - walkCtrl.pos.z) > 3.6) {
+            showToast('请走近小板凳（3.5 米内）再坐下哦！', 1800);
+            return;
+          }
+        } else {
+          setViewMode('walk');
+        }
         STATE.seatedStoolIdx = idx;
         const wp = new THREE.Vector3();
         s.group.getWorldPosition(wp);
@@ -6246,7 +6611,13 @@
       }
 
       function standUpFromStool() {
-        if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh) return;
+        if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster) return;
+        if (STATE.inFerris) {
+          walkCtrl.pos.set(FERRIS_X - 5.8, getSnowHeight(FERRIS_X - 5.8, FERRIS_Z + 4.5) + walkCtrl.eyeHeight, FERRIS_Z + 4.5);
+        }
+        if (STATE.inCoaster) {
+          walkCtrl.pos.set(COASTER_X - 18, getSnowHeight(COASTER_X - 18, COASTER_Z + 16.5) + walkCtrl.eyeHeight, COASTER_Z + 16.5);
+        }
         if (STATE.inHotSpring) {
           walkCtrl.pos.set(HOTSPRING_X + 4.8, getSnowHeight(HOTSPRING_X + 4.8, HOTSPRING_Z + 2.2) + walkCtrl.eyeHeight, HOTSPRING_Z + 2.2);
           warmVignette.classList.remove('active');
@@ -6257,6 +6628,8 @@
         STATE.seatedStoolIdx = -1;
         STATE.inHotSpring = false;
         STATE.inSleigh = false;
+        STATE.inFerris = false;
+        STATE.inCoaster = false;
         standUpText.textContent = '起身继续漫步';
         standUpBtn.classList.remove('show');
         walkCtrl.pos.y = getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z) + walkCtrl.eyeHeight;
@@ -6372,6 +6745,12 @@
         if (e.code === 'KeyM') toggleMinimap();
         if (e.code === 'KeyQ') playerThrowSnowball();
         if (e.code === 'KeyG') { launchFirework(); launchFirework(); showToast('圣诞烟花在极光夜空绽放！', 1800); }
+        if (e.code === 'KeyL') { launchSkyLantern(); showToast('一盏温暖的圣诞许愿天灯缓缓升向极光夜空！', 2200); }
+        if (e.code === 'KeyV' && STATE.inFerris) {
+          STATE.ferrisSeatSide = STATE.ferrisSeatSide === 0 ? 1 : 0;
+          walkCtrl.yaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 0 ? 0 : Math.PI);
+          showToast(STATE.ferrisSeatSide === 0 ? '已切换到摩天轮 A 座' : '已切换到摩天轮对面 B 座', 1500);
+        }
         if (e.code === 'Escape' && poolState.active) exitPoolGame();
       });
       window.addEventListener('keyup', (e) => {
@@ -6563,7 +6942,18 @@
             return;
           }
           if (ud.type === 'trunk') { shakeChristmasTree(false); return; }
-          if (ud.type === 'cabin_door') { toggleCabinDoor(false); return; }
+          if (ud.type === 'cabin_door') {
+            if (STATE.viewMode === 'walk') {
+              const dwp = new THREE.Vector3();
+              cabinDoorPivot.getWorldPosition(dwp);
+              if (Math.hypot(dwp.x - walkCtrl.pos.x, dwp.z - walkCtrl.pos.z) > 5.2) {
+                showToast('请走近木屋门前再推门哦！', 1600);
+                return;
+              }
+            }
+            toggleCabinDoor(false);
+            return;
+          }
           if (ud.type === 'stool') { sitOnStool(ud.index); return; }
           if (ud.type === 'consumable') { consumeItem(ud.index); return; }
           if (ud.type === 'hotspring') { enterHotSpring(); return; }
@@ -6577,6 +6967,54 @@
           }
           if (ud.type === 'noticeboard') { openNoticeModal(); return; }
           if (ud.type === 'pool_table') { enterPoolGame(); return; }
+          if (ud.type === 'ferris_wheel') {
+            if (STATE.viewMode === 'walk' && Math.hypot(FERRIS_X - walkCtrl.pos.x, FERRIS_Z - walkCtrl.pos.z) > 10.5) {
+              showToast('请走近摩天轮登舱台再上车哦！', 1800);
+              return;
+            }
+            if (STATE.viewMode !== 'walk') setViewMode('walk');
+            if (STATE.ridingDeerIdx >= 0) dismountOrDropDeer();
+            // Auto pick Seat B opposite a friend if Seat A is already occupied!
+            const seatAWorld = new THREE.Vector3(0, -1.4, 0.56);
+            ferrisCabins[0].localToWorld(seatAWorld);
+            let seatAOccupied = false;
+            MP.remotes.forEach((r) => {
+              if (r.avatar.root.position.distanceTo(seatAWorld) < 0.9) seatAOccupied = true;
+            });
+            STATE.ferrisSeatSide = seatAOccupied ? 1 : 0;
+            STATE.inFerris = true; STATE.inCoaster = false; STATE.inHotSpring = false; STATE.inSleigh = false; STATE.seatedStoolIdx = -1;
+            walkCtrl.yaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 0 ? 0 : Math.PI);
+            walkCtrl.pitch = 0.04;
+            standUpText.textContent = '走下摩天轮';
+            standUpBtn.classList.add('show');
+            AudioEngine.playMagicChime();
+            showToast(seatAOccupied ? '已坐到好友对面（B座），开启双人全玻璃摩天轮浪漫视角！' : '已坐入水晶摩天轮 A 座（好友登舱将自动坐到你对面！按 V 可换座）', 3200);
+            return;
+          }
+          if (ud.type === 'roller_coaster') {
+            if (STATE.viewMode === 'walk' && Math.hypot((COASTER_X - 18) - walkCtrl.pos.x, (COASTER_Z + 12) - walkCtrl.pos.z) > 10.5) {
+              showToast('请走近过山车站台再登车哦！', 1800);
+              return;
+            }
+            if (STATE.viewMode !== 'walk') setViewMode('walk');
+            if (STATE.ridingDeerIdx >= 0) dismountOrDropDeer();
+            // Distribute multiplayer friends cleanly across the 3 coaster cars!
+            let occupiedCars = 0;
+            MP.remotes.forEach((r) => {
+              if (r.avatar.root.position.distanceTo(coasterCars[0].getWorldPosition(new THREE.Vector3())) < 6) occupiedCars++;
+            });
+            STATE.coasterCarIdx = occupiedCars % coasterCars.length;
+            STATE.inCoaster = true; STATE.inFerris = false; STATE.inHotSpring = false; STATE.inSleigh = false; STATE.seatedStoolIdx = -1;
+            standUpText.textContent = '走下过山车';
+            standUpBtn.classList.add('show');
+            AudioEngine.playJingle();
+            showToast(`已坐入极速过山车第 ${STATE.coasterCarIdx + 1} 节车厢，抓稳发车！`);
+            return;
+          }
+          if (ud.type === 'target_booth') {
+            playerThrowSnowball();
+            return;
+          }
           if (ud.type === 'hot_cocoa') {
             AudioEngine.playMagicChime();
             showToast('喝了一口热气腾腾的棉花糖热可可，浑身都暖和起来了！');
@@ -7390,7 +7828,10 @@
           [MARKET_X, MARKET_Z, '#f43f5e', 5, '市'],
           [PAVILION_X, PAVILION_Z, '#c084fc', 5, '亭'],
           [fireX, fireZ, '#fb923c', 4, '火'],
-          [POOL_X, POOL_Z, '#10b981', 5, '球']
+          [POOL_X, POOL_Z, '#10b981', 5, '球'],
+          [FERRIS_X, FERRIS_Z, '#f472b6', 6, '轮'],
+          [COASTER_X, COASTER_Z, '#ef4444', 6, '车'],
+          [TARGET_X, TARGET_Z, '#facc15', 5, '靶']
         ];
         pois.forEach(([px, pz, col, rad, lbl]) => {
           const mx = cx + px * scale, my = cy + pz * scale;
@@ -7435,6 +7876,11 @@
       document.getElementById('refill-food-btn').addEventListener('click', refillAllFood);
 
       // Firework button & Mobile Snowball button
+      document.getElementById('lantern-btn').addEventListener('click', () => {
+        launchSkyLantern();
+        setTimeout(() => launchSkyLantern(), 400);
+        showToast('已放飞温暖的圣诞许愿天灯！');
+      });
       document.getElementById('firework-btn').addEventListener('click', () => {
         launchFirework();
         setTimeout(() => launchFirework(), 320);
@@ -7747,11 +8193,11 @@
           moveR += walkCtrl.joyX;
 
           const inputMag = Math.hypot(moveF, moveR);
-          if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh)) {
+          if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster)) {
             standUpFromStool();
           }
 
-          if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh) {
+          if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster) {
             const sprinting = !!(walkCtrl.keys['ShiftLeft'] || walkCtrl.keys['ShiftRight'] || inputMag > 0.92);
             const rideBonus = STATE.ridingDeerIdx >= 0 ? 1.75 : 1.0;
             const speed = (sprinting ? 7.6 : 4.8) * STATE.walkSpeedMult * rideBonus;
@@ -8232,6 +8678,36 @@
               }
             });
           }
+          // Check hit on Shooting Gallery Targets!
+          if (!hit) {
+            const tw = new THREE.Vector3();
+            for (let tIdx = 0; tIdx < shootingTargets.length; tIdx++) {
+              const tg = shootingTargets[tIdx];
+              if (tg.down) continue;
+              tg.pivot.getWorldPosition(tw);
+              tw.y += tg.r;
+              if (tw.distanceTo(sb.mesh.position) < tg.r + 0.28) {
+                tg.down = true;
+                hit = true;
+                targetScore += tg.pts;
+                if (targetScore > targetBest) {
+                  targetBest = targetScore;
+                  try { localStorage.setItem('xmas3d_target_best', String(targetBest)); } catch (e) {}
+                }
+                updateTargetScoreboard();
+                AudioEngine.playMagicChime();
+                spawnSparkBurst(tw, 0xffe066, 16);
+                if (!sb.fromRemote) showToast(`命中标靶 +${tg.pts} 分！总分 ${targetScore}`, 1500);
+                // If all 9 targets knocked down -> celebrate with firework & reset wave!
+                if (shootingTargets.every((x) => x.down)) {
+                  launchFirework(TARGET_X, TARGET_Z, 0xffe066, false);
+                  showToast('太神了！全清 9 个标靶，庆祝烟花升空，新一轮标靶已刷新！', 2800);
+                  setTimeout(() => { shootingTargets.forEach((x) => { x.down = false; }); }, 2200);
+                }
+                break;
+              }
+            }
+          }
           // Check hit on intact baubles!
           if (!hit && !sb.fromRemote) {
             const bw = new THREE.Vector3();
@@ -8256,6 +8732,17 @@
           }
         }
 
+        // ---- FLOATING WISH SKY LANTERNS ----
+        for (let i = skyLanterns.length - 1; i >= 0; i--) {
+          const sl = skyLanterns[i];
+          sl.life -= dt;
+          sl.group.position.y += sl.speed * dt;
+          sl.group.position.x += Math.sin(elapsed * 0.6 + sl.phase) * 0.45 * dt;
+          sl.group.position.z += Math.cos(elapsed * 0.5 + sl.phase) * 0.45 * dt;
+          sl.group.rotation.y += dt * 0.35;
+          if (sl.life <= 0) { scene.remove(sl.group); skyLanterns.splice(i, 1); }
+        }
+
         // ---- 3D CHRISTMAS FIREWORKS ----
         for (let i = fireworks.length - 1; i >= 0; i--) {
           const fw = fireworks[i];
@@ -8272,6 +8759,54 @@
             }
           }
         }
+
+        // ---- FERRIS WHEEL, ROLLER COASTER & SHOOTING TARGETS ANIMATION ----
+        ferrisWheelPivot.rotation.z += dt * 0.18;
+        ferrisCabins.forEach((cab) => { cab.rotation.z = -ferrisWheelPivot.rotation.z; });
+        if (STATE.inFerris && STATE.viewMode === 'walk') {
+          const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;
+          const cabPos = new THREE.Vector3(0, -1.34, seatZ);
+          ferrisCabins[0].localToWorld(cabPos);
+          walkCtrl.pos.copy(cabPos);
+        }
+
+        // Coaster gravity-modulated thrilling speed + dynamic speed FOV!
+        const leadPt = coasterCurve.getPointAt(coasterT % 1);
+        const coasterSpd = 0.028 + Math.max(0, (23.5 - leadPt.y) * 0.0042);
+        const targetFov = STATE.inCoaster ? (48 + Math.max(0, (22 - leadPt.y) * 0.85)) : 48;
+        if (Math.abs(camera.fov - targetFov) > 0.15) {
+          camera.fov += (targetFov - camera.fov) * 0.08;
+          camera.updateProjectionMatrix();
+        }
+        coasterT = (coasterT + dt * coasterSpd) % 1;
+        coasterCars.forEach((car, idx) => {
+          const ct = (coasterT - idx * 0.022 + 1) % 1;
+          const p = coasterCurve.getPointAt(ct);
+          const pNext = coasterCurve.getPointAt((ct + 0.01) % 1);
+          car.position.copy(p);
+          car.lookAt(coasterGroup.localToWorld(pNext.clone()));
+        });
+        if (STATE.inCoaster && STATE.viewMode === 'walk') {
+          const cp = new THREE.Vector3(0, 1.35, 0.2);
+          const myCar = coasterCars[STATE.coasterCarIdx] || coasterCars[0];
+          myCar.localToWorld(cp);
+          walkCtrl.pos.copy(cp);
+          const lookAhead = coasterCurve.getPointAt((coasterT + 0.025) % 1);
+          coasterGroup.localToWorld(lookAhead);
+          const dir = lookAhead.sub(cp);
+          walkCtrl.yaw = Math.atan2(-dir.x, -dir.z);
+          walkCtrl.pitch = THREE.MathUtils.clamp(Math.atan2(dir.y, Math.hypot(dir.x, dir.z)), -0.65, 0.65);
+        }
+
+        // Shooting Targets motion & flip-down spring
+        shootingTargets.forEach((tg) => {
+          if (tg.speed > 0 && !tg.down) {
+            tg.pivot.position.x = tg.baseX + Math.sin(elapsed * tg.speed + tg.phase) * tg.amp;
+          }
+          const tRot = tg.down ? -Math.PI / 2 : 0;
+          tg.downProg += (tRot - tg.downProg) * 0.2;
+          tg.pivot.rotation.x = tg.downProg;
+        });
 
         // ---- METEORS ----
         for (let i = meteors.length - 1; i >= 0; i--) {

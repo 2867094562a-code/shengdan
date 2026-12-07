@@ -1333,6 +1333,8 @@
       <symbol id="ic-snowball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" /><path d="M9 10a2 2 0 0 1 2-2" /><circle cx="15" cy="14" r="1" /></symbol>
       <symbol id="ic-firework" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="7" /><line x1="12" y1="17" x2="12" y2="22" /><line x1="2" y1="12" x2="7" y2="12" /><line x1="17" y1="12" x2="22" y2="12" /><line x1="4.9" y1="4.9" x2="8.5" y2="8.5" /><line x1="15.5" y1="15.5" x2="19.1" y2="19.1" /><line x1="19.1" y1="4.9" x2="15.5" y2="8.5" /><line x1="8.5" y1="15.5" x2="4.9" y2="19.1" /></symbol>
       <symbol id="ic-volume" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></symbol>
+      <symbol id="ic-expand" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></symbol>
+      <symbol id="ic-compress" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20" /><polyline points="20 10 14 10 14 4" /><line x1="14" y1="10" x2="21" y2="3" /><line x1="3" y1="21" x2="10" y2="14" /></symbol>
     </defs>
   </svg>
 
@@ -1393,6 +1395,10 @@
     </div>
 
     <div class="hud-right">
+      <button class="icon-btn" id="fullscreen-btn" title="全屏 / 退出全屏">
+        <svg class="ico" id="fullscreen-ico"><use href="#ic-expand" /></svg>
+        <span class="btn-text" id="fullscreen-text">全屏</span>
+      </button>
       <button class="icon-btn" id="pure-mode-btn" title="隐藏界面纯享模式">
         <svg class="ico"><use href="#ic-eye" /></svg>
         <span class="btn-text">纯享</span>
@@ -7090,6 +7096,56 @@
         audioWelcome.classList.add('hidden');
       });
       document.getElementById('exit-pure-btn').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+
+      // Cross-Platform Fullscreen (PC + Android + iOS Safari graceful fallback)
+      const fullscreenBtn = document.getElementById('fullscreen-btn');
+      const fullscreenIco = document.getElementById('fullscreen-ico');
+      const fullscreenText = document.getElementById('fullscreen-text');
+
+      function updateFullscreenUI() {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        fullscreenIco.innerHTML = isFs ? '<use href="#ic-compress" />' : '<use href="#ic-expand" />';
+        fullscreenText.textContent = isFs ? '退出全屏' : '全屏';
+        fullscreenBtn.classList.toggle('active', isFs);
+        setTimeout(() => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        }, 120);
+      }
+
+      document.addEventListener('fullscreenchange', updateFullscreenUI);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+      fullscreenBtn.addEventListener('click', () => {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        if (isFs) {
+          const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exitFn) {
+            try { exitFn.call(document); } catch (e) {}
+          }
+          return;
+        }
+        const docEl = document.documentElement;
+        const reqFn = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (reqFn) {
+          try {
+            const res = reqFn.call(docEl);
+            if (res && res.catch) {
+              res.catch(() => {
+                window.scrollTo(0, 1);
+                showToast('当前浏览器限制网页全屏，可添加到主屏幕或按 F11 全屏', 2800);
+              });
+            }
+          } catch (e) {
+            window.scrollTo(0, 1);
+            showToast('当前浏览器限制网页全屏，可添加到主屏幕或按 F11 全屏', 2800);
+          }
+        } else {
+          window.scrollTo(0, 1);
+          showToast('iOS Safari 限制网页全屏，点底部分享 →「添加到主屏幕」即可真全屏体验', 3200);
+        }
+      });
 
       document.getElementById('screenshot-btn').addEventListener('click', () => {
         renderer.render(scene, camera);

@@ -2927,8 +2927,7 @@
         inSleigh: false,
         inFerris: false,
         ferrisSeatSide: 0,
-        ferrisThirdPerson: false,
-        walkThirdPerson: false,
+        thirdPerson: false,
         walkCamDist: 4.6,
         inCarousel: false,
         inDropTower: false,
@@ -2944,7 +2943,6 @@
         lastSnowHitAt: 0,
         inCoaster: false,
         coasterCarIdx: 0,
-        coasterThirdPerson: false,
         minimapOpen: false,
         activeStockingIdx: 0,
         lastFenceToast: 0
@@ -3152,6 +3150,44 @@
         ctx.font = 'bold 17px sans-serif';
         ctx.fillText(text2, 128, 74);
         return new THREE.CanvasTexture(c);
+      }
+
+      function createGroundedSign(text1, text2, w, h, postH) {
+        const g = new THREE.Group();
+        const bw = w || 3.4, bh = h || 0.82, ph = postH || 2.15;
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.9 });
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2313, roughness: 0.85 });
+        const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.8 });
+        [-bw * 0.38, bw * 0.38].forEach((px) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, ph, 8), postMat);
+          post.position.set(px, ph * 0.5, 0);
+          g.add(post);
+        });
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.14, bh + 0.14, 0.11), frameMat);
+        frame.position.set(0, ph - bh * 0.25, 0.02);
+        const face = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.13), new THREE.MeshStandardMaterial({ map: createSignTexture(text1, text2), roughness: 0.48 }));
+        face.position.set(0, ph - bh * 0.25, 0.03);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.22, 0.09, 0.22), snowCapMat);
+        cap.position.set(0, ph + bh * 0.25 + 0.09, 0.03);
+        g.add(frame, face, cap);
+        return g;
+      }
+
+      function createMountedSign(text1, text2, w, h, bracketSide) {
+        const g = new THREE.Group();
+        const bw = w || 3.8, bh = h || 0.85;
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2313, roughness: 0.82, metalness: 0.2 });
+        const bracketMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.35 });
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.14, bh + 0.14, 0.12), frameMat);
+        const face = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.14), new THREE.MeshStandardMaterial({ map: createSignTexture(text1, text2), roughness: 0.42 }));
+        g.add(frame, face);
+        [-bw * 0.36, bw * 0.36].forEach((bx) => {
+          const br = new THREE.Mesh(new THREE.BoxGeometry(0.08, bracketSide === 'bottom' ? 0.38 : 0.12, bracketSide === 'bottom' ? 0.12 : 0.38), bracketMat);
+          if (bracketSide === 'bottom') br.position.set(bx, -bh * 0.5 - 0.18, 0);
+          else br.position.set(bx, 0, -0.2);
+          g.add(br);
+        });
+        return g;
       }
 
       function createLabelTexture(text, bgColor, textColor) {
@@ -4078,12 +4114,12 @@
         const hill = Math.sin(x * 0.07) * Math.cos(z * 0.07) * 1.4 + Math.sin(x * 0.038 + z * 0.042) * 1.5;
         const flatCar = THREE.MathUtils.smoothstep(Math.hypot(x - CAROUSEL_X, z - CAROUSEL_Z), 9.5, 16.0);
         const flatDrop = THREE.MathUtils.smoothstep(Math.hypot(x - DROP_X, z - DROP_Z), 9.0, 15.0);
-        const flatBump = THREE.MathUtils.smoothstep(Math.hypot(x - BUMPER_X, z - BUMPER_Z), 13.0, 20.0);
-        const flatRink = THREE.MathUtils.smoothstep(Math.hypot(x - RINK_X, z - RINK_Z), 15.0, 22.0);
+        const flatBump = THREE.MathUtils.smoothstep(Math.hypot(x - BUMPER_X, z - BUMPER_Z), 20.0, 28.0);
+        const flatRink = THREE.MathUtils.smoothstep(Math.hypot(x - RINK_X, z - RINK_Z), 22.0, 30.0);
         const flatHaunt = THREE.MathUtils.smoothstep(Math.hypot(x - HAUNTED_X, z - HAUNTED_Z), 15.0, 22.0);
-        const flatFarm = THREE.MathUtils.smoothstep(Math.hypot(x - FARM_X, z - FARM_Z), 11.0, 17.0);
-        const flatBbq = THREE.MathUtils.smoothstep(Math.hypot(x - BBQ_X, z - BBQ_Z), 8.5, 14.0);
-        const flatTea = THREE.MathUtils.smoothstep(Math.hypot(x - TEA_X, z - TEA_Z), 8.5, 14.0);
+        const flatFarm = THREE.MathUtils.smoothstep(Math.hypot(x - FARM_X, z - FARM_Z), 12.0, 18.0);
+        const flatBbq = THREE.MathUtils.smoothstep(Math.hypot(x - BBQ_X, z - BBQ_Z), 9.0, 14.5);
+        const flatTea = THREE.MathUtils.smoothstep(Math.hypot(x - TEA_X, z - TEA_Z), 11.0, 17.0);
         const flatMilk = THREE.MathUtils.smoothstep(Math.hypot(x - MILKTEA_X, z - MILKTEA_Z), 9.0, 15.0);
         const flatStore = THREE.MathUtils.smoothstep(Math.hypot(x - STORE_X, z - STORE_Z), 8.5, 14.0);
         const flatNew = flatCar * flatDrop * flatBump * flatRink * flatHaunt * flatFarm * flatBbq * flatTea * flatMilk * flatStore;
@@ -4130,6 +4166,10 @@
         { x: 0, z: 0, r: 2.35 },        // Main tree trunk
         { x: 7.2, z: 3.8, r: 1.55 }     // Outdoor campfire
       ];
+      const BOX_COLLIDERS = [];
+      function addBoxCollider(cx, cz, w, d) {
+        BOX_COLLIDERS.push({ x: cx, z: cz, hx: w * 0.5, hz: d * 0.5 });
+      }
       const interactables = [];
 
       // Snow-Dusted Wooden Fence Perimeter at R = 31m
@@ -4242,8 +4282,8 @@
         { x: 16.5, z: -12.5, s: 1.55 }, { x: 24.0, z: 12.5, s: 1.48 },
         { x: 13.5, z: 26.5, s: 1.55 }, { x: -11.5, z: 24.0, s: 1.62 },
         { x: -28.5, z: 2.5, s: 1.5 }, { x: 2.5, z: -16.5, s: 1.5 },
-        { x: -34.0, z: 38.0, s: 1.75 }, { x: 46.0, z: 12.0, s: 1.65 },
-        { x: -38.0, z: -24.0, s: 1.7 }, { x: -40.0, z: 22.0, s: 1.6 },
+        { x: -24.0, z: 44.0, s: 1.75 }, { x: 46.0, z: 12.0, s: 1.65 },
+        { x: -36.0, z: -26.0, s: 1.7 }, { x: -54.0, z: 10.0, s: 1.6 },
         { x: -6.0, z: -42.0, s: 1.75 }, { x: 28.0, z: 36.0, s: 1.65 }
       ].forEach((bt) => {
         const tree = createDecoratedTree(bt.s, true);
@@ -4267,6 +4307,16 @@
         if (Math.hypot(x - FERRIS_X, z - FERRIS_Z) < 12.0) continue;
         if (Math.hypot(x - COASTER_X, z - COASTER_Z) < 28.0) continue;
         if (Math.hypot(x - TARGET_X, z - TARGET_Z) < 8.0) continue;
+        if (Math.hypot(x - CAROUSEL_X, z - CAROUSEL_Z) < 12.5) continue;
+        if (Math.hypot(x - DROP_X, z - DROP_Z) < 11.5) continue;
+        if (Math.hypot(x - BUMPER_X, z - BUMPER_Z) < 22.0) continue;
+        if (Math.hypot(x - RINK_X, z - RINK_Z) < 24.0) continue;
+        if (Math.hypot(x - HAUNTED_X, z - HAUNTED_Z) < 16.0) continue;
+        if (Math.hypot(x - FARM_X, z - FARM_Z) < 14.0) continue;
+        if (Math.hypot(x - BBQ_X, z - BBQ_Z) < 10.5) continue;
+        if (Math.hypot(x - TEA_X, z - TEA_Z) < 12.0) continue;
+        if (Math.hypot(x - MILKTEA_X, z - MILKTEA_Z) < 11.0) continue;
+        if (Math.hypot(x - STORE_X, z - STORE_Z) < 10.5) continue;
         if (Math.hypot(x - 7.2, z - 3.8) < 6.5) continue;
         if (Math.abs(x) < 4.5 && z > 2 && z < 20) continue;
 
@@ -6577,8 +6627,8 @@
         size: 0.52, map: glowTexSoft, vertexColors: true, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false
       })));
 
-      const stSign = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.88, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('30米极速圣诞过山车', '双轨霓虹隧道 · 按V切航拍'), roughness: 0.5 }));
-      stSign.position.set(-18, 3.0, 14.85);
+      const stSign = createMountedSign('30米极速圣诞过山车', '双轨霓虹隧道 · 按V切视角', 3.8, 0.88, 'back');
+      stSign.position.set(-18, 3.15, 14.95);
       const stHit = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.6, 5.6), new THREE.MeshBasicMaterial({ visible: false }));
       stHit.position.set(-18, 1.8, 12); stHit.userData = { type: 'roller_coaster' };
       coasterGroup.add(stDeck, stRoof, stSign, stHit);
@@ -6800,8 +6850,8 @@
         carouselPivot.add(horseG);
         carouselHorses.push({ group: horseG, phase: h * 0.9 });
       }
-      const carSign = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.85, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('皇家粉白旋转木马', '点击木马即可跨骑体验'), roughness: 0.45 }));
-      carSign.position.set(0, 5.4, 7.1);
+      const carSign = createMountedSign('皇家粉白旋转木马', '点击木马即可跨骑体验', 3.8, 0.85, 'back');
+      carSign.position.set(0, 5.25, 6.75);
       const carHit = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 6.8, 4.5, 12), new THREE.MeshBasicMaterial({ visible: false }));
       carHit.position.y = 2.4; carHit.userData = { type: 'carousel' };
       carouselGroup.add(carSign, carHit);
@@ -6849,8 +6899,8 @@
         dropCarriage.add(seat, bar);
       }
       dropGroup.add(dropCarriage);
-      const dtSign = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.85, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('38米极光跳楼机', '点击登塔 · 高空失重坠落'), roughness: 0.45 }));
-      dtSign.position.set(0, 2.8, 5.8);
+      const dtSign = createGroundedSign('38米极光跳楼机', '点击登塔 · 高空失重坠落', 3.6, 0.82, 2.35);
+      dtSign.position.set(0, 0, 5.9);
       const dtHit = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 5.0, 12), new THREE.MeshBasicMaterial({ visible: false }));
       dtHit.position.y = 2.5; dtHit.userData = { type: 'drop_tower' };
       dropGroup.add(dtSign, dtHit);
@@ -6864,7 +6914,7 @@
       bumperGroup.position.set(BUMPER_X, bumperY, BUMPER_Z);
       scene.add(bumperGroup);
 
-      const BUMP_W = 18.0, BUMP_D = 14.0;
+      const BUMP_W = 30.0, BUMP_D = 22.0;
       const bpCanvas = document.createElement('canvas'); bpCanvas.width = 256; bpCanvas.height = 256;
       const bpCtx = bpCanvas.getContext('2d');
       for (let r = 0; r < 8; r++) {
@@ -6873,31 +6923,39 @@
           bpCtx.fillRect(c * 32, r * 32, 32, 32);
         }
       }
-      const bpTex = new THREE.CanvasTexture(bpCanvas); bpTex.wrapS = bpTex.wrapT = THREE.RepeatWrapping; bpTex.repeat.set(3, 2);
+      const bpTex = new THREE.CanvasTexture(bpCanvas); bpTex.wrapS = bpTex.wrapT = THREE.RepeatWrapping; bpTex.repeat.set(5, 4);
       const bpFloor = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W, 0.32, BUMP_D), new THREE.MeshStandardMaterial({ map: bpTex, roughness: 0.22, metalness: 0.55 }));
       bpFloor.position.y = 0.16;
-      const bpRoof = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W + 0.8, 0.28, BUMP_D + 0.8), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: 0x312e81, emissiveIntensity: 0.4, roughness: 0.4 }));
-      bpRoof.position.y = 4.65;
+      const bpRoof = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W + 0.8, 0.32, BUMP_D + 0.8), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: 0x312e81, emissiveIntensity: 0.42, roughness: 0.4 }));
+      bpRoof.position.y = 4.95;
       bumperGroup.add(bpFloor, bpRoof);
-      // 4 glowing corner pillars + padded perimeter rails
-      [[-BUMP_W / 2, -BUMP_D / 2], [BUMP_W / 2, -BUMP_D / 2], [-BUMP_W / 2, BUMP_D / 2], [BUMP_W / 2, BUMP_D / 2]].forEach(([px, pz]) => {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 4.5, 8), fwGoldMat);
-        col.position.set(px, 2.35, pz);
+      // 6 glowing pillars + padded perimeter rails (leaving South entrance gap 4.8m wide!)
+      [[-BUMP_W / 2, -BUMP_D / 2], [0, -BUMP_D / 2], [BUMP_W / 2, -BUMP_D / 2], [-BUMP_W / 2, BUMP_D / 2], [BUMP_W / 2, BUMP_D / 2], [-BUMP_W / 2, 0], [BUMP_W / 2, 0]].forEach(([px, pz]) => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.8, 8), fwGoldMat);
+        col.position.set(px, 2.5, pz);
         bumperGroup.add(col);
       });
-      [[0, -BUMP_D / 2, BUMP_W, 0.35], [0, BUMP_D / 2, BUMP_W, 0.35], [-BUMP_W / 2, 0, 0.35, BUMP_D], [BUMP_W / 2, 0, 0.35, BUMP_D]].forEach(([rx, rz, rw, rd]) => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.65, rd), fwPinkMat);
-        rail.position.set(rx, 0.55, rz);
+      const bpSideSeg = (BUMP_W - 5.2) * 0.5;
+      [
+        [0, -BUMP_D / 2, BUMP_W, 0.4],
+        [-BUMP_W / 2 + bpSideSeg * 0.5, BUMP_D / 2, bpSideSeg, 0.4],
+        [BUMP_W / 2 - bpSideSeg * 0.5, BUMP_D / 2, bpSideSeg, 0.4],
+        [-BUMP_W / 2, 0, 0.4, BUMP_D],
+        [BUMP_W / 2, 0, 0.4, BUMP_D]
+      ].forEach(([rx, rz, rw, rd]) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.72, rd), fwPinkMat);
+        rail.position.set(rx, 0.58, rz);
         bumperGroup.add(rail);
+        addBoxCollider(BUMPER_X + rx, BUMPER_Z + rz, rw + 0.15, rd + 0.15);
       });
-      const bpSign = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.9, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('霓虹碰碰车赛场', '点击碰碰车驾驶 · 自由碰撞'), roughness: 0.4 }));
-      bpSign.position.set(0, 4.1, BUMP_D / 2 + 0.5);
+      const bpSign = createMountedSign('霓虹碰碰车大赛场', '点击碰碰车驾驶 · 30x22米自由碰撞', 5.2, 1.0, 'back');
+      bpSign.position.set(0, 4.45, BUMP_D / 2 + 0.48);
       bumperGroup.add(bpSign);
 
       const bumperCars = [];
-      const bcColors = [0xff4d6d, 0x38bdf8, 0xfacc15, 0x34d399, 0xc084fc, 0xfb923c];
+      const bcColors = [0xff4d6d, 0x38bdf8, 0xfacc15, 0x34d399, 0xc084fc, 0xfb923c, 0xf472b6, 0x60a5fa];
       const rubberMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 8; i++) {
         const cg = new THREE.Group();
         const col = bcColors[i % bcColors.length];
         const chMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25, roughness: 0.25, metalness: 0.45 });
@@ -6907,13 +6965,13 @@
         hull.position.y = 0.52;
         const seat = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.45, 0.35), stoolCushionMat);
         seat.position.set(0, 0.78, -0.45);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3.8, 6), fwGoldMat);
-        pole.position.set(0, 2.4, -0.75);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 4.1, 6), fwGoldMat);
+        pole.position.set(0, 2.55, -0.75);
         const hlL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
         hlL.position.set(-0.42, 0.56, 0.88);
         const hlR = hlL.clone(); hlR.position.x = 0.42;
         cg.add(ring, hull, seat, pole, hlL, hlR);
-        const sx = ((i % 3) - 1) * 4.5, sz = (i < 3 ? -2.8 : 2.8);
+        const sx = ((i % 4) - 1.5) * 6.2, sz = (i < 4 ? -4.8 : 4.8);
         cg.position.set(sx, 0.32, sz);
         bumperGroup.add(cg);
 
@@ -6923,8 +6981,8 @@
         interactables.push(carHit);
 
         bumperCars.push({
-          group: cg, x: sx, z: sz, vx: 0, vz: 0, yaw: (i * 1.1),
-          aiTimer: 1.5 + i * 0.6, aiAngle: i * 1.1
+          group: cg, x: sx, z: sz, vx: 0, vz: 0, yaw: (i * 0.9),
+          aiTimer: 1.5 + i * 0.5, aiAngle: i * 0.9
         });
       }
 
@@ -6933,28 +6991,36 @@
       const rinkGroup = new THREE.Group();
       rinkGroup.position.set(RINK_X, rinkY, RINK_Z);
       scene.add(rinkGroup);
-      const RINK_W = 22.0, RINK_D = 16.0;
+      const RINK_W = 34.0, RINK_D = 26.0;
       const iceSurface = new THREE.Mesh(
         new THREE.BoxGeometry(RINK_W, 0.24, RINK_D),
         new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.06, metalness: 0.58, transparent: true, opacity: 0.9 })
       );
       iceSurface.position.y = 0.12;
       rinkGroup.add(iceSurface);
-      // Perimeter low wooden rink boards with entrance gap on +X side
-      [[0, -RINK_D / 2, RINK_W + 0.4, 0.35], [0, RINK_D / 2, RINK_W + 0.4, 0.35], [-RINK_W / 2, 0, 0.35, RINK_D]].forEach(([bx, bz, bw, bd]) => {
-        const board = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.85, bd), wallMat);
-        board.position.set(bx, 0.45, bz);
+      // Perimeter low wooden rink boards with wide 6m entrance gap on +X side + exact AABB colliders
+      const rinkEastSeg = (RINK_D - 6.0) * 0.5;
+      [
+        [0, -RINK_D / 2, RINK_W + 0.4, 0.4],
+        [0, RINK_D / 2, RINK_W + 0.4, 0.4],
+        [-RINK_W / 2, 0, 0.4, RINK_D],
+        [RINK_W / 2, -RINK_D / 2 + rinkEastSeg * 0.5, 0.4, rinkEastSeg],
+        [RINK_W / 2, RINK_D / 2 - rinkEastSeg * 0.5, 0.4, rinkEastSeg]
+      ].forEach(([bx, bz, bw, bd]) => {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.9, bd), wallMat);
+        board.position.set(bx, 0.46, bz);
         rinkGroup.add(board);
+        addBoxCollider(RINK_X + bx, RINK_Z + bz, bw + 0.12, bd + 0.12);
       });
       // Glowing Ice-Crystal Tree centerpiece in middle of rink
       const iceTreeMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45, roughness: 0.12, transparent: true, opacity: 0.82 });
       [0, 1, 2].forEach((tier) => {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5 - tier * 0.38, 1.8 - tier * 0.25, 8), iceTreeMat);
-        cone.position.y = 1.2 + tier * 1.2;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.7 - tier * 0.42, 2.1 - tier * 0.28, 8), iceTreeMat);
+        cone.position.y = 1.3 + tier * 1.4;
         rinkGroup.add(cone);
       });
-      const rinkSign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.85, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('极光露天溜冰场', '走上冰面滑行 · 跳跃360°冰舞'), roughness: 0.4 }));
-      rinkSign.position.set(RINK_W / 2 + 0.4, 2.6, -4.5);
+      const rinkSign = createGroundedSign('极光露天大溜冰场', '34x26米冰面滑行 · 跳跃360°冰舞', 4.4, 0.9, 2.6);
+      rinkSign.position.set(RINK_W / 2 + 1.1, 0, -5.8);
       rinkSign.rotation.y = Math.PI / 2;
       rinkGroup.add(rinkSign);
       COLLIDERS.push({ x: RINK_X, z: RINK_Z, r: 1.8 });
@@ -6996,52 +7062,91 @@
       const picTop = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 1.4), wallMat); picTop.position.set(0, 0.92, 1.4);
       const picB1 = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.42), wallMat); picB1.position.set(0, 0.52, 2.35);
       const picB2 = picB1.clone(); picB2.position.z = 0.45;
-      const bbqSign = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.78, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('雪夜炭火烧烤区', '点击烤炉翻烤撸串 · 滋滋冒香'), roughness: 0.45 }));
-      bbqSign.position.set(0, 2.75, -2.8);
+      const bbqSign = createGroundedSign('雪夜炭火烧烤区', '点击烤炉翻烤撸串 · 滋滋冒香', 3.4, 0.82, 2.35);
+      bbqSign.position.set(0, 0.24, -3.1);
       const bbqHit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
       bbqHit.position.set(0, 1.1, -1.4); bbqHit.userData = { type: 'bbq_grill' };
       bbqGroup.add(picTop, picB1, picB2, bbqSign, bbqHit);
       interactables.push(bbqHit);
-      COLLIDERS.push({ x: BBQ_X, z: BBQ_Z - 1.4, r: 1.55 });
+      addBoxCollider(BBQ_X, BBQ_Z - 1.4, 3.0, 1.2);
+      addBoxCollider(BBQ_X, BBQ_Z + 1.4, 3.3, 1.6);
 
-      // --- B. FIRESIDE TEA COURTYARD (-38, 22) ---
+      // --- B. EXPANDED FIRESIDE TEA COURTYARD (-38, 22, 12x10m + 4 Sittable Cushions) ---
       const teaY = getSnowHeight(TEA_X, TEA_Z);
       const teaGroup = new THREE.Group();
       teaGroup.position.set(TEA_X, teaY, TEA_Z);
       scene.add(teaGroup);
-      const teaDeck = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.9, 0.28, 20), innerFloorMat);
+      const TEA_W = 12.0, TEA_D = 10.0;
+      const teaDeck = new THREE.Mesh(new THREE.BoxGeometry(TEA_W, 0.28, TEA_D), innerFloorMat);
       teaDeck.position.y = 0.14;
-      const teaTbl = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.45, 0.14, 18), wallMat);
+      const teaTrim = new THREE.Mesh(new THREE.BoxGeometry(TEA_W + 0.25, 0.12, TEA_D + 0.25), beamMat);
+      teaTrim.position.y = 0.06;
+      // Low timber courtyard fence on West, North, South (open East entrance) + corner warm paper lanterns
+      [
+        [0, -TEA_D / 2, TEA_W, 0.22],
+        [0, TEA_D / 2, TEA_W, 0.22],
+        [-TEA_W / 2, 0, 0.22, TEA_D]
+      ].forEach(([rx, rz, rw, rd]) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.82, rd), fenceWoodMat);
+        rail.position.set(rx, 0.62, rz);
+        teaGroup.add(rail);
+        addBoxCollider(TEA_X + rx, TEA_Z + rz, rw + 0.18, rd + 0.18);
+      });
+      [[-TEA_W / 2, -TEA_D / 2], [TEA_W / 2, -TEA_D / 2], [-TEA_W / 2, TEA_D / 2], [TEA_W / 2, TEA_D / 2]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.9, 8), beamMat);
+        post.position.set(px, 1.45, pz);
+        const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.36, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        lan.position.set(px, 2.75, pz);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe49e, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+        halo.position.set(px, 2.75, pz); halo.scale.set(1.8, 1.8, 1);
+        teaGroup.add(post, lan, halo);
+      });
+      const teaTbl = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.85, 0.16, 22), wallMat);
       teaTbl.position.y = 0.72;
-      const teaPed = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 0.6, 12), beamMat);
-      teaPed.position.y = 0.36;
-      const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.36, 0.28, 14), new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.75 }));
-      brazier.position.y = 0.9;
-      const teaCoal = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 12), coalBed.material);
-      teaCoal.position.y = 1.05;
-      const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.42 }));
-      teapot.scale.set(1.05, 0.85, 1.05); teapot.position.set(0, 1.24, 0);
-      // Roasted oranges & sweet potatoes around the clay stove
-      for (let ro = 0; ro < 5; ro++) {
-        const ra = (ro / 5) * Math.PI * 2;
-        const item = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), new THREE.MeshStandardMaterial({ color: ro % 2 === 0 ? 0xf97316 : 0xb45309, roughness: 0.5 }));
-        item.position.set(Math.cos(ra) * 0.42, 1.08, Math.sin(ra) * 0.42);
-        teaGroup.add(item);
+      const teaPed = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.68, 0.58, 14), beamMat);
+      teaPed.position.y = 0.42;
+      const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.44, 0.32, 16), new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.72 }));
+      brazier.position.y = 0.92;
+      const teaCoal = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 14), coalBed.material);
+      teaCoal.position.y = 1.09;
+      const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.38 }));
+      teapot.scale.set(1.08, 0.85, 1.08); teapot.position.set(0, 1.32, 0);
+      // Teacups + roasted oranges & sweet potatoes around the clay stove
+      for (let ro = 0; ro < 6; ro++) {
+        const ra = (ro / 6) * Math.PI * 2;
+        const item = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), new THREE.MeshStandardMaterial({ color: ro % 2 === 0 ? 0xf97316 : 0xb45309, roughness: 0.48 }));
+        item.position.set(Math.cos(ra) * 0.52, 1.12, Math.sin(ra) * 0.52);
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.09, 10), plateMat);
+        cup.position.set(Math.cos(ra + 0.3) * 1.28, 0.84, Math.sin(ra + 0.3) * 1.28);
+        teaGroup.add(item, cup);
       }
-      // 4 cozy seating cushions around the tea table
+      // 4 TRULY SITTABLE Tatami Cushions registered in stools[]!
+      const teaCenterWorld = new THREE.Vector3(TEA_X, teaY + 0.95, TEA_Z);
       for (let tc = 0; tc < 4; tc++) {
-        const ca = (tc / 4) * Math.PI * 2 + 0.4;
-        const cush = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.16, 12), stoolCushionMat);
-        cush.position.set(Math.cos(ca) * 2.15, 0.36, Math.sin(ca) * 2.15);
-        teaGroup.add(cush);
+        const ca = (tc / 4) * Math.PI * 2 + Math.PI * 0.25;
+        const sIdx = stools.length;
+        const cg = new THREE.Group();
+        cg.position.set(Math.cos(ca) * 2.85, 0.28, Math.sin(ca) * 2.85);
+        const matBase = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.09, 16), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 }));
+        matBase.position.y = 0.05;
+        const cush = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.52, 0.16, 16), stoolCushionMat);
+        cush.position.y = 0.16;
+        const cHit = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.72, 10), new THREE.MeshBasicMaterial({ visible: false }));
+        cHit.position.y = 0.36;
+        cHit.userData = { type: 'stool', index: sIdx };
+        cg.add(matBase, cush, cHit);
+        teaGroup.add(cg);
+        interactables.push(cHit);
+        stools.push({ group: cg, faceTargetWorld: teaCenterWorld, hasCushion: true, isTeaCushion: true });
       }
-      const teaSign = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.78, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('竹影围炉煮茶院', '点击陶壶煮茶烤橘 · 暖意融融'), roughness: 0.45 }));
-      teaSign.position.set(0, 2.7, -3.8);
-      const teaHit = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 1.4, 12), new THREE.MeshBasicMaterial({ visible: false }));
-      teaHit.position.y = 0.9; teaHit.userData = { type: 'fireside_tea' };
-      teaGroup.add(teaDeck, teaTbl, teaPed, brazier, teaCoal, teapot, teaSign, teaHit);
+      const teaSign = createGroundedSign('竹影围炉煮茶院', '点击蒲团落座 · 点击陶壶煮茶烤橘', 4.0, 0.86, 2.45);
+      teaSign.position.set(TEA_W / 2 - 0.6, 0.28, -TEA_D / 2 + 0.7);
+      teaSign.rotation.y = Math.PI * 0.5;
+      const teaHit = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 1.5, 14), new THREE.MeshBasicMaterial({ visible: false }));
+      teaHit.position.y = 0.95; teaHit.userData = { type: 'fireside_tea' };
+      teaGroup.add(teaDeck, teaTrim, teaTbl, teaPed, brazier, teaCoal, teapot, teaSign, teaHit);
       interactables.push(teaHit);
-      COLLIDERS.push({ x: TEA_X, z: TEA_Z, r: 1.7 });
+      addBoxCollider(TEA_X, TEA_Z, 3.6, 3.6);
 
       // --- C. MILK TEA BOUTIQUE & OUTDOOR DRINKS ZONE (28, -26) ---
       const milkY = getSnowHeight(MILKTEA_X, MILKTEA_Z);
@@ -7064,13 +7169,15 @@
       const umbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8), fwGoldMat); umbPole.position.set(3.1, 1.5, 0.6);
       const umbTop = new THREE.Mesh(new THREE.ConeGeometry(1.9, 0.72, 10), fwPinkMat); umbTop.position.set(3.1, 2.95, 0.6);
       const umbTbl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.1, 14), fwPearlMat); umbTbl.position.set(3.1, 1.05, 0.6);
-      const mkSign = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.85, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('圣诞暖心奶茶 & 饮品区', '点击吧台点一杯珍珠奶茶/热红酒'), roughness: 0.4 }));
-      mkSign.position.set(-1.6, 4.15, 0.2);
+      const mkSign = createMountedSign('圣诞暖心奶茶 & 饮品区', '点击吧台点一杯黑糖珍珠奶茶', 4.4, 0.86, 'bottom');
+      mkSign.position.set(-1.6, 4.15, 0.18);
       const mkHit = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.8, 2.4), new THREE.MeshBasicMaterial({ visible: false }));
       mkHit.position.set(-1.6, 1.5, 0.2); mkHit.userData = { type: 'milktea_shop' };
       milkGroup.add(mkDeck, mkBack, mkRoof, mkCounter, umbPole, umbTop, umbTbl, mkSign, mkHit);
       interactables.push(mkHit);
-      COLLIDERS.push({ x: MILKTEA_X - 1.6, z: MILKTEA_Z - 1.4, r: 2.8 });
+      addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z - 1.6, 6.0, 3.4);
+      addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z + 0.35, 5.8, 1.1);
+      addBoxCollider(MILKTEA_X + 3.1, MILKTEA_Z + 0.6, 1.9, 1.9);
 
       // --- D. SNOW VILLAGE CONVENIENCE STORE (32, 4) ---
       const storeY = getSnowHeight(STORE_X, STORE_Z);
@@ -7082,13 +7189,13 @@
       stAwning.position.set(0, 2.85, 2.55); stAwning.rotation.x = 0.25;
       const stWindow = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.5, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.55, roughness: 0.2 }));
       stWindow.position.set(0, 1.55, 2.02);
-      const stShopSign = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.82, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('雪村暖光小卖部', '点击选购热可可/糖果/仙女棒'), roughness: 0.45 }));
-      stShopSign.position.set(0, 3.65, 2.1);
+      const stShopSign = createMountedSign('雪村暖光小卖部', '点击选购热可可/糖果/仙女棒', 3.8, 0.82, 'back');
+      stShopSign.position.set(0, 3.58, 2.08);
       const stShopHit = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.2, 4.4), new THREE.MeshBasicMaterial({ visible: false }));
       stShopHit.position.set(0, 1.6, 0.2); stShopHit.userData = { type: 'mini_store' };
       storeGroup.add(stBody, stAwning, stWindow, stShopSign, stShopHit);
       interactables.push(stShopHit);
-      COLLIDERS.push({ x: STORE_X, z: STORE_Z, r: 3.1 });
+      addBoxCollider(STORE_X, STORE_Z, 5.8, 4.2);
 
       // --- E. TWO 24H ILLUMINATED VENDING MACHINES (Store side + Ice Rink entrance) ---
       function createVendingMachine(vx, vz, rotY) {
@@ -7114,18 +7221,18 @@
         vg.add(body, win, slot, pad, hit);
         scene.add(vg);
         interactables.push(hit);
-        COLLIDERS.push({ x: vx, z: vz, r: 0.95 });
+        addBoxCollider(vx, vz, 1.55, 1.25);
       }
       createVendingMachine(STORE_X + 4.2, STORE_Z + 0.5, -0.2);
-      createVendingMachine(RINK_X + 12.2, RINK_Z - 2.0, Math.PI / 2);
+      createVendingMachine(RINK_X + RINK_W / 2 + 2.2, RINK_Z - 2.0, Math.PI / 2);
 
       // --- F. SUNLIT 12-PLOT INTERACTIVE VEGETABLE FARM (-44, 72) ---
       const farmY = getSnowHeight(FARM_X, FARM_Z);
       const farmGroup = new THREE.Group();
       farmGroup.position.set(FARM_X, farmY, FARM_Z);
       scene.add(farmGroup);
-      const farmSign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.85, 0.12), new THREE.MeshStandardMaterial({ map: createSignTexture('极光暖冬种菜园', '点击菜畦：播种 → 浇水 → 收获赚积分'), roughness: 0.45 }));
-      farmSign.position.set(0, 2.8, -5.8);
+      const farmSign = createGroundedSign('极光暖冬种菜园', '点击菜畦：播种 → 浇水 → 收获赚积分', 4.2, 0.86, 2.45);
+      farmSign.position.set(0, 0, -5.8);
       farmGroup.add(farmSign);
 
       const CROP_TYPES = [
@@ -7214,13 +7321,13 @@
       });
       const hmDoor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.6, 0.4), new THREE.MeshStandardMaterial({ color: 0x2b1215, roughness: 0.8 }));
       hmDoor.position.set(0, 2.3, 6.6);
-      const hmSign = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.05, 0.14), new THREE.MeshStandardMaterial({ map: createSignTexture('雪夜诅咒大鬼屋', '随机3套恐怖剧本 · 胆小慎入 · 点击进入'), roughness: 0.4 }));
-      hmSign.position.set(0, 6.2, 6.85);
+      const hmSign = createMountedSign('雪夜诅咒大鬼屋', '3套恐怖剧本任选 · 点击铁门进入', 5.6, 1.05, 'back');
+      hmSign.position.set(0, 6.1, 6.85);
       const hmHit = new THREE.Mesh(new THREE.BoxGeometry(6.2, 5.2, 3.2), new THREE.MeshBasicMaterial({ visible: false }));
       hmHit.position.set(0, 2.6, 7.2); hmHit.userData = { type: 'haunted_mansion' };
       hauntedExtGroup.add(hmDoor, hmSign, hmHit);
       interactables.push(hmHit);
-      COLLIDERS.push({ x: HAUNTED_X, z: HAUNTED_Z, r: 9.2 });
+      addBoxCollider(HAUNTED_X, HAUNTED_Z, 18.0, 12.8);
 
       // Dedicated Underground Pitch-Black 13x13 Horror Labyrinth Instance (y = -80, zero outdoor light bleed!)
       const HAUNTED_BASE_Y = -80.0;
@@ -9047,7 +9154,7 @@
         STATE.seatedStoolIdx = idx;
         const wp = new THREE.Vector3();
         s.group.getWorldPosition(wp);
-        walkCtrl.pos.set(wp.x, wp.y + 1.22, wp.z);
+        walkCtrl.pos.set(wp.x, wp.y + (s.isTeaCushion ? 0.96 : 1.22), wp.z);
         walkCtrl.velY = 0;
         walkCtrl.grounded = true;
         // Face campfire or fireplace
@@ -9075,7 +9182,7 @@
           walkCtrl.pos.set(DROP_X, getSnowHeight(DROP_X, DROP_Z + 7.2) + walkCtrl.eyeHeight, DROP_Z + 7.2);
         }
         if (STATE.inBumperCar) {
-          walkCtrl.pos.set(BUMPER_X, getSnowHeight(BUMPER_X, BUMPER_Z + 9.2) + walkCtrl.eyeHeight, BUMPER_Z + 9.2);
+          walkCtrl.pos.set(BUMPER_X, getSnowHeight(BUMPER_X, BUMPER_Z + BUMP_D / 2 + 2.2) + walkCtrl.eyeHeight, BUMPER_Z + BUMP_D / 2 + 2.2);
         }
         if (STATE.inHotSpring) {
           walkCtrl.pos.set(HOTSPRING_X + 4.8, getSnowHeight(HOTSPRING_X + 4.8, HOTSPRING_Z + 2.2) + walkCtrl.eyeHeight, HOTSPRING_Z + 2.2);
@@ -9088,7 +9195,6 @@
         STATE.inHotSpring = false;
         STATE.inSleigh = false;
         STATE.inFerris = false;
-        STATE.ferrisThirdPerson = false;
         STATE.inCoaster = false;
         STATE.inCarousel = false;
         STATE.inDropTower = false;
@@ -9186,7 +9292,7 @@
 
       function triggerJump() {
         if (performance.now() < STATE.frozenUntil) return;
-        if (Math.abs(walkCtrl.pos.x - RINK_X) < 10.6 && Math.abs(walkCtrl.pos.z - RINK_Z) < 7.6 && walkCtrl.grounded) {
+        if (Math.abs(walkCtrl.pos.x - RINK_X) < (RINK_W * 0.5 - 0.6) && Math.abs(walkCtrl.pos.z - RINK_Z) < (RINK_D * 0.5 - 0.6) && walkCtrl.grounded) {
           STATE.iceSpinUntil = performance.now() + 720;
           AudioEngine.playMagicChime();
           spawnSparkBurst(new THREE.Vector3(walkCtrl.pos.x, rinkY + 0.8, walkCtrl.pos.z), 0x7dd3fc, 16);
@@ -9217,8 +9323,7 @@
         if (e.code === 'KeyG') { launchFirework(); launchFirework(); showToast('圣诞烟花在极光夜空绽放！', 1800); }
         if (e.code === 'KeyL') { launchSkyLantern(); showToast('一盏温暖的圣诞许愿天灯缓缓升向极光夜空！', 2200); }
         if (e.code === 'KeyV') {
-          if (STATE.inFerris || STATE.inCoaster) toggleRideView();
-          else if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) toggleWalkThirdPerson();
+          if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) toggleThirdPerson();
         }
         if (e.code === 'Escape') {
           if (photoState.active) exitPhotoMode();
@@ -9261,49 +9366,48 @@
         return localFerrisAvatar;
       }
 
-      // Shared Ride View / Seat Switcher (Keyboard V/C + Mobile/HUD Buttons)
+      // Unified 1st / 3rd-Person View & Ferris Seat Switcher (Walk, Sit, Deer, ALL Rides!)
       function syncRideViewLabels() {
         const camLbl = document.getElementById('coaster-cam-label');
         const rideBtnLbl = document.getElementById('ride-view-btn-label');
         const seatBtnLbl = document.getElementById('ferris-seat-btn-label');
-        if (STATE.inCoaster) {
-          const txt = STATE.coasterThirdPerson ? '切第一人称' : '切航拍视角';
-          if (camLbl) camLbl.textContent = txt;
-          if (rideBtnLbl) rideBtnLbl.textContent = txt;
-        } else if (STATE.inFerris) {
-          if (rideBtnLbl) rideBtnLbl.textContent = STATE.ferrisThirdPerson ? '舱内第一视角' : '舱外第三视角';
-          if (seatBtnLbl) seatBtnLbl.textContent = STATE.ferrisSeatSide === 0 ? '换对面 B 座' : '换对面 A 座';
+        const txt = STATE.thirdPerson ? '切第一视角' : '切第三视角';
+        if (camLbl) camLbl.textContent = txt;
+        if (rideBtnLbl) rideBtnLbl.textContent = txt;
+        if (seatBtnLbl && STATE.inFerris) {
+          seatBtnLbl.textContent = STATE.ferrisSeatSide === 0 ? '换对面 B 座' : '换对面 A 座';
         }
       }
 
       function swapFerrisSeat() {
         if (!STATE.inFerris) return;
         STATE.ferrisSeatSide = STATE.ferrisSeatSide === 0 ? 1 : 0;
-        if (!STATE.ferrisThirdPerson) {
+        if (!STATE.thirdPerson) {
           walkCtrl.yaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 0 ? 0 : Math.PI);
         }
         syncRideViewLabels();
         showToast(STATE.ferrisSeatSide === 0 ? '已切换到摩天轮 A 座' : '已切换到摩天轮对面 B 座', 1500);
       }
 
-      function toggleRideView() {
+      function toggleThirdPerson() {
+        if (hauntedState.active) {
+          showToast('鬼屋探险锁定第一人称手电视角，沉浸感拉满！', 1800);
+          return;
+        }
+        STATE.thirdPerson = !STATE.thirdPerson;
         if (STATE.inFerris) {
-          STATE.ferrisThirdPerson = !STATE.ferrisThirdPerson;
-          if (STATE.ferrisThirdPerson) {
-            walkCtrl.pitch = -0.18;
-          } else {
+          if (STATE.thirdPerson) walkCtrl.pitch = -0.18;
+          else {
             walkCtrl.yaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 0 ? 0 : Math.PI);
             walkCtrl.pitch = 0.08;
-            if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
           }
-          syncRideViewLabels();
-          showToast(STATE.ferrisThirdPerson ? '摩天轮第三视角：滑动屏幕可 360° 环绕欣赏座舱与极光！' : '已切回摩天轮舱内第一视角', 2000);
-        } else if (STATE.inCoaster) {
-          STATE.coasterThirdPerson = !STATE.coasterThirdPerson;
-          syncRideViewLabels();
-          showToast(STATE.coasterThirdPerson ? '过山车切换为：电影航拍跟拍视角' : '过山车切换为：头车第一人称沉浸视角', 1600);
         }
+        if (typeof syncWalkCamUI === 'function') syncWalkCamUI();
+        syncRideViewLabels();
+        showToast(STATE.thirdPerson ? '已切换为全局第三人称视角（拖动可 360° 环绕，按 V 切回）' : '已切换为全局第一人称视角', 1900);
       }
+
+      function toggleRideView() { toggleThirdPerson(); }
 
       // True Multi-Touch Instant Action Button Helper (works simultaneously while holding joystick / looking around)
       function bindInstantTouchBtn(el, onTrigger, respectLayoutEdit = true) {
@@ -9654,6 +9758,9 @@
             return;
           }
           if (ud.type === 'bbq_grill') {
+            if (STATE.viewMode === 'walk' && Math.hypot(BBQ_X - walkCtrl.pos.x, (BBQ_Z - 1.4) - walkCtrl.pos.z) > 6.5) {
+              showToast('请走近烧烤炉（6 米内）再翻烤撸串！', 1600); return;
+            }
             const foods = ['炭烤羊肉串', '黄油烤玉米', '蜜汁烤鸡翅', '香烤五花肉'];
             const picked = foods[Math.floor(Math.random() * foods.length)];
             AudioEngine.playSnowStep(true, true);
@@ -9663,6 +9770,9 @@
             return;
           }
           if (ud.type === 'fireside_tea') {
+            if (STATE.viewMode === 'walk' && Math.hypot(TEA_X - walkCtrl.pos.x, TEA_Z - walkCtrl.pos.z) > 6.5) {
+              showToast('请走进围炉煮茶院再煮茶烤橘哦！', 1600); return;
+            }
             const teas = ['红枣桂圆围炉热茶', '炭烤砂糖橘配普洱', '烤流心红薯配白茶', '焦糖烤棉花糖热茶'];
             const picked = teas[Math.floor(Math.random() * teas.length)];
             AudioEngine.playSipSfx();
@@ -9672,6 +9782,9 @@
             return;
           }
           if (ud.type === 'milktea_shop') {
+            if (STATE.viewMode === 'walk' && Math.hypot((MILKTEA_X - 1.6) - walkCtrl.pos.x, MILKTEA_Z - walkCtrl.pos.z) > 6.8) {
+              showToast('请走近奶茶吧台再点单哦！', 1600); return;
+            }
             const drinks = ['黑糖波霸珍珠奶茶', '草莓芝士奶盖', '宇治抹茶热拿铁', '圣诞香料热红酒'];
             const picked = drinks[Math.floor(Math.random() * drinks.length)];
             AudioEngine.playSipSfx();
@@ -9681,6 +9794,9 @@
             return;
           }
           if (ud.type === 'mini_store') {
+            if (STATE.viewMode === 'walk' && Math.hypot(STORE_X - walkCtrl.pos.x, (STORE_Z + 2.0) - walkCtrl.pos.z) > 6.8) {
+              showToast('请走近小卖部橱窗再选购商品！', 1600); return;
+            }
             const items = ['圣诞仙女烟花棒', '拐杖糖大礼包', '暖手宝与热可可罐', '焦糖爆米花桶'];
             const picked = items[Math.floor(Math.random() * items.length)];
             AudioEngine.playMagicChime();
@@ -9690,6 +9806,13 @@
             return;
           }
           if (ud.type === 'vending_machine') {
+            if (STATE.viewMode === 'walk') {
+              const vwp = new THREE.Vector3();
+              hit.object.getWorldPosition(vwp);
+              if (Math.hypot(vwp.x - walkCtrl.pos.x, vwp.z - walkCtrl.pos.z) > 5.8) {
+                showToast('请走近自动贩卖机再投币购买！', 1600); return;
+              }
+            }
             const drops = ['热气腾腾玉米浓汤', '限量版圣诞盲盒扭蛋', '草莓气泡苏打', '热巧克力牛奶'];
             const picked = drops[Math.floor(Math.random() * drops.length)];
             AudioEngine.playBumperCrash();
@@ -9730,7 +9853,7 @@
             return;
           }
           if (ud.type === 'bumper_car') {
-            if (STATE.viewMode === 'walk' && Math.hypot(BUMPER_X - walkCtrl.pos.x, BUMPER_Z - walkCtrl.pos.z) > 15.0) {
+            if (STATE.viewMode === 'walk' && Math.hypot(BUMPER_X - walkCtrl.pos.x, BUMPER_Z - walkCtrl.pos.z) > 22.0) {
               showToast('请走近碰碰车赛场再上车驾驶！', 1600); return;
             }
             if (STATE.viewMode !== 'walk') setViewMode('walk');
@@ -10994,17 +11117,13 @@
       function syncWalkCamUI() {
         if (!walkCamBtn) return;
         walkCamBtn.style.display = STATE.viewMode === 'walk' ? 'inline-flex' : 'none';
-        walkCamBtn.classList.toggle('active', STATE.walkThirdPerson);
-        if (walkCamText) walkCamText.textContent = STATE.walkThirdPerson ? '第一视角' : '第三视角';
+        walkCamBtn.classList.toggle('active', STATE.thirdPerson);
+        if (walkCamText) walkCamText.textContent = STATE.thirdPerson ? '第一视角' : '第三视角';
       }
 
-      function toggleWalkThirdPerson() {
-        STATE.walkThirdPerson = !STATE.walkThirdPerson;
-        syncWalkCamUI();
-        showToast(STATE.walkThirdPerson ? '已切换为漫步第三人称视角（按 V 或点按钮切回）' : '已切换为漫步第一人称视角', 1800);
-      }
+      function toggleWalkThirdPerson() { toggleThirdPerson(); }
 
-      if (walkCamBtn) walkCamBtn.addEventListener('click', toggleWalkThirdPerson);
+      if (walkCamBtn) walkCamBtn.addEventListener('click', toggleThirdPerson);
       const walkDistSlider = document.getElementById('walk-cam-dist-slider');
       const walkDistVal = document.getElementById('walk-cam-dist-val');
       if (walkDistSlider) {
@@ -11712,7 +11831,7 @@
           if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower)) {
             standUpFromStool();
           }
-          const onIceRinkNow = (Math.abs(walkCtrl.pos.x - RINK_X) < 10.6 && Math.abs(walkCtrl.pos.z - RINK_Z) < 7.6);
+          const onIceRinkNow = (Math.abs(walkCtrl.pos.x - RINK_X) < (RINK_W * 0.5 - 0.6) && Math.abs(walkCtrl.pos.z - RINK_Z) < (RINK_D * 0.5 - 0.6));
           if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inBumperCar) {
             if (onIceRinkNow) {
               // Smooth low-friction ice skating glide + sparkle trail!
@@ -11777,6 +11896,18 @@
                   walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
                 }
               }
+              for (let bi = 0; bi < BOX_COLLIDERS.length; bi++) {
+                const b = BOX_COLLIDERS[bi];
+                const dx = walkCtrl.pos.x - b.x, dz = walkCtrl.pos.z - b.z;
+                const limX = b.hx + 0.42, limZ = b.hz + 0.42;
+                if (Math.abs(dx) < limX && Math.abs(dz) < limZ) {
+                  if (limX - Math.abs(dx) < limZ - Math.abs(dz)) {
+                    walkCtrl.pos.x = b.x + (dx >= 0 ? limX : -limX);
+                  } else {
+                    walkCtrl.pos.z = b.z + (dz >= 0 ? limZ : -limZ);
+                  }
+                }
+              }
               resolveCabinCollision(walkCtrl.pos);
             }
 
@@ -11807,48 +11938,7 @@
             }
           }
 
-          if (!(STATE.inFerris && STATE.ferrisThirdPerson)) {
-            if (STATE.walkThirdPerson && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inBumperCar && !hauntedState.active) {
-              const selfAv = ensureLocalFerrisAvatar();
-              const feetY = walkCtrl.pos.y - walkCtrl.eyeHeight;
-              selfAv.root.position.set(walkCtrl.pos.x, feetY, walkCtrl.pos.z);
-              selfAv.root.scale.setScalar(1);
-              selfAv.root.rotation.y = walkCtrl.yaw + Math.PI;
-              const isSeatedWalk = (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh);
-              if (isSeatedWalk) {
-                selfAv.bodyPivot.position.y = -0.06;
-                selfAv.leftArm.rotation.set(-0.35, 0, 0);
-                selfAv.rightArm.rotation.set(-0.35, 0, 0);
-              } else if (inputMag > 0.08) {
-                selfAv.bodyPivot.position.y = Math.abs(Math.sin(walkCtrl.bobPhase)) * 0.08;
-                selfAv.leftArm.rotation.set(Math.sin(walkCtrl.bobPhase) * 0.55, 0, 0);
-                selfAv.rightArm.rotation.set(-Math.sin(walkCtrl.bobPhase) * 0.55, 0, 0);
-              } else {
-                selfAv.bodyPivot.position.y = 0;
-                selfAv.leftArm.rotation.x *= 0.85;
-                selfAv.rightArm.rotation.x *= 0.85;
-                selfAv.leftArm.rotation.z = 0;
-                selfAv.rightArm.rotation.z = 0;
-              }
-              selfAv.root.visible = true;
-
-              const dist = STATE.walkCamDist || 4.6;
-              const pClamp = THREE.MathUtils.clamp(walkCtrl.pitch, -0.75, 0.72);
-              const cosP = Math.cos(pClamp);
-              const cx = walkCtrl.pos.x + Math.sin(walkCtrl.yaw) * cosP * dist;
-              const cz = walkCtrl.pos.z + Math.cos(walkCtrl.yaw) * cosP * dist;
-              const rawCy = walkCtrl.pos.y + 0.55 - Math.sin(pClamp) * dist;
-              const cy = Math.max(getSnowHeight(cx, cz) + 0.45, rawCy);
-              camera.position.set(cx, cy, cz);
-              camera.lookAt(walkCtrl.pos.x, walkCtrl.pos.y - 0.15, walkCtrl.pos.z);
-            } else {
-              if (localFerrisAvatar && !STATE.inFerris && !photoState.active) localFerrisAvatar.root.visible = false;
-              const bobOffset = (STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && inputMag > 0.08 && walkCtrl.grounded) ? Math.sin(walkCtrl.bobPhase) * 0.055 : 0;
-              camera.position.set(walkCtrl.pos.x, walkCtrl.pos.y + bobOffset, walkCtrl.pos.z);
-              eulerWalk.set(walkCtrl.pitch, walkCtrl.yaw, 0, 'YXZ');
-              camera.quaternion.setFromEuler(eulerWalk);
-            }
-          }
+          walkCtrl._lastInputMag = inputMag;
         }
 
         // ---- NEARBY / CARRIED STOOL UPDATE ----
@@ -12551,7 +12641,9 @@
             if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) steer -= 1;
             acc -= walkCtrl.joyY;
             steer -= walkCtrl.joyX;
-            bc.yaw += steer * 2.4 * dt;
+            const dSteer = steer * 2.4 * dt;
+            bc.yaw += dSteer;
+            if (!STATE.thirdPerson) walkCtrl.yaw += dSteer;
             bc.vx += Math.sin(bc.yaw) * acc * 12.5 * dt;
             bc.vz += Math.cos(bc.yaw) * acc * 12.5 * dt;
           } else {
@@ -12593,7 +12685,6 @@
           bc.group.rotation.y = bc.yaw;
           if (STATE.inBumperCar && STATE.bumperCarIdx === idx && STATE.viewMode === 'walk') {
             walkCtrl.pos.set(BUMPER_X + bc.x, bumperY + 1.55, BUMPER_Z + bc.z);
-            walkCtrl.yaw = bc.yaw + Math.PI;
           }
         });
         if (nowMs < STATE.iceSpinUntil) {
@@ -12605,38 +12696,9 @@
         ferrisCabins.forEach((cab) => { cab.rotation.z = -ferrisWheelPivot.rotation.z; });
         if (STATE.inFerris && STATE.viewMode === 'walk') {
           const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;
-          if (STATE.ferrisThirdPerson) {
-            const selfAv = ensureLocalFerrisAvatar();
-            const avPos = new THREE.Vector3(0, -2.06, seatZ);
-            ferrisCabins[0].localToWorld(avPos);
-            selfAv.root.position.copy(avPos);
-            selfAv.root.scale.setScalar(0.78);
-            selfAv.root.rotation.y = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 1 ? 0 : Math.PI);
-            selfAv.bodyPivot.position.y = 0;
-            selfAv.leftArm.rotation.x = -0.32;
-            selfAv.rightArm.rotation.x = -0.32;
-            selfAv.root.visible = true;
-
-            const cabCenter = new THREE.Vector3(0, -1.35, 0);
-            ferrisCabins[0].localToWorld(cabCenter);
-            const orbitR = 6.2;
-            const cPitch = THREE.MathUtils.clamp(walkCtrl.pitch, -0.72, 0.82);
-            const cosP = Math.cos(cPitch);
-            walkCtrl.pos.set(
-              cabCenter.x + Math.sin(walkCtrl.yaw) * cosP * orbitR,
-              cabCenter.y - Math.sin(cPitch) * orbitR + 0.45,
-              cabCenter.z + Math.cos(walkCtrl.yaw) * cosP * orbitR
-            );
-            camera.position.copy(walkCtrl.pos);
-            camera.lookAt(cabCenter);
-          } else {
-            if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
-            const cabPos = new THREE.Vector3(0, -1.34, seatZ);
-            ferrisCabins[0].localToWorld(cabPos);
-            walkCtrl.pos.copy(cabPos);
-          }
-        } else if (localFerrisAvatar && localFerrisAvatar.root.visible && !(STATE.walkThirdPerson && STATE.viewMode === 'walk') && !photoState.active) {
-          localFerrisAvatar.root.visible = false;
+          const cabPos = new THREE.Vector3(0, -1.34, seatZ);
+          ferrisCabins[0].localToWorld(cabPos);
+          walkCtrl.pos.copy(cabPos);
         }
 
         // Deluxe Coaster Physics: Chain-Lift Clicks, Extreme Plunge Speed, Stardust Trail & 1st/3rd-Person Cam!
@@ -12653,7 +12715,7 @@
             document.getElementById('coaster-alt-val').textContent = `海拔 ${Math.max(1, Math.round(leadPt.y))} m`;
           }
         }
-        const showRideBtn = (STATE.inCoaster || STATE.inFerris) && STATE.viewMode === 'walk';
+        const showRideBtn = (STATE.inCoaster || STATE.inFerris || STATE.inCarousel || STATE.inDropTower) && STATE.viewMode === 'walk';
         document.body.classList.toggle('riding-mode', showRideBtn);
         const rideViewBtnEl = document.getElementById('ride-view-btn');
         if (rideViewBtnEl) {
@@ -12699,14 +12761,112 @@
             if (coasterClickAccum > 0.24) { coasterClickAccum = 0; AudioEngine.playCoasterClick(); }
           }
           const myCar = coasterCars[STATE.coasterCarIdx] || coasterCars[0];
-          const cp = STATE.coasterThirdPerson ? new THREE.Vector3(0, 3.6, -6.2) : new THREE.Vector3(0, 1.48, 0.18);
+          const cp = new THREE.Vector3(0, 1.48, 0.18);
           myCar.localToWorld(cp);
           walkCtrl.pos.copy(cp);
-          const lookAhead = coasterCurve.getPointAt((coasterT + (STATE.coasterThirdPerson ? 0.01 : 0.026)) % 1);
-          coasterGroup.localToWorld(lookAhead);
-          const dir = lookAhead.sub(cp);
-          walkCtrl.yaw = Math.atan2(-dir.x, -dir.z);
-          walkCtrl.pitch = THREE.MathUtils.clamp(Math.atan2(dir.y, Math.hypot(dir.x, dir.z)), -0.72, 0.72);
+          if (!STATE.thirdPerson) {
+            const lookAhead = coasterCurve.getPointAt((coasterT + 0.026) % 1);
+            coasterGroup.localToWorld(lookAhead);
+            const dir = lookAhead.sub(cp);
+            walkCtrl.yaw = Math.atan2(-dir.x, -dir.z);
+            walkCtrl.pitch = THREE.MathUtils.clamp(Math.atan2(dir.y, Math.hypot(dir.x, dir.z)), -0.72, 0.72);
+          }
+        }
+
+        // ---- UNIFIED 1ST / 3RD-PERSON CAMERA & AVATAR PIPELINE (ALL WALK, SIT, DEER & RIDES) ----
+        if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) {
+          const use3P = STATE.thirdPerson && !hauntedState.active;
+          const isSeatedAny = (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower || STATE.inBumperCar || STATE.ridingDeerIdx >= 0);
+          if (use3P) {
+            const selfAv = ensureLocalFerrisAvatar();
+            let feetX = walkCtrl.pos.x, feetY = walkCtrl.pos.y - walkCtrl.eyeHeight, feetZ = walkCtrl.pos.z;
+            let bodyYaw = walkCtrl.yaw + Math.PI;
+            let avScale = 1.0;
+            let camDist = STATE.walkCamDist || 4.6;
+            let lookX = walkCtrl.pos.x, lookY = walkCtrl.pos.y - 0.15, lookZ = walkCtrl.pos.z;
+
+            if (STATE.inFerris) {
+              const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;
+              const avPos = new THREE.Vector3(0, -2.06, seatZ);
+              ferrisCabins[0].localToWorld(avPos);
+              feetX = avPos.x; feetY = avPos.y; feetZ = avPos.z;
+              bodyYaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 1 ? 0 : Math.PI);
+              avScale = 0.78;
+              camDist = Math.max(5.4, STATE.walkCamDist + 1.4);
+              const cabCenter = new THREE.Vector3(0, -1.35, 0);
+              ferrisCabins[0].localToWorld(cabCenter);
+              lookX = cabCenter.x; lookY = cabCenter.y; lookZ = cabCenter.z;
+            } else if (STATE.inCoaster) {
+              const myCar = coasterCars[STATE.coasterCarIdx] || coasterCars[0];
+              const avPos = new THREE.Vector3(0, 0.35, 0.15);
+              myCar.localToWorld(avPos);
+              feetX = avPos.x; feetY = avPos.y; feetZ = avPos.z;
+              const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(myCar.getWorldQuaternion(new THREE.Quaternion()));
+              bodyYaw = Math.atan2(fwd.x, fwd.z);
+              avScale = 0.85;
+              camDist = Math.max(5.8, STATE.walkCamDist + 1.6);
+            } else if (STATE.inBumperCar) {
+              const bc = bumperCars[STATE.bumperCarIdx];
+              if (bc) {
+                feetX = BUMPER_X + bc.x; feetY = bumperY + 0.52; feetZ = BUMPER_Z + bc.z;
+                bodyYaw = bc.yaw;
+                avScale = 0.88;
+                camDist = Math.max(5.2, STATE.walkCamDist + 0.8);
+              }
+            } else if (STATE.inCarousel) {
+              const hp = new THREE.Vector3(0, 0.15, 0);
+              carouselHorses[0].group.localToWorld(hp);
+              feetX = hp.x; feetY = hp.y; feetZ = hp.z;
+              bodyYaw = carouselPivot.rotation.y + Math.PI * 0.5;
+              avScale = 0.88;
+            } else if (STATE.inDropTower) {
+              const dp = new THREE.Vector3(2.55, 0.12, 0);
+              dropCarriage.localToWorld(dp);
+              feetX = dp.x; feetY = dp.y; feetZ = dp.z;
+              bodyYaw = Math.PI * 0.5;
+              avScale = 0.88;
+              camDist = Math.max(5.5, STATE.walkCamDist + 1.2);
+            }
+
+            selfAv.root.position.set(feetX, feetY, feetZ);
+            selfAv.root.scale.setScalar(avScale);
+            selfAv.root.rotation.y = bodyYaw;
+            const lastMag = walkCtrl._lastInputMag || 0;
+            if (isSeatedAny) {
+              selfAv.bodyPivot.position.y = -0.06;
+              selfAv.leftArm.rotation.set(-0.35, 0, 0);
+              selfAv.rightArm.rotation.set(-0.35, 0, 0);
+            } else if (lastMag > 0.08) {
+              selfAv.bodyPivot.position.y = Math.abs(Math.sin(walkCtrl.bobPhase)) * 0.08;
+              selfAv.leftArm.rotation.set(Math.sin(walkCtrl.bobPhase) * 0.55, 0, 0);
+              selfAv.rightArm.rotation.set(-Math.sin(walkCtrl.bobPhase) * 0.55, 0, 0);
+            } else {
+              selfAv.bodyPivot.position.y = 0;
+              selfAv.leftArm.rotation.x *= 0.85;
+              selfAv.rightArm.rotation.x *= 0.85;
+              selfAv.leftArm.rotation.z = 0;
+              selfAv.rightArm.rotation.z = 0;
+            }
+            selfAv.root.visible = true;
+
+            const pClamp = THREE.MathUtils.clamp(walkCtrl.pitch, -0.78, 0.78);
+            const cosP = Math.cos(pClamp);
+            const cx = lookX + Math.sin(walkCtrl.yaw) * cosP * camDist;
+            const cz = lookZ + Math.cos(walkCtrl.yaw) * cosP * camDist;
+            const rawCy = lookY + 0.65 - Math.sin(pClamp) * camDist;
+            const cy = Math.max(getSnowHeight(cx, cz) + 0.45, rawCy);
+            camera.position.set(cx, cy, cz);
+            camera.lookAt(lookX, lookY, lookZ);
+          } else {
+            if (localFerrisAvatar && !photoState.active) localFerrisAvatar.root.visible = false;
+            const lastMag = walkCtrl._lastInputMag || 0;
+            const bobOffset = (!isSeatedAny && lastMag > 0.08 && walkCtrl.grounded) ? Math.sin(walkCtrl.bobPhase) * 0.055 : 0;
+            camera.position.set(walkCtrl.pos.x, walkCtrl.pos.y + bobOffset, walkCtrl.pos.z);
+            eulerWalk.set(walkCtrl.pitch, walkCtrl.yaw, 0, 'YXZ');
+            camera.quaternion.setFromEuler(eulerWalk);
+          }
+        } else if (localFerrisAvatar && !photoState.active) {
+          localFerrisAvatar.root.visible = false;
         }
 
         // Shooting Targets motion & flip-down spring

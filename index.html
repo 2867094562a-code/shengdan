@@ -2979,35 +2979,101 @@
           osc.start(now); osc.stop(now + 0.04);
         },
 
-        playFireworkBoom() {
-          if (!STATE.sfxEnabled) return;
+        // Verified real online firework audio pack (lift whoosh, deep shell boom, crackle pop)
+        fwAudioUrls: {
+          lift: [
+            'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/lift1.mp3',
+            'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/lift2.mp3',
+            'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/lift3.mp3'
+          ],
+          burst: [
+            'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/burst1.mp3',
+            'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/burst2.mp3'
+          ],
+          crackle: [
+            'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/burst-sm-1.mp3',
+            'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/burst-sm-2.mp3'
+          ]
+        },
+
+        playFireworkNoiseFallback(isLift) {
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
-          // Deep festive boom + crackle tail
-          const osc = this.ctx.createOscillator();
-          const og = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(140, now);
-          osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
-          og.gain.setValueAtTime(0.45, now);
-          og.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-          osc.connect(og); og.connect(this.sfxGain);
-          osc.start(now); osc.stop(now + 0.4);
-
-          const len = Math.floor(this.ctx.sampleRate * 0.65);
+          // Pure filtered noise only (zero sine/square buzzer oscillators!)
+          const dur = isLift ? 0.55 : 0.95;
+          const len = Math.floor(this.ctx.sampleRate * dur);
           const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
           const d = buf.getChannelData(0);
           for (let i = 0; i < len; i++) {
-            const spk = Math.random() > 0.96 ? 1.5 : 0.35;
-            d[i] = (Math.random() * 2 - 1) * spk * Math.exp(-i / (len * 0.42));
+            const env = isLift
+              ? Math.sin((i / len) * Math.PI) * 0.6
+              : Math.exp(-i / (len * 0.24)) * (Math.random() > 0.97 ? 1.8 : 0.7);
+            d[i] = (Math.random() * 2 - 1) * env;
           }
-          const src = this.ctx.createBufferSource(); src.buffer = buf;
-          const hp = this.ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 1800;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filt = this.ctx.createBiquadFilter();
+          filt.type = isLift ? 'bandpass' : 'lowpass';
+          filt.frequency.setValueAtTime(isLift ? 1200 : 280, now);
+          if (isLift) filt.frequency.exponentialRampToValueAtTime(2800, now + dur);
+          else filt.frequency.exponentialRampToValueAtTime(75, now + dur);
           const g = this.ctx.createGain();
-          g.gain.setValueAtTime(0.42, now + 0.05); g.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
-          src.connect(hp); hp.connect(g); g.connect(this.sfxGain);
-          src.start(now + 0.05);
+          g.gain.setValueAtTime(isLift ? 0.22 : 0.55, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          src.connect(filt); filt.connect(g); g.connect(this.sfxGain);
+          src.start(now);
+        },
+
+        fwPool: [],
+        fwPoolIdx: 0,
+        playFireworkSample(kind, vol, rateMin, rateMax) {
+          const list = this.fwAudioUrls[kind];
+          if (!list || !list.length) return false;
+          const url = list[Math.floor(Math.random() * list.length)];
+          try {
+            if (this.fwPool.length < 6) {
+              const el = new Audio();
+              el.preload = 'auto';
+              el.playsInline = true;
+              this.fwPool.push(el);
+            }
+            const a = this.fwPool[this.fwPoolIdx % this.fwPool.length];
+            this.fwPoolIdx = (this.fwPoolIdx + 1) % 6;
+            a.pause();
+            a.src = url;
+            a.currentTime = 0;
+            a.volume = Math.min(1, vol);
+            a.playbackRate = rateMin + Math.random() * (rateMax - rateMin);
+            const p = a.play();
+            if (p && p.catch) {
+              p.catch(() => {
+                if (kind === 'burst') this.playFireworkNoiseFallback(false);
+                else if (kind === 'lift') this.playFireworkNoiseFallback(true);
+              });
+            }
+            return true;
+          } catch (_) {
+            return false;
+          }
+        },
+
+        playFireworkLift() {
+          if (!STATE.sfxEnabled) return;
+          if (!this.playFireworkSample('lift', 0.42, 0.88, 1.02)) {
+            this.playFireworkNoiseFallback(true);
+          }
+        },
+
+        playFireworkBoom() {
+          if (!STATE.sfxEnabled) return;
+          if (!this.playFireworkSample('burst', 0.85, 0.82, 0.96)) {
+            this.playFireworkNoiseFallback(false);
+          }
+          // Layer subtle crackling sparkle pop right after the main shell detonation
+          setTimeout(() => {
+            if (STATE.sfxEnabled) this.playFireworkSample('crackle', 0.34, 0.9, 1.15);
+          }, 220 + Math.random() * 160);
         },
 
         playSipSfx() {
@@ -6957,22 +7023,109 @@
       }
 
       const fireworks = [];
-      const fwColors = [0xff4d6d, 0xffe066, 0x38bdf8, 0x34d399, 0xc084fc, 0xfb923c];
+      const fireworkBursts = [];
+      const fwColors = [0xff4d6d, 0xffe066, 0x38bdf8, 0x34d399, 0xc084fc, 0xfb923c, 0xf472b6];
+
+      function spawnGrandFireworkBurst(origin, primaryHex) {
+        const count = (STATE.qualityTier === 'low' || isMobile) ? 140 : 240;
+        const coreCount = Math.floor(count * 0.32);
+        const pos = new Float32Array(count * 3);
+        const col = new Float32Array(count * 3);
+        const vel = new Float32Array(count * 3);
+
+        const cMain = new THREE.Color(primaryHex);
+        const cCore = new THREE.Color(0xfff5cc);
+        const cAlt = new THREE.Color(fwColors[Math.floor(Math.random() * fwColors.length)]);
+        const isRingStyle = Math.random() < 0.28;
+
+        for (let k = 0; k < count; k++) {
+          pos[k * 3] = origin.x;
+          pos[k * 3 + 1] = origin.y;
+          pos[k * 3 + 2] = origin.z;
+
+          let vx, vy, vz;
+          const isInner = k < coreCount;
+          if (isRingStyle && !isInner) {
+            const ang = (k / (count - coreCount)) * Math.PI * 2 + (Math.random() - 0.5) * 0.08;
+            const spd = 17.5 + Math.random() * 3.8;
+            vx = Math.cos(ang) * spd;
+            vy = (Math.random() - 0.5) * 3.2;
+            vz = Math.sin(ang) * spd;
+          } else {
+            // Fibonacci-like spherical distribution for lush 3D chrysanthemum bloom
+            const u = Math.random() * 2 - 1;
+            const theta = Math.random() * Math.PI * 2;
+            const rSin = Math.sqrt(Math.max(0, 1 - u * u));
+            const spd = isInner ? (7.5 + Math.random() * 5.5) : (15.0 + Math.random() * 9.5);
+            vx = rSin * Math.cos(theta) * spd;
+            vy = u * spd;
+            vz = rSin * Math.sin(theta) * spd;
+          }
+          vel[k * 3] = vx;
+          vel[k * 3 + 1] = vy;
+          vel[k * 3 + 2] = vz;
+
+          const picked = isInner ? cCore : (k % 5 === 0 ? cAlt : cMain);
+          col[k * 3] = picked.r;
+          col[k * 3 + 1] = picked.g;
+          col[k * 3 + 2] = picked.b;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const mat = new THREE.PointsMaterial({
+          size: isMobile ? 1.45 : 1.75,
+          map: glowTexSoft,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false
+        });
+        const points = new THREE.Points(geo, mat);
+        points.renderOrder = 4;
+        scene.add(points);
+
+        // Luminous sky flash halo at burst epicenter
+        const flashMat = new THREE.SpriteMaterial({
+          map: glowTexWarm,
+          color: primaryHex,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fog: false
+        });
+        const flash = new THREE.Sprite(flashMat);
+        flash.position.copy(origin);
+        flash.scale.set(16, 16, 1);
+        flash.renderOrder = 4;
+        scene.add(flash);
+
+        fireworkBursts.push({
+          points, geo, mat, vel, flash, flashMat,
+          age: 0,
+          maxAge: 2.75
+        });
+      }
 
       function launchFirework(fx, fz, colHex, fromRemote) {
-        const x = fx !== undefined ? fx : (Math.random() - 0.5) * 42;
-        const z = fz !== undefined ? fz : -10 + (Math.random() - 0.5) * 36;
+        const x = fx !== undefined ? fx : (Math.random() - 0.5) * 48;
+        const z = fz !== undefined ? fz : -12 + (Math.random() - 0.5) * 42;
         const color = colHex || fwColors[Math.floor(Math.random() * fwColors.length)];
-        const rocket = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-        rocket.position.set(x, getSnowHeight(x, z) + 0.5, z);
-        rocket.scale.set(1.3, 1.3, 1);
+        const rocket = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+        rocket.position.set(x, getSnowHeight(x, z) + 0.6, z);
+        rocket.scale.set(2.8, 2.8, 1);
         scene.add(rocket);
+        AudioEngine.playFireworkLift();
         fireworks.push({
           phase: 'rise',
           rocket,
           color,
-          targetY: 22 + Math.random() * 10,
-          velY: 18 + Math.random() * 5
+          targetY: 28 + Math.random() * 14,
+          velY: 23 + Math.random() * 6
         });
         if (!fromRemote) {
           MP.broadcastEvent({ evt: 'firework', x: Number(x.toFixed(1)), z: Number(z.toFixed(1)), color });
@@ -9039,10 +9192,10 @@
           if (!kind) return;
           if (kind === 'spark') {
             launchFirework();
-          } else if (kind === 'cheer' && STATE.viewMode === 'walk') {
-            triggerJump();
+          } else {
+            if (kind === 'cheer' && STATE.viewMode === 'walk') triggerJump();
+            AudioEngine.playMagicChime();
           }
-          AudioEngine.playMagicChime();
           MP.broadcastEvent({ evt: 'emote', kind });
           appendPublicChat(`${MP.myNick}(我)`, `[动作] ${EMOTE_TEXTS[kind] || ''}`, false);
         });
@@ -9708,20 +9861,58 @@
           if (sl.life <= 0) { scene.remove(sl.group); skyLanterns.splice(i, 1); }
         }
 
-        // ---- 3D CHRISTMAS FIREWORKS ----
+        // ---- 3D CHRISTMAS FIREWORKS (GRAND MULTI-LAYER SHELLS) ----
         for (let i = fireworks.length - 1; i >= 0; i--) {
           const fw = fireworks[i];
           if (fw.phase === 'rise') {
             fw.rocket.position.y += fw.velY * dt;
-            if (Math.random() < 0.45) spawnSparkBurst(fw.rocket.position.clone(), 0xffe066, 1);
+            if (Math.random() < 0.65) spawnSparkBurst(fw.rocket.position.clone(), 0xffe066, 1);
             if (fw.rocket.position.y >= fw.targetY) {
               const pos = fw.rocket.position.clone();
               scene.remove(fw.rocket);
+              if (fw.rocket.material) fw.rocket.material.dispose();
               AudioEngine.playFireworkBoom();
-              spawnSparkBurst(pos, fw.color, isMobile ? 24 : 40);
-              spawnSparkBurst(pos, 0xfff8cc, isMobile ? 12 : 20);
+              spawnGrandFireworkBurst(pos, fw.color);
               fireworks.splice(i, 1);
             }
+          }
+        }
+        for (let i = fireworkBursts.length - 1; i >= 0; i--) {
+          const b = fireworkBursts[i];
+          b.age += dt;
+          const pAttr = b.geo.attributes.position;
+          const arr = pAttr.array;
+          const vel = b.vel;
+          const drag = Math.pow(0.952, dt * 60);
+          for (let k = 0; k < arr.length; k += 3) {
+            vel[k] *= drag;
+            vel[k + 1] = vel[k + 1] * drag - 3.8 * dt;
+            vel[k + 2] *= drag;
+            arr[k] += vel[k] * dt;
+            arr[k + 1] += vel[k + 1] * dt;
+            arr[k + 2] += vel[k + 2] * dt;
+          }
+          pAttr.needsUpdate = true;
+          const prog = b.age / b.maxAge;
+          const twinkle = 0.86 + 0.14 * Math.sin(elapsed * 26 + i * 3);
+          b.mat.opacity = Math.max(0, (1 - prog * prog) * twinkle);
+          if (b.flash) {
+            const fProg = Math.min(1, b.age / 0.42);
+            const fScale = 16 + fProg * 16;
+            b.flash.scale.set(fScale, fScale, 1);
+            b.flashMat.opacity = Math.max(0, (1 - fProg) * 0.9);
+            if (fProg >= 1) {
+              scene.remove(b.flash);
+              b.flashMat.dispose();
+              b.flash = null;
+            }
+          }
+          if (b.age >= b.maxAge) {
+            scene.remove(b.points);
+            b.geo.dispose();
+            b.mat.dispose();
+            if (b.flash) { scene.remove(b.flash); b.flashMat.dispose(); }
+            fireworkBursts.splice(i, 1);
           }
         }
 

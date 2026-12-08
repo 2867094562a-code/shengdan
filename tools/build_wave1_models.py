@@ -7,7 +7,15 @@ OUT_DIR = "/Users/k/Desktop/shengdan/models"
 os.makedirs(OUT_DIR, exist_ok=True)
 
 def clear_scene():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    # Clear scene objects/meshes/materials WITHOUT resetting Blender addons (keeps live MCP server alive!)
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for mesh in list(bpy.data.meshes):
+        if mesh.users == 0:
+            bpy.data.meshes.remove(mesh)
+    for mat in list(bpy.data.materials):
+        if mat.users == 0:
+            bpy.data.materials.remove(mat)
 
 def make_mat(name, rgba, metallic=0.05, roughness=0.55, emit_rgba=None, emit_strength=0.0):
     m = bpy.data.materials.new(name=name)

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>炫酷华丽 3D 圣诞雪村 · 8人联机漫步版</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -8786,11 +8786,13 @@
           burnTipGroup.visible = false;
           const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
           const flareSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xfff3b0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
-          flareSprite.scale.set(0.32, 0.32, 1);
-          const spLight = new THREE.PointLight(0xffcf6b, 0, 7.5, 1.6);
-          burnTipGroup.add(coreMesh, flareSprite, spLight);
+          flareSprite.scale.set(0.36, 0.36, 1);
+          const outerFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexFire, color: 0xffb703, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
+          outerFlare.scale.set(0.68, 0.68, 1);
+          // Zero PointLight per shelf item so WebGL never exceeds MAX_FRAGMENT_UNIFORM_VECTORS!
+          burnTipGroup.add(coreMesh, flareSprite, outerFlare);
           g.add(wire, coatMesh, burnTipGroup);
-          g.userData.sparklerRefs = { coatMesh, burnTipGroup, coreMesh, flareSprite, light: spLight, baseCoatY: 0.16, coatLen: 0.21 };
+          g.userData.sparklerRefs = { coatMesh, burnTipGroup, coreMesh, flareSprite, outerFlare, baseCoatY: 0.16, coatLen: 0.21 };
         } else if (it.kind === 'gacha') {
           const bot = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), mainMat); bot.position.y = 0.075;
           const top = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0xfef08a, transparent: true, opacity: 0.65, roughness: 0.15 })); top.position.y = 0.075;
@@ -15967,8 +15969,8 @@
                 sref.burnTipGroup.visible = true;
                 sref.burnTipGroup.position.y = sref.baseCoatY + sref.coatLen * rem;
                 const pulse = 0.85 + Math.random() * 0.55;
-                sref.flareSprite.scale.set(0.28 * pulse, 0.28 * pulse, 1);
-                sref.light.intensity = (1.6 + Math.random() * 1.1) * Math.min(1, (1 - u) * 8);
+                sref.flareSprite.scale.set(0.32 * pulse, 0.32 * pulse, 1);
+                if (sref.outerFlare) sref.outerFlare.scale.set(0.62 * pulse, 0.62 * pulse, 1);
                 const tipW = new THREE.Vector3();
                 sref.burnTipGroup.getWorldPosition(tipW);
                 const emitCount = isMobile ? 3 : 6;

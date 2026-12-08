@@ -7031,45 +7031,127 @@
       //      + 2 VENDING MACHINES + 12-PLOT INTERACTIVE FARM!
       // ============================================================
 
-      // --- A. CHARCOAL OUTDOOR BBQ AREA (-38, -2) ---
+      // --- A. CHARCOAL OUTDOOR BBQ AREA (-38, -2) [HIGH-DETAIL RENOVATION] ---
       const bbqY = getSnowHeight(BBQ_X, BBQ_Z);
       const bbqGroup = new THREE.Group();
       bbqGroup.position.set(BBQ_X, bbqY, BBQ_Z);
       scene.add(bbqGroup);
-      const bbqDeck = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.24, 7.2), innerFloorMat);
+      const bbqDeck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.24, 7.6), innerFloorMat);
       bbqDeck.position.y = 0.12;
-      const grillBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.52, 0.95), new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.72, roughness: 0.35 }));
-      grillBody.position.set(0, 0.98, -1.4);
-      const coalBed = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.12, 0.72), new THREE.MeshStandardMaterial({ color: 0xff4500, emissive: 0xff5722, emissiveIntensity: 1.35, roughness: 0.9 }));
-      coalBed.position.set(0, 1.25, -1.4);
-      bbqGroup.add(bbqDeck, grillBody, coalBed);
-      [[-1.2, -1.75], [1.2, -1.75], [-1.2, -1.05], [1.2, -1.05]].forEach(([lx, lz]) => {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.88, 6), grillBody.material);
-        leg.position.set(lx, 0.48, lz);
+      const bbqTrim = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.1, 7.8), beamMat);
+      bbqTrim.position.y = 0.05;
+      const castIronMat = new THREE.MeshStandardMaterial({ color: 0x18202c, metalness: 0.78, roughness: 0.34 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.9, roughness: 0.18 });
+      const grillBody = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.48, 0.98), castIronMat);
+      grillBody.position.set(0, 1.02, -1.45);
+      // Hood (open at back) & side prep trays with spice jars
+      const grillHood = new THREE.Mesh(new THREE.BoxGeometry(2.94, 0.56, 0.14), castIronMat);
+      grillHood.position.set(0, 1.48, -1.96); grillHood.rotation.x = -0.35;
+      const sideTrayL = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.84), beamMat);
+      sideTrayL.position.set(-1.82, 1.18, -1.45);
+      const sideTrayR = sideTrayL.clone(); sideTrayR.position.x = 1.82;
+      const spiceCols = [0xdc2626, 0xeab308, 0xf8fafc, 0x78350f];
+      spiceCols.forEach((sc, si) => {
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 8), new THREE.MeshStandardMaterial({ color: sc, roughness: 0.3 }));
+        jar.position.set(-1.95 + (si % 2) * 0.22, 1.29, -1.6 + Math.floor(si / 2) * 0.24);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.03, 8), chromeMat);
+        cap.position.set(jar.position.x, 1.38, jar.position.z);
+        bbqGroup.add(jar, cap);
+      });
+      // Charcoal glowing bed + 3D irregular glowing embers
+      const coalBed = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.1, 0.78), new THREE.MeshStandardMaterial({ color: 0xff3b00, emissive: 0xff4500, emissiveIntensity: 1.4, roughness: 0.92 }));
+      coalBed.position.set(0, 1.24, -1.45);
+      const bbqEmberGeo = new THREE.DodecahedronGeometry(0.09, 0);
+      const bbqEmberMatHot = new THREE.MeshStandardMaterial({ color: 0xff6a00, emissive: 0xff3d00, emissiveIntensity: 1.9, roughness: 0.8 });
+      const bbqEmberMatDark = new THREE.MeshStandardMaterial({ color: 0x262626, emissive: 0x7c2d12, emissiveIntensity: 0.65, roughness: 0.95 });
+      for (let em = 0; em < 24; em++) {
+        const eMesh = new THREE.Mesh(bbqEmberGeo, em % 3 === 0 ? bbqEmberMatDark : bbqEmberMatHot);
+        eMesh.position.set(-1.18 + (em % 8) * 0.33 + ((em * 7) % 5) * 0.02, 1.29 + (em % 2) * 0.03, -1.72 + Math.floor(em / 8) * 0.26);
+        eMesh.scale.set(1.1, 0.65, 0.9);
+        eMesh.rotation.set(em * 0.6, em * 1.1, 0);
+        bbqGroup.add(eMesh);
+      }
+      // Metal grill grate bars
+      for (let gb = -1.26; gb <= 1.27; gb += 0.18) {
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.86, 6), chromeMat);
+        bar.rotation.x = Math.PI / 2; bar.position.set(gb, 1.36, -1.45);
+        bbqGroup.add(bar);
+      }
+      bbqGroup.add(bbqDeck, bbqTrim, grillBody, grillHood, sideTrayL, sideTrayR, coalBed);
+      // Sturdy legs + lower charcoal storage shelf
+      [[-1.32, -1.82], [1.32, -1.82], [-1.32, -1.08], [1.32, -1.08]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.94, 8), castIronMat);
+        leg.position.set(lx, 0.56, lz);
         bbqGroup.add(leg);
       });
-      // Skewers (meat, corn, wings) on the grill
-      const skewerCols = [0x92400e, 0xfacc15, 0xb45309, 0xd97706, 0x991b1b, 0xfbbf24];
-      for (let sk = 0; sk < 6; sk++) {
-        const sx = -1.0 + sk * 0.4;
-        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.85, 5), beamMat);
-        stick.rotation.x = Math.PI / 2; stick.position.set(sx, 1.35, -1.4);
-        const meat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.48), new THREE.MeshStandardMaterial({ color: skewerCols[sk], roughness: 0.55 }));
-        meat.position.set(sx, 1.36, -1.4);
-        bbqGroup.add(stick, meat);
+      const lowerShelf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.05, 0.72), castIronMat);
+      lowerShelf.position.set(0, 0.42, -1.45);
+      bbqGroup.add(lowerShelf);
+      // Detailed multi-piece skewers (seared lamb/beef cubes, golden corn rounds, green pepper, glazed wings)
+      const meatMat1 = new THREE.MeshStandardMaterial({ color: 0x8c3b15, roughness: 0.45 });
+      const meatMat2 = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.38 });
+      const pepperMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.42 });
+      const cornMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
+      for (let sk = 0; sk < 7; sk++) {
+        const sx = -1.14 + sk * 0.38;
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.05, 5), new THREE.MeshStandardMaterial({ color: 0xd6b27c, roughness: 0.8 }));
+        stick.rotation.x = Math.PI / 2; stick.position.set(sx, 1.42, -1.36);
+        bbqGroup.add(stick);
+        if (sk === 2 || sk === 5) {
+          // Golden grilled corn cob
+          const cob = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.42, 10), cornMat);
+          cob.rotation.x = Math.PI / 2; cob.position.set(sx, 1.44, -1.46);
+          bbqGroup.add(cob);
+        } else {
+          // Alternating seared meat cubes & bell pepper slices
+          for (let mc = 0; mc < 5; mc++) {
+            const isPep = (mc === 1 || mc === 3) && sk % 2 === 0;
+            const piece = new THREE.Mesh(
+              isPep ? new THREE.BoxGeometry(0.11, 0.09, 0.045) : new THREE.BoxGeometry(0.11, 0.095, 0.1),
+              isPep ? pepperMat : (mc % 2 === 0 ? meatMat1 : meatMat2)
+            );
+            piece.position.set(sx, 1.43, -1.72 + mc * 0.13);
+            piece.rotation.y = (mc * 0.4 + sk) % 0.6;
+            bbqGroup.add(piece);
+          }
+        }
       }
-      // Picnic table & sign
-      const picTop = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 1.4), wallMat); picTop.position.set(0, 0.92, 1.4);
-      const picB1 = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.42), wallMat); picB1.position.set(0, 0.52, 2.35);
-      const picB2 = picB1.clone(); picB2.position.z = 0.45;
+      // Animated rising BBQ smoke puffs
+      const bbqSmokePuffs = [];
+      const smokePuffGeo = new THREE.SphereGeometry(0.22, 8, 6);
+      for (let sp = 0; sp < 10; sp++) {
+        const smMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.28, depthWrite: false });
+        const puff = new THREE.Mesh(smokePuffGeo, smMat);
+        puff.position.set(-0.9 + (sp % 5) * 0.45, 1.65 + (sp / 10) * 1.9, -1.45);
+        bbqGroup.add(puff);
+        bbqSmokePuffs.push({ mesh: puff, phase: sp * 0.72, baseX: -0.9 + (sp % 5) * 0.45 });
+      }
+      // Upgraded A-frame picnic table with festive table runner & plates
+      const picTop = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 1.45), wallMat); picTop.position.set(0, 0.94, 1.45);
+      const picRunner = new THREE.Mesh(new THREE.BoxGeometry(3.44, 0.02, 0.48), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.7 }));
+      picRunner.position.set(0, 1.02, 1.45);
+      const picB1 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 0.42), wallMat); picB1.position.set(0, 0.54, 2.42);
+      const picB2 = picB1.clone(); picB2.position.z = 0.48;
+      [-1.15, 1.15].forEach((tx) => {
+        const legA = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.98, 0.12), beamMat);
+        legA.position.set(tx, 0.5, 1.18); legA.rotation.x = 0.34;
+        const legB = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.98, 0.12), beamMat);
+        legB.position.set(tx, 0.5, 1.72); legB.rotation.x = -0.34;
+        bbqGroup.add(legA, legB);
+      });
+      [-0.85, 0.85].forEach((px) => {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.03, 12), plateMat);
+        plate.position.set(px, 1.04, 1.45);
+        bbqGroup.add(plate);
+      });
       const bbqSign = createGroundedSign('雪夜炭火烧烤区', '点击烤炉翻烤撸串 · 滋滋冒香', 3.4, 0.82, 2.35);
-      bbqSign.position.set(0, 0.24, -3.1);
-      const bbqHit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
-      bbqHit.position.set(0, 1.1, -1.4); bbqHit.userData = { type: 'bbq_grill' };
-      bbqGroup.add(picTop, picB1, picB2, bbqSign, bbqHit);
+      bbqSign.position.set(0, 0.24, -3.25);
+      const bbqHit = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.7, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+      bbqHit.position.set(0, 1.15, -1.45); bbqHit.userData = { type: 'bbq_grill' };
+      bbqGroup.add(picTop, picRunner, picB1, picB2, bbqSign, bbqHit);
       interactables.push(bbqHit);
-      addBoxCollider(BBQ_X, BBQ_Z - 1.4, 3.0, 1.2);
-      addBoxCollider(BBQ_X, BBQ_Z + 1.4, 3.3, 1.6);
+      addBoxCollider(BBQ_X, BBQ_Z - 1.45, 4.2, 1.3);
+      addBoxCollider(BBQ_X, BBQ_Z + 1.45, 3.5, 1.6);
 
       // --- B. EXPANDED FIRESIDE TEA COURTYARD (-38, 22, 12x10m + 4 Sittable Cushions) ---
       const teaY = getSnowHeight(TEA_X, TEA_Z);
@@ -7148,91 +7230,424 @@
       interactables.push(teaHit);
       addBoxCollider(TEA_X, TEA_Z, 3.6, 3.6);
 
-      // --- C. MILK TEA BOUTIQUE & OUTDOOR DRINKS ZONE (28, -26) ---
+      // --- C. MILK TEA BOUTIQUE & REALISTIC 3D BOBA CUPS (28, -26) [HIGH-DETAIL RENOVATION] ---
       const milkY = getSnowHeight(MILKTEA_X, MILKTEA_Z);
       const milkGroup = new THREE.Group();
       milkGroup.position.set(MILKTEA_X, milkY, MILKTEA_Z);
       scene.add(milkGroup);
-      const mkDeck = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.24, 7.6), innerFloorMat); mkDeck.position.y = 0.12;
-      const mkBack = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.3, 3.2), fwPearlMat); mkBack.position.set(-1.6, 1.75, -1.6);
-      const mkRoof = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.32, 3.8), fwPinkMat); mkRoof.position.set(-1.6, 3.55, -1.6);
-      const mkCounter = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.05, 0.9), fwPinkMat); mkCounter.position.set(-1.6, 0.65, 0.35);
-      // Boba cup display on counter
-      [0xd97706, 0xf472b6, 0x34d399, 0x991b1b].forEach((dCol, di) => {
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.32, 10), new THREE.MeshStandardMaterial({ color: dCol, roughness: 0.25 }));
-        cup.position.set(-3.1 + di * 0.95, 1.36, 0.35);
-        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.24, 6), fwPearlMat);
-        straw.position.set(-3.1 + di * 0.95, 1.56, 0.35);
-        milkGroup.add(cup, straw);
-      });
-      // Outdoor Drinks Patio Umbrella Table beside the Milk Tea Shop
-      const umbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8), fwGoldMat); umbPole.position.set(3.1, 1.5, 0.6);
-      const umbTop = new THREE.Mesh(new THREE.ConeGeometry(1.9, 0.72, 10), fwPinkMat); umbTop.position.set(3.1, 2.95, 0.6);
-      const umbTbl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.1, 14), fwPearlMat); umbTbl.position.set(3.1, 1.05, 0.6);
-      const mkSign = createMountedSign('圣诞暖心奶茶 & 饮品区', '点击吧台点一杯黑糖珍珠奶茶', 4.4, 0.86, 'bottom');
-      mkSign.position.set(-1.6, 4.15, 0.18);
-      const mkHit = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.8, 2.4), new THREE.MeshBasicMaterial({ visible: false }));
-      mkHit.position.set(-1.6, 1.5, 0.2); mkHit.userData = { type: 'milktea_shop' };
-      milkGroup.add(mkDeck, mkBack, mkRoof, mkCounter, umbPole, umbTop, umbTbl, mkSign, mkHit);
-      interactables.push(mkHit);
-      addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z - 1.6, 6.0, 3.4);
-      addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z + 0.35, 5.8, 1.1);
-      addBoxCollider(MILKTEA_X + 3.1, MILKTEA_Z + 0.6, 1.9, 1.9);
 
-      // --- D. SNOW VILLAGE CONVENIENCE STORE (32, 4) ---
+      // Procedural tiger-stripe / milk-tea gradient canvas textures for realistic boba cups
+      function createBobaLiquidTex(flavor) {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        if (flavor === 'brown_sugar') {
+          g.addColorStop(0.0, '#fff7ed'); g.addColorStop(0.28, '#f3d5b5'); g.addColorStop(0.68, '#d49a6a'); g.addColorStop(1.0, '#6b3314');
+        } else if (flavor === 'strawberry') {
+          g.addColorStop(0.0, '#fff1f2'); g.addColorStop(0.32, '#fbcfe8'); g.addColorStop(0.72, '#f472b6'); g.addColorStop(1.0, '#be185d');
+        } else if (flavor === 'matcha') {
+          g.addColorStop(0.0, '#fefce8'); g.addColorStop(0.38, '#d9f99d'); g.addColorStop(0.75, '#4ade80'); g.addColorStop(1.0, '#166534');
+        } else {
+          g.addColorStop(0.0, '#ffe4e6'); g.addColorStop(0.25, '#e11d48'); g.addColorStop(0.75, '#881337'); g.addColorStop(1.0, '#4c0519');
+        }
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+        if (flavor === 'brown_sugar') {
+          // Caramelized brown-sugar tiger stripes dripping along the cup wall
+          ctx.strokeStyle = 'rgba(74, 28, 8, 0.72)';
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 11; i++) {
+            ctx.lineWidth = 6 + (i % 3) * 4;
+            ctx.beginPath();
+            const sx = 12 + i * 22;
+            ctx.moveTo(sx, 36 + (i % 4) * 14);
+            ctx.bezierCurveTo(sx + 10, 110, sx - 12, 165, sx + 4, 246);
+            ctx.stroke();
+          }
+        } else if (flavor === 'strawberry') {
+          ctx.fillStyle = 'rgba(190, 18, 60, 0.55)';
+          for (let i = 0; i < 18; i++) {
+            ctx.beginPath(); ctx.arc(14 + (i * 37) % 228, 120 + (i * 29) % 120, 7 + (i % 4) * 3, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        return tex;
+      }
+      const bobaPearlMat = new THREE.MeshStandardMaterial({ color: 0x1c0d06, roughness: 0.14, metalness: 0.12 });
+      const bobaCupClearMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.05, side: THREE.DoubleSide, depthWrite: false });
+      const bobaFoamMat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.55 });
+      const bobaBerryMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.32 });
+
+      function createRealisticBobaCup(flavor, scale) {
+        const g = new THREE.Group();
+        const sc = scale || 1.0;
+        // Inner liquid body with tiger stripes / gradient
+        const liqTex = createBobaLiquidTex(flavor);
+        const liqMat = new THREE.MeshStandardMaterial({ map: liqTex, roughness: 0.22 });
+        const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.082, 0.29, 18), liqMat);
+        liq.position.y = 0.155;
+        g.add(liq);
+        // 22 real 3D glossy tapioca pearls packed in two bottom rings
+        const pearlGeo = new THREE.SphereGeometry(0.017, 8, 6);
+        for (let p = 0; p < 22; p++) {
+          const ring = p < 12 ? 0 : 1;
+          const cnt = ring === 0 ? 12 : 10;
+          const idx = ring === 0 ? p : (p - 12);
+          const ang = (idx / cnt) * Math.PI * 2 + ring * 0.3;
+          const rad = ring === 0 ? 0.064 : 0.054;
+          const pearl = new THREE.Mesh(pearlGeo, bobaPearlMat);
+          pearl.position.set(Math.cos(ang) * rad, 0.028 + ring * 0.032 + (p % 2) * 0.006, Math.sin(ang) * rad);
+          g.add(pearl);
+        }
+        // Thick cheese foam / cream layer + puffed cream dollops + garnish
+        const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.118, 0.055, 18), bobaFoamMat);
+        foam.position.y = 0.312;
+        g.add(foam);
+        for (let d = 0; d < 6; d++) {
+          const da = (d / 6) * Math.PI * 2;
+          const dollop = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), bobaFoamMat);
+          dollop.position.set(Math.cos(da) * 0.055, 0.345, Math.sin(da) * 0.055);
+          g.add(dollop);
+        }
+        if (flavor === 'strawberry') {
+          for (let sb = 0; sb < 3; sb++) {
+            const berry = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.045, 7), bobaBerryMat);
+            berry.position.set(-0.04 + sb * 0.04, 0.375, (sb % 2 - 0.5) * 0.05);
+            berry.rotation.z = (sb - 1) * 0.3;
+            g.add(berry);
+          }
+        } else if (flavor === 'brown_sugar') {
+          // Caramel drizzle crown
+          const drizzle = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 14), new THREE.MeshStandardMaterial({ color: 0x5c2409, roughness: 0.25 }));
+          drizzle.rotation.x = Math.PI / 2; drizzle.position.y = 0.368;
+          g.add(drizzle);
+        }
+        // Transparent outer plastic cup wall + top lip + clear dome lid
+        const outerCup = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.092, 0.35, 20, 1, true), bobaCupClearMat);
+        outerCup.position.y = 0.175;
+        const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.133, 0.008, 6, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }));
+        cupRim.rotation.x = Math.PI / 2; cupRim.position.y = 0.35;
+        const domeLid = new THREE.Mesh(new THREE.SphereGeometry(0.132, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), bobaCupClearMat);
+        domeLid.position.y = 0.35;
+        // Wide boba straw plunging diagonally through dome lid
+        const strawCol = flavor === 'matcha' ? 0x15803d : (flavor === 'strawberry' ? 0xf43f5e : 0x1e1b4b);
+        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.52, 10), new THREE.MeshStandardMaterial({ color: strawCol, roughness: 0.28 }));
+        straw.position.set(0.022, 0.33, 0);
+        straw.rotation.z = -0.14;
+        g.add(outerCup, cupRim, domeLid, straw);
+        g.scale.setScalar(sc);
+        return g;
+      }
+
+      // Procedural illuminated Menu Lightbox canvas texture
+      function createMilkTeaMenuTex() {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#2d1424'; ctx.fillRect(0, 0, 512, 256);
+        ctx.strokeStyle = '#f9a8d4'; ctx.lineWidth = 6; ctx.strokeRect(10, 10, 492, 236);
+        ctx.fillStyle = '#fde68a'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('SNOW VILLAGE BOBA MENU', 256, 52);
+        const rows = [
+          ['01 黑糖波霸厚乳茶', 'HOT / ICE   ¥18'],
+          ['02 草莓芝士奶盖', 'FRESH BERRY ¥22'],
+          ['03 宇治抹茶生椰拿铁', 'UJI MATCHA  ¥20'],
+          ['04 圣诞热红酒特调', 'SPICED WINE ¥24']
+        ];
+        ctx.textAlign = 'left'; ctx.font = 'bold 22px sans-serif';
+        rows.forEach(([nm, pr], idx) => {
+          const y = 102 + idx * 38;
+          ctx.fillStyle = '#fff1f2'; ctx.fillText(nm, 34, y);
+          ctx.fillStyle = '#fbcfe8'; ctx.textAlign = 'right'; ctx.fillText(pr, 478, y);
+          ctx.textAlign = 'left';
+        });
+        return new THREE.CanvasTexture(c);
+      }
+
+      const mkDeck = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.24, 8.0), innerFloorMat); mkDeck.position.y = 0.12;
+      const mkBack = new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.4, 3.2), fwPearlMat); mkBack.position.set(-1.6, 1.8, -1.7);
+      const mkInterior = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.4, 0.15), new THREE.MeshStandardMaterial({ color: 0x3b1d2e, roughness: 0.7 }));
+      mkInterior.position.set(-1.6, 1.8, -0.06);
+      const mkMenuBoard = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.45), new THREE.MeshBasicMaterial({ map: createMilkTeaMenuTex() }));
+      mkMenuBoard.position.set(-1.6, 2.38, 0.03);
+      // Scalloped roof + snow cap + warm hanging pendant lamps
+      const mkRoof = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.34, 4.2), fwPinkMat); mkRoof.position.set(-1.6, 3.62, -1.45);
+      const mkRoofSnow = new THREE.Mesh(new THREE.BoxGeometry(6.95, 0.18, 4.35), snowMat); mkRoofSnow.position.set(-1.6, 3.86, -1.45);
+      const mkAwning = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.14, 1.35), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.55 }));
+      mkAwning.position.set(-1.6, 3.32, 0.95); mkAwning.rotation.x = 0.26;
+      [-3.3, -1.6, 0.1].forEach((lx) => {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.55, 6), fwGoldMat);
+        cord.position.set(lx, 3.15, 0.45);
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.18, 12), fwGoldMat);
+        shade.position.set(lx, 2.86, 0.45);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        bulb.position.set(lx, 2.77, 0.45);
+        milkGroup.add(cord, shade, bulb);
+      });
+      // Main service counter + marble top + transparent glass pastry/boba showcase
+      const mkCounter = new THREE.Mesh(new THREE.BoxGeometry(6.0, 1.04, 0.98), fwPinkMat); mkCounter.position.set(-1.6, 0.64, 0.42);
+      const mkCounterTop = new THREE.Mesh(new THREE.BoxGeometry(6.16, 0.1, 1.12), fwPearlMat); mkCounterTop.position.set(-1.6, 1.2, 0.42);
+      const showcaseGlass = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.68, 0.72), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.26, roughness: 0.1 }));
+      showcaseGlass.position.set(-3.45, 1.59, 0.42);
+      const showcaseFrame = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.05, 0.76), fwGoldMat);
+      showcaseFrame.position.set(-3.45, 1.94, 0.42);
+      // Espresso / tea shaker machine on right counter
+      const teaMach = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.68, 0.52), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.28 }));
+      teaMach.position.set(0.72, 1.59, 0.32);
+      milkGroup.add(mkDeck, mkBack, mkInterior, mkMenuBoard, mkRoof, mkRoofSnow, mkAwning, mkCounter, mkCounterTop, showcaseGlass, showcaseFrame, teaMach);
+
+      // Realistic 3D layered boba cups on counter + giant sculptural mascot cup on corner
+      ['brown_sugar', 'strawberry', 'matcha', 'mulled_wine'].forEach((flv, di) => {
+        const boba = createRealisticBobaCup(flv, 1.15);
+        boba.position.set(-2.35 + di * 0.72, 1.25, 0.46);
+        milkGroup.add(boba);
+      });
+      // Giant signature Brown Sugar Boba display beside the counter
+      const giantBoba = createRealisticBobaCup('brown_sugar', 2.9);
+      giantBoba.position.set(-4.35, 0.24, 1.35);
+      milkGroup.add(giantBoba);
+
+      // Outdoor Drinks Patio Umbrella Table with 2 barstools & 2 realistic boba cups
+      const umbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.85, 8), fwGoldMat); umbPole.position.set(3.2, 1.52, 0.6);
+      const umbTop = new THREE.Mesh(new THREE.ConeGeometry(2.05, 0.74, 12), fwPinkMat); umbTop.position.set(3.2, 2.98, 0.6);
+      const umbTbl = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.1, 16), fwPearlMat); umbTbl.position.set(3.2, 1.05, 0.6);
+      const pCup1 = createRealisticBobaCup('strawberry', 1.05); pCup1.position.set(2.85, 1.1, 0.42);
+      const pCup2 = createRealisticBobaCup('matcha', 1.05); pCup2.position.set(3.52, 1.1, 0.76);
+      milkGroup.add(pCup1, pCup2);
+      const mkSign = createMountedSign('圣诞暖心奶茶 & 饮品区', '点击吧台点一杯黑糖波霸珍珠奶茶', 4.6, 0.88, 'bottom');
+      mkSign.position.set(-1.6, 4.38, 0.22);
+      const mkHit = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.9, 2.5), new THREE.MeshBasicMaterial({ visible: false }));
+      mkHit.position.set(-1.6, 1.5, 0.2); mkHit.userData = { type: 'milktea_shop' };
+      milkGroup.add(umbPole, umbTop, umbTbl, mkSign, mkHit);
+      interactables.push(mkHit);
+      addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z - 1.7, 6.4, 3.4);
+      addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z + 0.42, 6.2, 1.15);
+      addBoxCollider(MILKTEA_X + 3.2, MILKTEA_Z + 0.6, 2.05, 2.05);
+
+      // --- D. SNOW VILLAGE CONVENIENCE STORE (32, 4) [HIGH-DETAIL RENOVATION] ---
       const storeY = getSnowHeight(STORE_X, STORE_Z);
       const storeGroup = new THREE.Group();
       storeGroup.position.set(STORE_X, storeY, STORE_Z);
       scene.add(storeGroup);
-      const stBody = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.2, 4.0), wallMat); stBody.position.set(0, 1.6, 0);
-      const stAwning = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.24, 1.6), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.6 }));
-      stAwning.position.set(0, 2.85, 2.55); stAwning.rotation.x = 0.25;
-      const stWindow = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.5, 0.12), new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.55, roughness: 0.2 }));
-      stWindow.position.set(0, 1.55, 2.02);
-      const stShopSign = createMountedSign('雪村暖光小卖部', '点击选购热可可/糖果/仙女棒', 3.8, 0.82, 'back');
-      stShopSign.position.set(0, 3.58, 2.08);
-      const stShopHit = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.2, 4.4), new THREE.MeshBasicMaterial({ visible: false }));
-      stShopHit.position.set(0, 1.6, 0.2); stShopHit.userData = { type: 'mini_store' };
-      storeGroup.add(stBody, stAwning, stWindow, stShopSign, stShopHit);
+      // Foundation timber porch + stone plinth
+      const stPorch = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.24, 5.4), innerFloorMat); stPorch.position.set(0, 0.12, 0.4);
+      const stBody = new THREE.Mesh(new THREE.BoxGeometry(6.0, 3.2, 4.2), wallMat); stBody.position.set(0, 1.72, -0.1);
+      // Corner timber trim pillars
+      [[-2.96, 1.96], [2.96, 1.96], [-2.96, -2.16], [2.96, -2.16]].forEach(([px, pz]) => {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.3, 0.24), beamMat);
+        pil.position.set(px, 1.72, pz);
+        storeGroup.add(pil);
+      });
+      // Snowy gabled pitched roof (two slopes + snow layers + gable triangle)
+      const stRoofMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.72 });
+      const stSlopeL = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.22, 4.95), stRoofMat);
+      stSlopeL.position.set(-1.62, 4.02, -0.1); stSlopeL.rotation.z = 0.44;
+      const stSlopeR = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.22, 4.95), stRoofMat);
+      stSlopeR.position.set(1.62, 4.02, -0.1); stSlopeR.rotation.z = -0.44;
+      const stSnowL = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.16, 5.05), snowMat);
+      stSnowL.position.set(-1.66, 4.18, -0.1); stSnowL.rotation.z = 0.44;
+      const stSnowR = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.16, 5.05), snowMat);
+      stSnowR.position.set(1.66, 4.18, -0.1); stSnowR.rotation.z = -0.44;
+      const stGable = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.48, 4), wallMat);
+      stGable.rotation.y = Math.PI / 4; stGable.scale.set(1.38, 1.0, 0.94); stGable.position.set(0, 4.04, -0.1);
+      // Striped front awning
+      const stAwning = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.2, 1.45), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.55 }));
+      stAwning.position.set(0, 2.95, 2.6); stAwning.rotation.x = 0.26;
+      // Recessed warm-lit interior display window + 3-tier stocked shelves visible inside!
+      const stAlcove = new THREE.Mesh(new THREE.BoxGeometry(3.7, 1.65, 0.72), new THREE.MeshStandardMaterial({ color: 0x451a03, emissive: 0x92400e, emissiveIntensity: 0.62, roughness: 0.7 }));
+      stAlcove.position.set(-0.78, 1.56, 1.72);
+      const stGlass = new THREE.Mesh(new THREE.BoxGeometry(3.74, 1.68, 0.06), new THREE.MeshStandardMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.24, roughness: 0.1 }));
+      stGlass.position.set(-0.78, 1.56, 2.04);
+      const stWinSill = new THREE.Mesh(new THREE.BoxGeometry(3.96, 0.12, 0.28), beamMat);
+      stWinSill.position.set(-0.78, 0.7, 2.06);
+      storeGroup.add(stPorch, stBody, stSlopeL, stSlopeR, stSnowL, stSnowR, stGable, stAwning, stAlcove, stGlass, stWinSill);
+      // 3-tier stocked interior shelves with snacks, candy jars, cocoa tins & candy canes
+      const goodsCols = [0xef4444, 0xf59e0b, 0x10b981, 0x3b82f6, 0xec4899, 0xa855f7, 0xfacc15];
+      for (let sh = 0; sh < 3; sh++) {
+        const sy = 0.92 + sh * 0.48;
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.05, 0.45), beamMat);
+        shelf.position.set(-0.78, sy, 1.82);
+        storeGroup.add(shelf);
+        for (let gi = 0; gi < 9; gi++) {
+          const gx = -2.35 + gi * 0.39;
+          const col = goodsCols[(sh * 3 + gi) % goodsCols.length];
+          const itemMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.32 });
+          const item = (gi % 2 === 0)
+            ? new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.18), itemMat)
+            : new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.28, 8), itemMat);
+          item.position.set(gx, sy + 0.17, 1.88);
+          storeGroup.add(item);
+        }
+      }
+      // Timber entrance door on right with brass knob, Christmas wreath & welcome mat
+      const stDoor = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.25, 0.12), beamMat); stDoor.position.set(1.98, 1.36, 2.02);
+      const stDoorWin = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.85, 0.14), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.7, roughness: 0.2 }));
+      stDoorWin.position.set(1.98, 1.78, 2.03);
+      const stKnob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), fwGoldMat); stKnob.position.set(1.56, 1.24, 2.12);
+      const stWreath = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.075, 8, 16), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 }));
+      stWreath.position.set(1.98, 1.82, 2.14);
+      const stBow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), fwSteelRed);
+      stBow.position.set(1.98, 1.56, 2.18);
+      const stMat = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.04, 0.72), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.9 }));
+      stMat.position.set(1.98, 0.26, 2.55);
+      // Warm flanking wall lanterns + outdoor wooden snack crate
+      [-2.75, 2.75].forEach((lx) => {
+        const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.26, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        lan.position.set(lx, 2.38, 2.16);
+        storeGroup.add(lan);
+      });
+      const stCrate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.52, 0.65), beamMat); stCrate.position.set(-2.3, 0.5, 2.48);
+      for (let fr = 0; fr < 5; fr++) {
+        const orange = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), new THREE.MeshStandardMaterial({ color: fr % 2 === 0 ? 0xf97316 : 0xef4444, roughness: 0.4 }));
+        orange.position.set(-2.55 + fr * 0.13, 0.82, 2.48 + (fr % 2 - 0.5) * 0.14);
+        storeGroup.add(orange);
+      }
+      const stShopSign = createMountedSign('雪村暖光小卖部', '点击选购热可可/糖果/仙女棒', 4.0, 0.86, 'back');
+      stShopSign.position.set(0, 3.68, 2.12);
+      const stShopHit = new THREE.Mesh(new THREE.BoxGeometry(6.4, 3.6, 4.8), new THREE.MeshBasicMaterial({ visible: false }));
+      stShopHit.position.set(0, 1.8, 0.2); stShopHit.userData = { type: 'mini_store' };
+      storeGroup.add(stDoor, stDoorWin, stKnob, stWreath, stBow, stMat, stCrate, stShopSign, stShopHit);
       interactables.push(stShopHit);
-      addBoxCollider(STORE_X, STORE_Z, 5.8, 4.2);
+      addBoxCollider(STORE_X, STORE_Z - 0.1, 6.2, 4.5);
 
-      // --- E. TWO 24H ILLUMINATED VENDING MACHINES (Store side + Ice Rink entrance) ---
+      // --- E. TWO 24H ILLUMINATED VENDING MACHINES [HIGH-DETAIL RENOVATION] ---
+      function createVendingHeaderTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 256, 0);
+        g.addColorStop(0, '#0284c7'); g.addColorStop(0.5, '#0ea5e9'); g.addColorStop(1, '#e11d48');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 64);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('24H 热饮 · 盲盒', 128, 42);
+        return new THREE.CanvasTexture(c);
+      }
+      const vendHeaderTex = createVendingHeaderTex();
+      const vendCoilMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.22 });
+      const vendShelfMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.38 });
+      const vendGlassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.1 });
+
       function createVendingMachine(vx, vz, rotY) {
         const vy = getSnowHeight(vx, vz);
         const vg = new THREE.Group();
         vg.position.set(vx, vy, vz);
         vg.rotation.y = rotY;
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.35, 0.95), fwSteelRed); body.position.y = 1.18;
-        const win = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.38, 0.08), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45, roughness: 0.15 }));
-        win.position.set(-0.1, 1.42, 0.47);
-        // Stocked glowing drink cans inside window
-        for (let r = 0; r < 3; r++) {
+        // Main metallic chassis + dark recessed display interior + illuminated 24H marquee
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.48, 1.02), fwSteelRed); body.position.y = 1.24;
+        const snowCap = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.1, 1.06), snowMat); snowCap.position.y = 2.52;
+        const marquee = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 0.28), new THREE.MeshBasicMaterial({ map: vendHeaderTex }));
+        marquee.position.set(0, 2.28, 0.52);
+        const interior = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.44, 0.12), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e3a5f, emissiveIntensity: 0.72, roughness: 0.5 }));
+        interior.position.set(-0.16, 1.38, 0.46);
+        const glassPane = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.46, 0.04), vendGlassMat);
+        glassPane.position.set(-0.16, 1.38, 0.53);
+        const frameTrim = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.52, 0.03), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 }));
+        frameTrim.position.set(-0.16, 1.38, 0.51);
+        vg.add(body, snowCap, marquee, interior, frameTrim, glassPane);
+        // 4-tier shelves with 3D metallic spiral coils + labeled cans & tall bottles!
+        const drinkPalette = [0xf43f5e, 0xf59e0b, 0x10b981, 0x38bdf8, 0xa855f7, 0xfbbf24, 0xfb7185, 0x22d3ee];
+        for (let r = 0; r < 4; r++) {
+          const sy = 0.78 + r * 0.34;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.03, 0.16), vendShelfMat);
+          shelf.position.set(-0.16, sy, 0.49);
+          vg.add(shelf);
           for (let c = 0; c < 4; c++) {
-            const can = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.16, 8), new THREE.MeshBasicMaterial({ color: [0xff4d6d, 0xfacc15, 0x34d399, 0xf472b6][(r + c) % 4] }));
-            can.position.set(-0.42 + c * 0.21, 1.05 + r * 0.36, 0.52);
-            vg.add(can);
+            const cx = -0.49 + c * 0.22;
+            // Spiral coil ring
+            const coil = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 12), vendCoilMat);
+            coil.position.set(cx, sy + 0.06, 0.5);
+            vg.add(coil);
+            const col = drinkPalette[(r * 4 + c) % drinkPalette.length];
+            const dMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.24, roughness: 0.25 });
+            if (r >= 2) {
+              // Tall bottle with white label band & cap
+              const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.2, 10), dMat);
+              btl.position.set(cx, sy + 0.12, 0.49);
+              const lbl = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.06, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+              lbl.position.set(cx, sy + 0.12, 0.49);
+              const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.036, 0.05, 8), dMat);
+              neck.position.set(cx, sy + 0.24, 0.49);
+              const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.025, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+              cap.position.set(cx, sy + 0.27, 0.49);
+              vg.add(btl, lbl, neck, cap);
+            } else {
+              // Beverage can or blind-box cube
+              const prod = (r === 0 && c >= 2)
+                ? new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.15, 0.09), dMat)
+                : new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.15, 10), dMat);
+              prod.position.set(cx, sy + 0.095, 0.49);
+              vg.add(prod);
+            }
           }
         }
-        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.34, 0.12), rubberMat); slot.position.set(-0.1, 0.38, 0.46);
-        const pad = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.08), fwGoldMat); pad.position.set(0.48, 1.28, 0.47);
-        const hit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.4, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
-        hit.position.y = 1.2; hit.userData = { type: 'vending_machine' };
-        vg.add(body, win, slot, pad, hit);
+        // Right control panel: glowing LED screen, 3x4 keypad buttons, coin/card reader
+        const ctrlPanel = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.38, 0.05), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 }));
+        ctrlPanel.position.set(0.51, 1.38, 0.51);
+        const ledScreen = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.03), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        ledScreen.position.set(0.51, 1.88, 0.53);
+        const tapPad = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.03), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+        tapPad.position.set(0.51, 0.96, 0.53);
+        vg.add(ctrlPanel, ledScreen, tapPad);
+        for (let kr = 0; kr < 4; kr++) {
+          for (let kc = 0; kc < 3; kc++) {
+            const btn = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.03), fwGoldMat);
+            btn.position.set(0.44 + kc * 0.07, 1.66 - kr * 0.08, 0.535);
+            vg.add(btn);
+          }
+        }
+        // Recessed push-flap pickup chute at bottom
+        const chuteFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.38, 0.1), rubberMat);
+        chuteFrame.position.set(-0.16, 0.36, 0.49);
+        const chuteFlap = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.26, 0.04), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 }));
+        chuteFlap.position.set(-0.16, 0.37, 0.53); chuteFlap.rotation.x = 0.12;
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.55, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.y = 1.25; hit.userData = { type: 'vending_machine' };
+        vg.add(chuteFrame, chuteFlap, hit);
         scene.add(vg);
         interactables.push(hit);
-        addBoxCollider(vx, vz, 1.55, 1.25);
+        addBoxCollider(vx, vz, 1.65, 1.35);
       }
       createVendingMachine(STORE_X + 4.2, STORE_Z + 0.5, -0.2);
       createVendingMachine(RINK_X + RINK_W / 2 + 2.2, RINK_Z - 2.0, Math.PI / 2);
 
-      // --- F. SUNLIT 12-PLOT INTERACTIVE VEGETABLE FARM (-44, 72) ---
+      // --- F. SUNLIT GREENHOUSE 12-PLOT VEGETABLE FARM (-44, 72) [HIGH-DETAIL RENOVATION] ---
       const farmY = getSnowHeight(FARM_X, FARM_Z);
       const farmGroup = new THREE.Group();
       farmGroup.position.set(FARM_X, farmY, FARM_Z);
       scene.add(farmGroup);
-      const farmSign = createGroundedSign('极光暖冬种菜园', '点击菜畦：播种 → 浇水 → 收获赚积分', 4.2, 0.86, 2.45);
-      farmSign.position.set(0, 0, -5.8);
+      // Warm arched crystal greenhouse canopy over the 12 plots
+      const ghGlassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+      const ghFrameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.45, roughness: 0.35 });
+      const ghArchGeo = new THREE.TorusGeometry(6.1, 0.08, 8, 28, Math.PI);
+      [-4.2, -1.4, 1.4, 4.2].forEach((az) => {
+        const arch = new THREE.Mesh(ghArchGeo, ghFrameMat);
+        arch.position.set(0, 0.2, az);
+        farmGroup.add(arch);
+      });
+      const ghCanopy = new THREE.Mesh(new THREE.CylinderGeometry(6.08, 6.08, 8.5, 24, 1, true, 0, Math.PI), ghGlassMat);
+      ghCanopy.rotation.z = Math.PI / 2; ghCanopy.rotation.y = Math.PI / 2;
+      ghCanopy.position.set(0, 0.2, 0);
+      // Warm grow-light ridge strip inside greenhouse roof
+      const growStrip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 8.2), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      growStrip.position.set(0, 6.18, 0);
+      farmGroup.add(ghCanopy, growStrip);
+      // Low wooden rail fence along West, East & North edges (South entrance wide open)
+      [[-6.15, 0, 0.2, 8.8], [6.15, 0, 0.2, 8.8], [0, -4.45, 12.4, 0.2]].forEach(([fx, fz, fw, fd]) => {
+        const rail1 = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.12, fd), fenceWoodMat); rail1.position.set(fx, 0.72, fz);
+        const rail2 = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.12, fd), fenceWoodMat); rail2.position.set(fx, 0.38, fz);
+        farmGroup.add(rail1, rail2);
+        addBoxCollider(FARM_X + fx, FARM_Z + fz, fw + 0.16, fd + 0.16);
+      });
+      // Gardener's tool bench with 3D metallic watering can, seed sack & harvest basket
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 0.78), beamMat); bench.position.set(4.5, 0.88, -3.55);
+      const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.26, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.3 }));
+      canBody.position.set(4.1, 1.07, -3.55);
+      const canSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.28, 8), canBody.material);
+      canSpout.position.set(3.9, 1.14, -3.55); canSpout.rotation.z = 0.72;
+      const seedSack = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd6b27c, roughness: 0.9 }));
+      seedSack.scale.set(1.0, 1.25, 0.85); seedSack.position.set(4.85, 1.14, -3.55);
+      farmGroup.add(bench, canBody, canSpout, seedSack);
+
+      const farmSign = createGroundedSign('极光暖冬温室菜园', '点击菜畦：播种 → 浇水 → 收获赚积分', 4.4, 0.88, 2.45);
+      farmSign.position.set(0, 0, -5.85);
       farmGroup.add(farmSign);
 
       const CROP_TYPES = [
@@ -7245,27 +7660,71 @@
       let savedFarm = [];
       try { savedFarm = JSON.parse(localStorage.getItem('xmas3d_farm_plots') || '[]'); } catch (_) {}
       const soilMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.95 });
-      const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.62 });
+      const darkLeafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.68 });
 
       function rebuildFarmPlotVisual(fp) {
         while (fp.cropGroup.children.length > 0) fp.cropGroup.remove(fp.cropGroup.children[0]);
         if (fp.stage === 1) {
-          // Sprout stage
-          for (let s = 0; s < 3; s++) {
-            const sp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 6), leafMat);
-            sp.position.set((s - 1) * 0.42, 0.24, 0);
-            fp.cropGroup.add(sp);
+          // Dual-leaf young sprouts
+          for (let s = 0; s < 4; s++) {
+            const sx = -0.58 + s * 0.38;
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.22, 5), leafMat);
+            stem.position.set(sx, 0.28, (s % 2 - 0.5) * 0.32);
+            const lf1 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), leafMat);
+            lf1.scale.set(1.4, 0.45, 0.8); lf1.position.set(sx - 0.07, 0.38, stem.position.z); lf1.rotation.z = 0.4;
+            const lf2 = lf1.clone(); lf2.position.x = sx + 0.07; lf2.rotation.z = -0.4;
+            fp.cropGroup.add(stem, lf1, lf2);
           }
         } else if (fp.stage >= 2) {
-          // Mature harvestable crop!
-          const ct = CROP_TYPES[fp.cropIdx % CROP_TYPES.length];
-          const cMat = new THREE.MeshStandardMaterial({ color: ct.col, emissive: ct.col, emissiveIntensity: 0.25, roughness: 0.35 });
-          for (let s = 0; s < 3; s++) {
-            const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), cMat);
-            fruit.position.set((s - 1) * 0.48, 0.32, (s % 2 - 0.5) * 0.22);
-            const topLeaf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.28, 6), leafMat);
-            topLeaf.position.set((s - 1) * 0.48, 0.56, (s % 2 - 0.5) * 0.22);
-            fp.cropGroup.add(fruit, topLeaf);
+          // Species-specific lush harvestable 3D crops!
+          const cIdx = fp.cropIdx % CROP_TYPES.length;
+          const ct = CROP_TYPES[cIdx];
+          const cMat = new THREE.MeshStandardMaterial({ color: ct.col, emissive: ct.col, emissiveIntensity: 0.22, roughness: 0.34 });
+          if (cIdx === 0) {
+            // Strawberries: leafy bush with dangling ruby berries
+            for (let s = 0; s < 3; s++) {
+              const bx = (s - 1) * 0.52, bz = (s % 2 - 0.5) * 0.26;
+              const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), darkLeafMat);
+              bush.scale.set(1.15, 0.72, 1.15); bush.position.set(bx, 0.36, bz);
+              fp.cropGroup.add(bush);
+              for (let b = 0; b < 4; b++) {
+                const ba = (b / 4) * Math.PI * 2 + s;
+                const berry = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.12, 7), cMat);
+                berry.rotation.x = Math.PI;
+                berry.position.set(bx + Math.cos(ba) * 0.22, 0.34, bz + Math.sin(ba) * 0.22);
+                fp.cropGroup.add(berry);
+              }
+            }
+          } else if (cIdx === 1) {
+            // Golden Pumpkins: ribbed multi-lobe pumpkins with curly vine stem
+            for (let s = 0; s < 2; s++) {
+              const px = (s === 0 ? -0.42 : 0.42), pz = (s === 0 ? -0.14 : 0.18);
+              for (let lb = 0; lb < 4; lb++) {
+                const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), cMat);
+                lobe.scale.set(1.18, 0.82, 0.72);
+                lobe.rotation.y = (lb / 4) * Math.PI;
+                lobe.position.set(px, 0.38, pz);
+                fp.cropGroup.add(lobe);
+              }
+              const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.18, 6), darkLeafMat);
+              stem.position.set(px, 0.62, pz); stem.rotation.z = 0.25;
+              fp.cropGroup.add(stem);
+            }
+          } else {
+            // Carrots / White Radishes: tapered roots peeking out of soil with feathery fronds
+            for (let s = 0; s < 4; s++) {
+              const rx = -0.56 + s * 0.37, rz = (s % 2 - 0.5) * 0.32;
+              const root = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 9), cMat);
+              root.rotation.x = Math.PI; root.position.set(rx, 0.28, rz);
+              fp.cropGroup.add(root);
+              for (let fr = 0; fr < 3; fr++) {
+                const frond = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 5), leafMat);
+                frond.position.set(rx + (fr - 1) * 0.06, 0.56, rz);
+                frond.rotation.z = (fr - 1) * 0.28;
+                fp.cropGroup.add(frond);
+              }
+            }
           }
         }
       }
@@ -12878,6 +13337,18 @@
           tg.downProg += (tRot - tg.downProg) * 0.2;
           tg.pivot.rotation.x = tg.downProg;
         });
+
+        // ---- BBQ RISING SMOKE PUFFS ----
+        if (typeof bbqSmokePuffs !== 'undefined' && !hauntedState.active) {
+          for (let si = 0; si < bbqSmokePuffs.length; si++) {
+            const sp = bbqSmokePuffs[si];
+            const cycle = ((elapsed * 0.45 + sp.phase) % 1);
+            sp.mesh.position.y = 1.45 + cycle * 2.35;
+            sp.mesh.position.x = sp.baseX + Math.sin(elapsed * 1.4 + sp.phase * 3) * (0.12 + cycle * 0.26);
+            sp.mesh.scale.setScalar(0.55 + cycle * 1.35);
+            sp.mesh.material.opacity = Math.sin(cycle * Math.PI) * 0.26;
+          }
+        }
 
         // ---- METEORS ----
         for (let i = meteors.length - 1; i >= 0; i--) {

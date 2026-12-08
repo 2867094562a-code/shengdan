@@ -3411,6 +3411,8 @@
         walkCamDist: 4.6,
         inCarousel: false,
         inDropTower: false,
+        inPirateShip: false,
+        inPendulum: false,
         inBumperCar: false,
         bumperCarIdx: 0,
         iceVx: 0,
@@ -4577,6 +4579,8 @@
       const TEA_X = -24.0, TEA_Z = 18.0;
       const MILKTEA_X = 28.0, MILKTEA_Z = -26.0;
       const STORE_X = 32.0, STORE_Z = 4.0;
+      const PIRATE_X = 46.0, PIRATE_Z = 68.0;
+      const PENDULUM_X = -16.0, PENDULUM_Z = -66.0;
       const TARGET_X = 18.0;
       const TARGET_Z = 16.0;
       const CABIN_X = -17.5;
@@ -4625,7 +4629,9 @@
         const flatTea = THREE.MathUtils.smoothstep(Math.hypot(x - TEA_X, z - TEA_Z), 11.0, 17.0);
         const flatMilk = THREE.MathUtils.smoothstep(Math.hypot(x - MILKTEA_X, z - MILKTEA_Z), 9.0, 15.0);
         const flatStore = THREE.MathUtils.smoothstep(Math.hypot(x - STORE_X, z - STORE_Z), 8.5, 14.0);
-        const flatNew = flatCar * flatDrop * flatBump * flatRink * flatHaunt * flatFarm * flatBbq * flatTea * flatMilk * flatStore;
+        const flatPirate = THREE.MathUtils.smoothstep(Math.hypot(x - PIRATE_X, z - PIRATE_Z), 13.0, 19.0);
+        const flatPend = THREE.MathUtils.smoothstep(Math.hypot(x - PENDULUM_X, z - PENDULUM_Z), 15.0, 22.0);
+        const flatNew = flatCar * flatDrop * flatBump * flatRink * flatHaunt * flatFarm * flatBbq * flatTea * flatMilk * flatStore * flatPirate * flatPend;
         const baseH = hill * flatPlaza * flatCabin * flatSpring * flatLake * flatMarket * flatPav * flatPool * flatFerris * flatCoaster * flatTarget * flatNew - 0.05;
         // Real carved-out sunken hot spring basin (0.92m deep!)
         const basin = (1 - THREE.MathUtils.smoothstep(distSpring, 2.2, 4.55)) * 0.92;
@@ -4820,6 +4826,8 @@
         if (Math.hypot(x - TEA_X, z - TEA_Z) < 12.0) continue;
         if (Math.hypot(x - MILKTEA_X, z - MILKTEA_Z) < 11.0) continue;
         if (Math.hypot(x - STORE_X, z - STORE_Z) < 10.5) continue;
+        if (Math.hypot(x - PIRATE_X, z - PIRATE_Z) < 15.0) continue;
+        if (Math.hypot(x - PENDULUM_X, z - PENDULUM_Z) < 17.5) continue;
         if (Math.hypot(x - 7.2, z - 3.8) < 6.5) continue;
         if (Math.abs(x) < 4.5 && z > 2 && z < 20) continue;
 
@@ -7421,6 +7429,138 @@
       interactables.push(dtHit);
       COLLIDERS.push({ x: DROP_X, z: DROP_Z, r: 2.6 });
       let lastDropPhase = 'board';
+
+      // ============================================================
+      // 15D2. CHRISTMAS PIRATE SHIP (46, 68) & CHRISTMAS GIANT PENDULUM (-16, -66)
+      // ============================================================
+      const pirateY = getSnowHeight(PIRATE_X, PIRATE_Z);
+      const pirateGroup = new THREE.Group();
+      pirateGroup.position.set(PIRATE_X, pirateY, PIRATE_Z);
+      scene.add(pirateGroup);
+
+      const candyRideMat = new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.45, metalness: 0.22 });
+      const pirateWoodMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.55, metalness: 0.18 });
+      // Twin candy-cane A-frame support towers (front/back in Z) + snowy top axle beam + Christmas wreath
+      [-3.4, 3.4].forEach((tz) => {
+        [-4.2, 4.2].forEach((tx) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 15.2, 10), candyRideMat);
+          leg.position.set(tx * 0.52, 7.2, tz);
+          leg.rotation.z = tx < 0 ? -0.28 : 0.28;
+          pirateGroup.add(leg);
+          addBoxCollider(PIRATE_X + tx, PIRATE_Z + tz, 1.35, 1.35);
+        });
+      });
+      const pAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 7.8, 14), fwGoldMat);
+      pAxle.rotation.x = Math.PI / 2; pAxle.position.y = 14.2;
+      const pWreath = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.24, 10, 20), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 }));
+      pWreath.position.set(0, 14.2, 3.95);
+      pirateGroup.add(pAxle, pWreath);
+
+      // Swinging Christmas Sleigh-Hull Pirate Ship Pivot
+      const piratePivot = new THREE.Group();
+      piratePivot.position.set(0, 14.2, 0);
+      pirateGroup.add(piratePivot);
+      [-1.8, 1.8].forEach((az) => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 11.4, 8), fwGoldMat);
+        arm.position.set(0, -5.7, az);
+        piratePivot.add(arm);
+      });
+      const pirateShipHull = new THREE.Group();
+      pirateShipHull.position.set(0, -11.4, 0);
+      piratePivot.add(pirateShipHull);
+      const hullBase = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.45, 3.2), pirateWoodMat);
+      hullBase.position.y = 0.72;
+      const hullBowL = new THREE.Mesh(new THREE.ConeGeometry(2.05, 3.6, 4), pirateWoodMat);
+      hullBowL.rotation.z = Math.PI / 2; hullBowL.rotation.y = Math.PI / 4; hullBowL.position.set(-6.2, 1.45, 0);
+      const hullBowR = hullBowL.clone(); hullBowR.rotation.z = -Math.PI / 2; hullBowR.position.x = 6.2;
+      const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.22, 3.45), fwGoldMat); goldTrim.position.y = 1.48;
+      // Golden reindeer antlers & festive glowing bell at bow + warm string bulbs along gunwales
+      [-6.8, 6.8].forEach((bx) => {
+        const bell = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.48, 10), fwGoldMat);
+        bell.position.set(bx, 2.35, 0);
+        const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.1, 6), fwGoldMat);
+        antL.position.set(bx, 2.85, -0.35); antL.rotation.x = -0.45;
+        const antR = antL.clone(); antR.position.z = 0.35; antR.rotation.x = 0.45;
+        pirateShipHull.add(bell, antL, antR);
+      });
+      for (let pb = -4.2; pb <= 4.3; pb += 1.2) {
+        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 6), new THREE.MeshBasicMaterial({ color: (Math.round(pb) % 2 === 0) ? 0xfef08a : 0xff4d6d }));
+        b1.position.set(pb, 1.62, 1.72);
+        const b2 = b1.clone(); b2.position.z = -1.72;
+        pirateShipHull.add(b1, b2);
+      }
+      // 5 rows of crimson bench seats inside the pirate ship
+      for (let sr = -2; sr <= 2; sr++) {
+        const seatRow = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 2.65), stoolCushionMat);
+        seatRow.position.set(sr * 1.7, 1.12, 0);
+        pirateShipHull.add(seatRow);
+      }
+      const pirateHit = new THREE.Mesh(new THREE.BoxGeometry(11.5, 3.4, 4.2), new THREE.MeshBasicMaterial({ visible: false }));
+      pirateHit.position.y = 1.6; pirateHit.userData = { type: 'pirate_ship' };
+      pirateShipHull.add(hullBase, hullBowL, hullBowR, goldTrim, pirateHit);
+      interactables.push(pirateHit);
+      const pirateSign = createGroundedSign('圣诞驯鹿海盗船', '点击船身登船 · ±52° 高空摇摆', 4.0, 0.85, 2.35);
+      pirateSign.position.set(0, 0, -5.8);
+      pirateSign.rotation.y = Math.PI;
+      pirateGroup.add(pirateSign);
+
+      // --- CHRISTMAS GIANT PENDULUM (-16, -66) ---
+      const pendY = getSnowHeight(PENDULUM_X, PENDULUM_Z);
+      const pendGroup = new THREE.Group();
+      pendGroup.position.set(PENDULUM_X, pendY, PENDULUM_Z);
+      scene.add(pendGroup);
+      // 4 giant splayed candy-cane support legs meeting at y=22m crown + glowing Christmas 8-point star
+      [[-5.8, -5.8], [5.8, -5.8], [-5.8, 5.8], [5.8, 5.8]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 23.8, 10), candyRideMat);
+        leg.position.set(lx * 0.5, 10.8, lz * 0.5);
+        leg.lookAt(PENDULUM_X, pendY + 22.0, PENDULUM_Z);
+        leg.rotateX(Math.PI / 2);
+        pendGroup.add(leg);
+        addBoxCollider(PENDULUM_X + lx, PENDULUM_Z + lz, 1.5, 1.5);
+      });
+      const pendCrown = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.65, 1.35, 16), fwGoldMat);
+      pendCrown.position.y = 22.0;
+      const pendStar = new THREE.Mesh(new THREE.OctahedronGeometry(1.35, 0), miniGoldStarMat);
+      pendStar.position.y = 24.2;
+      pendGroup.add(pendCrown, pendStar);
+
+      // Swinging 17.5m Pendulum Arm + Spinning Christmas Snowflake Gondola Ring (12 seats!)
+      const pendSwingPivot = new THREE.Group();
+      pendSwingPivot.position.set(0, 22.0, 0);
+      pendGroup.add(pendSwingPivot);
+      const pendArm = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 17.6, 12), candyRideMat);
+      pendArm.position.y = -8.8;
+      pendSwingPivot.add(pendArm);
+      const pendDiskPivot = new THREE.Group();
+      pendDiskPivot.position.y = -17.6;
+      pendSwingPivot.add(pendDiskPivot);
+      const pendRing = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.42, 10, 24), fwPinkMat);
+      pendRing.rotation.x = Math.PI / 2;
+      const pendHub = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 0.72, 12), fwGoldMat);
+      pendDiskPivot.add(pendRing, pendHub);
+      // 6 snowflake spokes + 12 outward-facing crimson-gold seats + festive bulbs
+      for (let sp = 0; sp < 6; sp++) {
+        const sa = (sp / 6) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 8.2), fwPearlMat);
+        spoke.rotation.y = sa;
+        pendDiskPivot.add(spoke);
+      }
+      for (let ps = 0; ps < 12; ps++) {
+        const pa = (ps / 12) * Math.PI * 2;
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.62), ps % 2 === 0 ? fwSteelRed : fwGoldMat);
+        seat.position.set(Math.cos(pa) * 4.35, 0.15, Math.sin(pa) * 4.35);
+        seat.rotation.y = -pa + Math.PI / 2;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 7, 6), new THREE.MeshBasicMaterial({ color: ps % 2 === 0 ? 0xfef08a : 0x38bdf8 }));
+        bulb.position.set(Math.cos(pa) * 4.75, 0.55, Math.sin(pa) * 4.75);
+        pendDiskPivot.add(seat, bulb);
+      }
+      const pendHit = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 2.8, 14), new THREE.MeshBasicMaterial({ visible: false }));
+      pendHit.userData = { type: 'giant_pendulum' };
+      pendDiskPivot.add(pendHit);
+      interactables.push(pendHit);
+      const pendSign = createGroundedSign('极光圣诞大摆锤', '点击雪花座舱乘坐 · ±78° 极速旋转', 4.2, 0.86, 2.35);
+      pendSign.position.set(0, 0, 8.2);
+      pendGroup.add(pendSign);
 
       // --- C. CHRISTMAS NEON BUMPER CARS ARENA (-58, -32) ---
       const bumperY = getSnowHeight(BUMPER_X, BUMPER_Z);
@@ -10771,6 +10911,12 @@
         if (STATE.inDropTower) {
           walkCtrl.pos.set(DROP_X, getSnowHeight(DROP_X, DROP_Z + 7.2) + walkCtrl.eyeHeight, DROP_Z + 7.2);
         }
+        if (STATE.inPirateShip) {
+          walkCtrl.pos.set(PIRATE_X, getSnowHeight(PIRATE_X, PIRATE_Z - 7.8) + walkCtrl.eyeHeight, PIRATE_Z - 7.8);
+        }
+        if (STATE.inPendulum) {
+          walkCtrl.pos.set(PENDULUM_X, getSnowHeight(PENDULUM_X, PENDULUM_Z + 10.5) + walkCtrl.eyeHeight, PENDULUM_Z + 10.5);
+        }
         if (STATE.inBumperCar) {
           walkCtrl.pos.set(BUMPER_X, getSnowHeight(BUMPER_X, BUMPER_Z + BUMP_D / 2 + 2.2) + walkCtrl.eyeHeight, BUMPER_Z + BUMP_D / 2 + 2.2);
         }
@@ -10788,6 +10934,8 @@
         STATE.inCoaster = false;
         STATE.inCarousel = false;
         STATE.inDropTower = false;
+        STATE.inPirateShip = false;
+        STATE.inPendulum = false;
         STATE.inBumperCar = false;
         if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
         standUpText.textContent = '起身继续漫步';
@@ -11354,6 +11502,26 @@
             standUpBtn.classList.add('show');
             AudioEngine.playMagicChime();
             showToast('已扣紧 38 米跳楼机安全压杆！即将升至极光高空自由落体！', 2400);
+            return;
+          }
+          if (ud.type === 'pirate_ship') {
+            if (STATE.viewMode !== 'walk') setViewMode('walk');
+            standUpFromStool();
+            STATE.inPirateShip = true;
+            standUpText.textContent = '走下海盗船';
+            standUpBtn.classList.add('show');
+            AudioEngine.playMagicChime();
+            showToast('已登上圣诞驯鹿海盗船！按 V 随时切换第一/第三视角！', 2400);
+            return;
+          }
+          if (ud.type === 'giant_pendulum') {
+            if (STATE.viewMode !== 'walk') setViewMode('walk');
+            standUpFromStool();
+            STATE.inPendulum = true;
+            standUpText.textContent = '走下大摆锤';
+            standUpBtn.classList.add('show');
+            AudioEngine.playMagicChime();
+            showToast('已系紧极光圣诞大摆锤安全压杆！高空 360° 摆荡开启！', 2400);
             return;
           }
           if (ud.type === 'haunted_mansion') {
@@ -14778,7 +14946,26 @@
             document.getElementById('coaster-alt-val').textContent = `海拔 ${Math.max(1, Math.round(leadPt.y))} m`;
           }
         }
-        const showRideBtn = (STATE.inCoaster || STATE.inFerris || STATE.inCarousel || STATE.inDropTower) && STATE.viewMode === 'walk';
+        // ---- CHRISTMAS PIRATE SHIP (±52°) & GIANT PENDULUM (±78° + 360° SPIN) ----
+        if (typeof piratePivot !== 'undefined') {
+          piratePivot.rotation.z = Math.sin(nowSecG * 1.15) * 0.91;
+          if (STATE.inPirateShip && STATE.viewMode === 'walk') {
+            const pp = new THREE.Vector3(3.4, 2.35, 0);
+            pirateShipHull.localToWorld(pp);
+            walkCtrl.pos.copy(pp);
+          }
+        }
+        if (typeof pendSwingPivot !== 'undefined') {
+          pendSwingPivot.rotation.z = Math.sin(nowSecG * 0.88) * 1.36;
+          pendDiskPivot.rotation.y = (nowSecG * 1.35) % (Math.PI * 2);
+          if (STATE.inPendulum && STATE.viewMode === 'walk') {
+            const qp = new THREE.Vector3(4.35, 1.15, 0);
+            pendDiskPivot.localToWorld(qp);
+            walkCtrl.pos.copy(qp);
+          }
+        }
+
+        const showRideBtn = (STATE.inCoaster || STATE.inFerris || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum) && STATE.viewMode === 'walk';
         document.body.classList.toggle('riding-mode', showRideBtn);
         const rideViewBtnEl = document.getElementById('ride-view-btn');
         if (rideViewBtnEl) {
@@ -14839,7 +15026,7 @@
         // ---- UNIFIED 1ST / 3RD-PERSON CAMERA & AVATAR PIPELINE (ALL WALK, SIT, DEER & RIDES) ----
         if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) {
           const use3P = STATE.thirdPerson && !hauntedState.active;
-          const isSeatedAny = (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower || STATE.inBumperCar || STATE.ridingDeerIdx >= 0);
+          const isSeatedAny = (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum || STATE.inBumperCar || STATE.ridingDeerIdx >= 0);
           if (use3P) {
             const selfAv = ensureLocalFerrisAvatar();
             let feetX = walkCtrl.pos.x, feetY = walkCtrl.pos.y - walkCtrl.eyeHeight, feetZ = walkCtrl.pos.z;
@@ -14889,6 +15076,20 @@
               bodyYaw = Math.PI * 0.5;
               avScale = 0.88;
               camDist = Math.max(5.5, STATE.walkCamDist + 1.2);
+            } else if (STATE.inPirateShip) {
+              const pp = new THREE.Vector3(3.4, 1.32, 0);
+              pirateShipHull.localToWorld(pp);
+              feetX = pp.x; feetY = pp.y; feetZ = pp.z;
+              bodyYaw = -Math.PI * 0.5;
+              avScale = 0.88;
+              camDist = Math.max(6.8, STATE.walkCamDist + 2.2);
+            } else if (STATE.inPendulum) {
+              const qp = new THREE.Vector3(4.35, 0.12, 0);
+              pendDiskPivot.localToWorld(qp);
+              feetX = qp.x; feetY = qp.y; feetZ = qp.z;
+              bodyYaw = -pendDiskPivot.rotation.y + Math.PI * 0.5;
+              avScale = 0.88;
+              camDist = Math.max(7.5, STATE.walkCamDist + 2.8);
             } else if (STATE.seatedStoolIdx >= 0 && stools[STATE.seatedStoolIdx]) {
               // Seat avatar cleanly ON TOP of the stool/bench/cushion surface (zero body clipping!)
               const st = stools[STATE.seatedStoolIdx];

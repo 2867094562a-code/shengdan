@@ -990,6 +990,74 @@
     #haunted-compass-ring.exit-ready #haunted-compass-arrow {
       color: #34d399;
     }
+    #haunted-hp-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .haunted-heart {
+      width: 14px;
+      height: 14px;
+      color: #ef4444;
+      filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.75));
+      transition: opacity 0.25s ease, transform 0.25s ease, color 0.25s ease;
+    }
+    .haunted-heart.lost {
+      color: #475569;
+      opacity: 0.32;
+      filter: none;
+      transform: scale(0.82);
+    }
+    #haunted-stamina-wrap {
+      width: 54px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    #haunted-stamina-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      transition: width 0.08s linear;
+    }
+    #haunted-downed-banner {
+      position: fixed;
+      bottom: calc(108px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 48;
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: rgba(69, 10, 10, 0.92);
+      border: 1px solid rgba(248, 113, 113, 0.85);
+      color: #fecaca;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+      display: none;
+      text-align: center;
+    }
+    #haunted-downed-banner.show { display: block; }
+    #haunted-revive-btn {
+      position: fixed;
+      bottom: calc(108px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 48;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(6, 78, 59, 0.94);
+      border: 1px solid rgba(52, 211, 153, 0.9);
+      color: #d1fae5;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+    #haunted-revive-btn.show { display: inline-flex; align-items: center; gap: 6px; }
     #haunted-select-modal {
       position: fixed;
       inset: 0;
@@ -2493,6 +2561,13 @@
   <div id="haunted-hud">
     <span id="haunted-title" style="color:#f87171;">血月孤儿院</span>
     <span style="opacity:0.4;">|</span>
+    <span id="haunted-hp-wrap" title="生命值">
+      <svg class="haunted-heart" id="hh-1" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <svg class="haunted-heart" id="hh-2" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <svg class="haunted-heart" id="hh-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    </span>
+    <div id="haunted-stamina-wrap" title="冲刺体力 (Shift)"><div id="haunted-stamina-fill"></div></div>
+    <span style="opacity:0.4;">|</span>
     <span id="haunted-seals" style="color:#fde047;">封印 0 / 5</span>
     <span style="opacity:0.4;">|</span>
     <span id="haunted-timer" style="color:#cbd5e1;">00:00</span>
@@ -2500,6 +2575,8 @@
     <button class="chip-btn" id="haunted-torch-btn" type="button" style="padding:3px 9px;font-size:11px;">手电: 开</button>
     <button class="chip-btn danger" id="haunted-exit-btn" type="button" style="padding:3px 9px;font-size:11px;">撤离鬼屋</button>
   </div>
+  <div id="haunted-downed-banner" aria-live="assertive">重伤倒地！正在向队友发出求救信号（剩余 30s）</div>
+  <button id="haunted-revive-btn" type="button">拉起倒地队友 (E)</button>
   <div id="haunted-guide-bar" aria-live="polite">
     <div id="haunted-compass-ring">
       <svg id="haunted-compass-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -8435,8 +8512,42 @@
         savedFog: null,
         candles: [],
         wasMusicPlaying: false,
-        scenarioIdx: 0
+        scenarioIdx: 0,
+        hp: 3,
+        maxHp: 3,
+        invulnUntil: 0,
+        shakeUntil: 0,
+        blackoutUntil: 0,
+        stamina: 100,
+        downed: false,
+        downedLeft: 0,
+        remoteDowned: {},
+        nearDownedPeerId: null
       };
+      function syncHauntedHpUI() {
+        for (let i = 1; i <= 3; i++) {
+          const el = document.getElementById('hh-' + i);
+          if (el) el.classList.toggle('lost', i > hauntedState.hp);
+        }
+      }
+      function createBloodDecalTex() {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 128, 128);
+        // Smeared crimson handprint + claw drag scratches
+        ctx.fillStyle = 'rgba(138, 12, 16, 0.85)';
+        ctx.beginPath(); ctx.ellipse(64, 72, 22, 26, 0, 0, Math.PI * 2); ctx.fill();
+        for (let f = 0; f < 5; f++) {
+          const fx = 38 + f * 13;
+          ctx.fillRect(fx, 18 + (f === 0 || f === 4 ? 14 : 0), 7, 42);
+        }
+        ctx.strokeStyle = 'rgba(110, 8, 12, 0.72)'; ctx.lineWidth = 4;
+        for (let s = 0; s < 3; s++) {
+          ctx.beginPath(); ctx.moveTo(46 + s * 16, 86); ctx.lineTo(44 + s * 16, 124); ctx.stroke();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+      const bloodDecalTex = createBloodDecalTex();
 
       function getHauntedRecords() {
         try { return JSON.parse(localStorage.getItem('xmas3d_haunted_records') || '{}'); } catch (_) { return {}; }
@@ -8591,7 +8702,7 @@
                 hauntedMazeGroup.add(cBase, flame);
                 hauntedState.candles.push({ light: pl, flame, baseInt: 0.92, phase: r * 1.7 + c * 2.3 });
               }
-              // Rusty overhead iron transom bars in select corridors for gothic atmosphere
+              // Rusty overhead iron transom bars & ceiling cobwebs
               if ((r * 7 + c * 3) % 17 === 0) {
                 for (let bi = -1; bi <= 1; bi++) {
                   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.85, 6), ironBarMat);
@@ -8599,42 +8710,77 @@
                   hauntedMazeGroup.add(bar);
                 }
               }
+              // Creepy corridor horror props: bloody handprints on floor/corners & overturned rusted cots/chairs
+              if ((r * 5 + c * 7) % 13 === 0 && ch === '.') {
+                const bloodDecal = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: bloodDecalTex, transparent: true, opacity: 0.72, depthWrite: false }));
+                bloodDecal.rotation.x = -Math.PI / 2; bloodDecal.rotation.z = (r + c) * 0.9;
+                bloodDecal.position.set(wx + 0.65, 0.02, wz - 0.55);
+                hauntedMazeGroup.add(bloodDecal);
+              }
+              if ((r * 11 + c * 2) % 19 === 0 && ch === '.') {
+                // Overturned rusted metal chair / cot prop tucked against corridor corner
+                const propChair = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.46, 0.52), ironBarMat);
+                propChair.position.set(wx - 1.35, 0.28, wz + 1.35);
+                propChair.rotation.set(0.92, 0.65, 0.4);
+                hauntedMazeGroup.add(propChair);
+              }
             }
           }
         }
         hauntedState.sealsTotal = hauntedState.seals.length;
 
-        // Spawn 2 upgraded stalking 3D Horror Apparitions (tattered cloak, hollow sockets, clawed arms, eerie aura)!
+        // Spawn 2 TERRIFYING 2.55m tall 3D Horror Apparitions (tattered cloak, cracked skull, gaping jagged-tooth maw, long clawed arms, twitching head)!
+        const clawMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.45 });
+        const teethMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
         for (let gIdx = 0; gIdx < 2; gIdx++) {
           const gg = new THREE.Group();
-          const robeMat = new THREE.MeshStandardMaterial({ color: gIdx === 0 ? 0x1c080c : 0x0f172a, roughness: 0.92 });
-          const robe = new THREE.Mesh(new THREE.ConeGeometry(0.58, 2.25, 12), robeMat);
-          robe.position.y = 1.12;
-          const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.72, 10), new THREE.MeshStandardMaterial({ color: 0x09050b, roughness: 0.95 }));
-          mantle.position.y = 1.75;
-          const skullMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.8 });
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 12), skullMat);
-          head.scale.set(0.92, 1.12, 0.96); head.position.y = 2.28;
-          const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.22), skullMat);
-          jaw.position.set(0, 2.02, 0.14);
+          const robeMat = new THREE.MeshStandardMaterial({ color: gIdx === 0 ? 0x180509 : 0x090d16, roughness: 0.94 });
+          const robe = new THREE.Mesh(new THREE.ConeGeometry(0.64, 2.48, 14), robeMat);
+          robe.position.y = 1.24;
+          const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.76, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0x050208, roughness: 0.96 }));
+          mantle.position.y = 1.92;
+          // Separate twitching head pivot!
+          const headPivot = new THREE.Group();
+          headPivot.position.set(0, 2.48, 0);
+          const skullMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.78 });
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), skullMat);
+          head.scale.set(0.88, 1.22, 0.96);
           const sockMat = new THREE.MeshBasicMaterial({ color: 0x020617 });
-          const sL = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), sockMat); sL.position.set(-0.11, 2.3, 0.25);
+          const sL = new THREE.Mesh(new THREE.SphereGeometry(0.092, 8, 6), sockMat); sL.position.set(-0.11, 0.06, 0.25);
           const sR = sL.clone(); sR.position.x = 0.11;
-          const eL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-          eL.position.set(-0.11, 2.3, 0.31);
+          const eL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff1e1e }));
+          eL.position.set(-0.11, 0.06, 0.32);
           const eR = eL.clone(); eR.position.x = 0.11;
-          // Outstretched crooked arms reaching forward
-          const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 1.05, 7), robeMat);
-          armL.position.set(-0.44, 1.72, 0.38); armL.rotation.x = Math.PI * 0.44; armL.rotation.z = 0.22;
-          const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 1.05, 7), robeMat);
-          armR.position.set(0.44, 1.72, 0.38); armR.rotation.x = Math.PI * 0.44; armR.rotation.z = -0.22;
-          const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xdc2626, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false }));
-          aura.position.set(0, 1.85, 0); aura.scale.set(2.4, 3.2, 1);
-          gg.add(robe, mantle, head, jaw, sL, sR, eL, eR, armL, armR, aura);
+          // Gaping black screaming mouth with jagged white fangs
+          const maw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), sockMat);
+          maw.scale.set(0.95, 1.35, 0.55); maw.position.set(0, -0.18, 0.24);
+          headPivot.add(head, sL, sR, eL, eR, maw);
+          for (let tf = -2; tf <= 2; tf++) {
+            const fang = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.065, 5), teethMat);
+            fang.rotation.x = Math.PI;
+            fang.position.set(tf * 0.042, -0.1, 0.31);
+            headPivot.add(fang);
+          }
+          // Elongated crooked arms + 3 sharp bone claws per hand reaching forward
+          const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.032, 1.35, 7), robeMat);
+          armL.position.set(-0.48, 1.88, 0.52); armL.rotation.x = Math.PI * 0.46; armL.rotation.z = 0.22;
+          const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.032, 1.35, 7), robeMat);
+          armR.position.set(0.48, 1.88, 0.52); armR.rotation.x = Math.PI * 0.46; armR.rotation.z = -0.22;
+          [-0.56, 0.56].forEach((cx) => {
+            for (let cl = -1; cl <= 1; cl++) {
+              const claw = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.22, 5), clawMat);
+              claw.rotation.x = Math.PI * 0.48;
+              claw.position.set(cx + cl * 0.04, 1.86, 1.18);
+              gg.add(claw);
+            }
+          });
+          const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xb91c1c, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }));
+          aura.position.set(0, 1.95, 0); aura.scale.set(2.8, 3.6, 1);
+          gg.add(robe, mantle, headPivot, armL, armR, aura);
           const spawnCell = openCells[Math.floor(openCells.length * (0.45 + gIdx * 0.35))] || openCells[0];
           gg.position.set(spawnCell.x, 0, spawnCell.z);
           hauntedMazeGroup.add(gg);
-          hauntedState.ghosts.push({ group: gg, x: spawnCell.x, z: spawnCell.z, targetIdx: (gIdx * 9) % openCells.length, openCells });
+          hauntedState.ghosts.push({ group: gg, headPivot, x: spawnCell.x, z: spawnCell.z, targetIdx: (gIdx * 9) % openCells.length, openCells });
         }
 
         return { startX, startZ };
@@ -8693,6 +8839,19 @@
         hauntedState.scenario = sc;
         hauntedState.active = true;
         hauntedState.torchOn = true;
+        hauntedState.hp = 3;
+        hauntedState.stamina = 100;
+        hauntedState.downed = false;
+        hauntedState.downedLeft = 0;
+        hauntedState.invulnUntil = performance.now() + 2000;
+        hauntedState.shakeUntil = 0;
+        hauntedState.blackoutUntil = 0;
+        hauntedState.remoteDowned = {};
+        hauntedState.nearDownedPeerId = null;
+        walkCtrl.eyeHeight = 1.55;
+        syncHauntedHpUI();
+        const dbEl = document.getElementById('haunted-downed-banner'); if (dbEl) dbEl.classList.remove('show');
+        const rvEl = document.getElementById('haunted-revive-btn'); if (rvEl) rvEl.classList.remove('show');
         hauntedState.startAt = performance.now();
         hauntedState.savedWalkPos.copy(walkCtrl.pos);
         hauntedState.savedFog = scene.fog;
@@ -8722,9 +8881,14 @@
       function exitHauntedMansion(victory) {
         if (!hauntedState.active) return;
         const clearSec = Math.max(1, Math.floor((performance.now() - hauntedState.startAt) / 1000));
+        if (hauntedState.downed) MP.broadcastEvent({ evt: 'haunted_clear_down', id: MP.myId });
         hauntedState.active = false;
+        hauntedState.downed = false;
+        walkCtrl.eyeHeight = 1.55;
         hauntedMazeGroup.visible = false;
         horrorTorch.intensity = 0;
+        const dbEl = document.getElementById('haunted-downed-banner'); if (dbEl) dbEl.classList.remove('show');
+        const rvEl = document.getElementById('haunted-revive-btn'); if (rvEl) rvEl.classList.remove('show');
         if (hauntedState.savedFog) scene.fog = hauntedState.savedFog;
         document.body.classList.remove('haunted-mode');
         if (typeof snowPointsMesh !== 'undefined') snowPointsMesh.visible = true;
@@ -8747,6 +8911,18 @@
         }
       }
 
+      function tryReviveDownedTeammate() {
+        if (!hauntedState.active || hauntedState.downed || !hauntedState.nearDownedPeerId) return;
+        const tid = hauntedState.nearDownedPeerId;
+        MP.broadcastEvent({ evt: 'haunted_revive', targetId: tid, by: MP.myNick || '队友' });
+        delete hauntedState.remoteDowned[tid];
+        hauntedState.nearDownedPeerId = null;
+        const rvEl = document.getElementById('haunted-revive-btn'); if (rvEl) rvEl.classList.remove('show');
+        AudioEngine.playUnlockChime();
+        showToast('已成功拉起倒地队友！快一起冲向封印与出口！', 2400);
+      }
+      const hauntedReviveBtn = document.getElementById('haunted-revive-btn');
+      if (hauntedReviveBtn) hauntedReviveBtn.addEventListener('click', tryReviveDownedTeammate);
       document.getElementById('haunted-exit-btn').addEventListener('click', () => exitHauntedMansion(false));
       document.getElementById('haunted-torch-btn').addEventListener('click', (e) => {
         hauntedState.torchOn = !hauntedState.torchOn;
@@ -9434,6 +9610,25 @@
             throwSnowball(msg.ox, msg.oy, msg.oz, msg.vx, msg.vy, msg.vz, true);
           } else if (msg.evt === 'lantern') {
             launchSkyLantern(msg.x, msg.z, true);
+          } else if (msg.evt === 'haunted_down') {
+            if (msg.id && msg.id !== MP.myId) {
+              hauntedState.remoteDowned[msg.id] = { name: msg.name || '队友', x: msg.x || 0, z: msg.z || 0, at: performance.now() };
+              if (hauntedState.active) showToast(`队友【${msg.name || '队友'}】在鬼屋重伤倒地！快靠近按 E 救援！`, 3400);
+            }
+          } else if (msg.evt === 'haunted_clear_down') {
+            if (msg.id) delete hauntedState.remoteDowned[msg.id];
+          } else if (msg.evt === 'haunted_revive') {
+            if (msg.targetId) delete hauntedState.remoteDowned[msg.targetId];
+            if (msg.targetId === MP.myId && hauntedState.active && hauntedState.downed) {
+              hauntedState.downed = false;
+              hauntedState.hp = 1;
+              hauntedState.invulnUntil = performance.now() + 3000;
+              walkCtrl.eyeHeight = 1.55;
+              syncHauntedHpUI();
+              const dbEl = document.getElementById('haunted-downed-banner'); if (dbEl) dbEl.classList.remove('show');
+              AudioEngine.playUnlockChime();
+              showToast(`队友【${msg.by || '好友'}】把你拉起来了（恢复 1 点生命）！快甩开恶灵！`, 3000);
+            }
           } else if (msg.evt === 'firework') {
             launchFirework(msg.x, msg.z, msg.color, true);
           } else if (msg.evt === 'pool_reset') {
@@ -10461,7 +10656,9 @@
           return;
         }
         if (e.code === 'Space' && STATE.viewMode === 'walk') { e.preventDefault(); triggerJump(); }
-        if (!hauntedState.active) {
+        if (hauntedState.active) {
+          if (e.code === 'KeyE') tryReviveDownedTeammate();
+        } else {
           if (e.code === 'KeyE') shakeChristmasTree(false);
           if (e.code === 'KeyF') toggleCarryStool();
           if (e.code === 'KeyR') toggleDeerAction();
@@ -13294,8 +13491,22 @@
             } else {
               STATE.iceVx *= 0.8; STATE.iceVz *= 0.8;
             }
-            const sprinting = !!(walkCtrl.keys['ShiftLeft'] || walkCtrl.keys['ShiftRight'] || inputMag > 0.92);
-            const rideBonus = STATE.ridingDeerIdx >= 0 ? 1.75 : 1.0;
+            const wantSprint = !!(walkCtrl.keys['ShiftLeft'] || walkCtrl.keys['ShiftRight'] || (!hauntedState.active && inputMag > 0.92));
+            let sprinting = wantSprint;
+            if (hauntedState.active) {
+              if (hauntedState.downed) {
+                sprinting = false;
+              } else if (wantSprint && inputMag > 0.08 && hauntedState.stamina > 2) {
+                hauntedState.stamina = Math.max(0, hauntedState.stamina - dt * 34);
+                sprinting = true;
+              } else {
+                hauntedState.stamina = Math.min(100, hauntedState.stamina + dt * 20);
+                sprinting = false;
+              }
+              const stFill = document.getElementById('haunted-stamina-fill');
+              if (stFill) stFill.style.width = `${hauntedState.stamina.toFixed(0)}%`;
+            }
+            const rideBonus = STATE.ridingDeerIdx >= 0 ? 1.75 : (hauntedState.active && hauntedState.downed ? 0.28 : 1.0);
             const speed = (sprinting ? 7.6 : 4.8) * STATE.walkSpeedMult * rideBonus;
 
             if (inputMag > 0.08) {
@@ -14040,25 +14251,92 @@
               g.targetIdx = Math.floor(Math.random() * g.openCells.length);
             }
             g.group.position.set(g.x, Math.sin(elapsed * 3.5) * 0.14, g.z);
-            if (dToPlayer < 1.65) {
-              triggerHorrorJumpscare('恶灵贴脸突袭！快甩开它！');
-              // Relocate ghost to another corridor after jumpscare so player isn't trapped
+            if (g.headPivot) {
+              g.headPivot.rotation.z = Math.sin(elapsed * 14.0 + g.x) * (chase ? 0.28 : 0.1);
+              g.headPivot.rotation.x = chase ? Math.sin(elapsed * 9.0) * 0.15 : 0;
+            }
+            if (dToPlayer < 1.75 && !hauntedState.downed && nowMs > hauntedState.invulnUntil) {
+              hauntedState.hp = Math.max(0, hauntedState.hp - 1);
+              hauntedState.invulnUntil = nowMs + 2600;
+              hauntedState.shakeUntil = nowMs + 680;
+              syncHauntedHpUI();
               const respawn = g.openCells[Math.floor(Math.random() * g.openCells.length)];
               g.x = respawn.x; g.z = respawn.z;
+
+              if (hauntedState.hp > 0) {
+                triggerHorrorJumpscare(`被恶灵抓伤！剩余生命 ${hauntedState.hp} / 3，按 Shift 冲刺拉开距离！`);
+              } else {
+                // 3rd hit (HP == 0): check if any multiplayer teammate is currently inside the Haunted Mansion
+                let hasTeammateInside = false;
+                if (typeof remotePlayers !== 'undefined') {
+                  Object.values(remotePlayers).forEach((rp) => {
+                    if (rp && rp.root && rp.root.visible && rp.root.position.y < HAUNTED_BASE_Y + 12) hasTeammateInside = true;
+                  });
+                }
+                if (hasTeammateInside) {
+                  hauntedState.downed = true;
+                  hauntedState.downedLeft = 30.0;
+                  walkCtrl.eyeHeight = 0.55;
+                  MP.broadcastEvent({ evt: 'haunted_down', id: MP.myId, name: MP.myNick || '玩家', x: Number(walkCtrl.pos.x.toFixed(2)), z: Number(walkCtrl.pos.z.toFixed(2)) });
+                  triggerHorrorJumpscare('已被恶灵重创倒地！缓慢爬行并等待队友 30 秒内靠近按 E 救援！');
+                } else {
+                  triggerHorrorJumpscare('生命耗尽，已被恶灵吞噬！逃生失败，传送回鬼屋门口……');
+                  setTimeout(() => exitHauntedMansion(false), 900);
+                }
+              }
             }
           });
 
+          // Downed countdown (multiplayer) & nearby downed teammate rescue prompt
+          const dbEl = document.getElementById('haunted-downed-banner');
+          if (hauntedState.downed) {
+            hauntedState.downedLeft = Math.max(0, hauntedState.downedLeft - dt);
+            if (dbEl) {
+              dbEl.classList.add('show');
+              dbEl.textContent = `重伤倒地！缓慢爬行等待队友靠近按 E 救援（剩余 ${Math.ceil(hauntedState.downedLeft)}s）`;
+            }
+            if (hauntedState.downedLeft <= 0) {
+              showToast('30 秒内无人救援，逃生失败！已传送回鬼屋门口！', 3200);
+              exitHauntedMansion(false);
+            }
+          } else {
+            if (dbEl) dbEl.classList.remove('show');
+            let nearId = null, nearName = '';
+            Object.entries(hauntedState.remoteDowned).forEach(([pid, info]) => {
+              if (nowMs - info.at > 35000) { delete hauntedState.remoteDowned[pid]; return; }
+              if (Math.hypot(walkCtrl.pos.x - info.x, walkCtrl.pos.z - info.z) < 2.8) { nearId = pid; nearName = info.name; }
+            });
+            hauntedState.nearDownedPeerId = nearId;
+            const rvEl = document.getElementById('haunted-revive-btn');
+            if (rvEl) {
+              rvEl.classList.toggle('show', !!nearId);
+              if (nearId) rvEl.textContent = `拉起倒地队友【${nearName}】(E)`;
+            }
+          }
+
+          // Camera shake when injured + terrifying flashlight blackout when ghost is very close
+          if (nowMs < hauntedState.shakeUntil) {
+            walkCtrl.yaw += (Math.random() - 0.5) * 0.06;
+            walkCtrl.pitch = THREE.MathUtils.clamp(walkCtrl.pitch + (Math.random() - 0.5) * 0.05, -1.2, 1.2);
+          }
+          if (minGhostDist < 5.5 && nowMs > hauntedState.blackoutUntil && Math.random() < dt * 0.45) {
+            hauntedState.blackoutUntil = nowMs + 550;
+          }
+
           const hvEl = document.getElementById('horror-vignette');
-          if (minGhostDist < 12.0) {
-            const danger = THREE.MathUtils.clamp(1 - minGhostDist / 12.0, 0, 1);
+          if (minGhostDist < 12.0 || hauntedState.downed || hauntedState.hp === 1) {
+            const danger = hauntedState.downed ? 0.96 : THREE.MathUtils.clamp(1 - minGhostDist / 12.0, hauntedState.hp === 1 ? 0.45 : 0, 1);
             if (hvEl) hvEl.style.opacity = String((0.25 + danger * 0.72).toFixed(2));
-            const beatGap = 1100 - danger * 650;
+            const beatGap = 1100 - danger * 680;
             if (nowMs - hauntedState.lastHeartbeatAt > beatGap) {
               hauntedState.lastHeartbeatAt = nowMs;
               AudioEngine.playHeartbeat();
             }
-            // Erratic horror flashlight flicker when ghost is close!
-            horrorTorch.intensity = hauntedState.torchOn ? (Math.random() < danger * 0.38 ? 0.3 : 3.4) : 0;
+            if (!hauntedState.torchOn || nowMs < hauntedState.blackoutUntil) {
+              horrorTorch.intensity = 0;
+            } else {
+              horrorTorch.intensity = Math.random() < danger * 0.42 ? 0.2 : (hauntedState.downed ? 1.5 : 3.4);
+            }
           } else {
             if (hvEl) hvEl.style.opacity = '0.18';
             horrorTorch.intensity = hauntedState.torchOn ? 3.4 : 0;

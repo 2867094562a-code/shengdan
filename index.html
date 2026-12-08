@@ -3632,23 +3632,42 @@
         return new THREE.CanvasTexture(c);
       }
 
-      function createGroundedSign(text1, text2, w, h, postH) {
+      function createWoodPlankTex() {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#4a2e1b'; ctx.fillRect(0, 0, 128, 128);
+        for (let y = 0; y < 128; y += 16) {
+          ctx.fillStyle = (y % 32 === 0) ? 'rgba(255,220,180,0.06)' : 'rgba(0,0,0,0.16)';
+          ctx.fillRect(0, y, 128, 8);
+          ctx.strokeStyle = 'rgba(25,12,4,0.45)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+      const signWoodTex = createWoodPlankTex();
+      const signWoodMat = new THREE.MeshStandardMaterial({ map: signWoodTex, roughness: 0.86 });
+      const signSnowTopMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.8 });
+
+      function createGroundedSign(text1, text2, w, h, totalH) {
         const g = new THREE.Group();
-        const bw = w || 3.4, bh = h || 0.82, ph = postH || 2.15;
-        const postMat = new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.9 });
-        const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2313, roughness: 0.85 });
-        const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.8 });
-        [-bw * 0.38, bw * 0.38].forEach((px) => {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, ph, 8), postMat);
-          post.position.set(px, ph * 0.5, 0);
+        const bw = w || 3.4, bh = h || 0.82, boardCenterY = totalH || 2.15;
+        // Posts stop STRICTLY at the bottom of the wooden frame (zero protrusion above or through board!)
+        const frameH = bh + 0.14;
+        const postH = Math.max(0.4, boardCenterY - frameH * 0.5);
+        [-bw * 0.36, bw * 0.36].forEach((px) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.082, postH, 8), signWoodMat);
+          post.position.set(px, postH * 0.5, 0);
           g.add(post);
         });
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.14, bh + 0.14, 0.11), frameMat);
-        frame.position.set(0, ph - bh * 0.25, 0.02);
-        const face = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.13), new THREE.MeshStandardMaterial({ map: createSignTexture(text1, text2), roughness: 0.48 }));
-        face.position.set(0, ph - bh * 0.25, 0.03);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.22, 0.09, 0.22), snowCapMat);
-        cap.position.set(0, ph + bh * 0.25 + 0.09, 0.03);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.16, frameH, 0.12), signWoodMat);
+        frame.position.set(0, boardCenterY, 0);
+        // Front-only single-sided text plane (+Z face only!)
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshStandardMaterial({ map: createSignTexture(text1, text2), roughness: 0.45 }));
+        face.position.set(0, boardCenterY, 0.063);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.22, 0.09, 0.18), signSnowTopMat);
+        cap.position.set(0, boardCenterY + frameH * 0.5 + 0.045, 0);
         g.add(frame, face, cap);
         return g;
       }
@@ -3656,15 +3675,16 @@
       function createMountedSign(text1, text2, w, h, bracketSide) {
         const g = new THREE.Group();
         const bw = w || 3.8, bh = h || 0.85;
-        const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2313, roughness: 0.82, metalness: 0.2 });
         const bracketMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.35 });
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.14, bh + 0.14, 0.12), frameMat);
-        const face = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.14), new THREE.MeshStandardMaterial({ map: createSignTexture(text1, text2), roughness: 0.42 }));
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.16, bh + 0.16, 0.12), signWoodMat);
+        // Front-only single-sided text plane (+Z face only!)
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshStandardMaterial({ map: createSignTexture(text1, text2), roughness: 0.42 }));
+        face.position.set(0, 0, 0.063);
         g.add(frame, face);
         [-bw * 0.36, bw * 0.36].forEach((bx) => {
-          const br = new THREE.Mesh(new THREE.BoxGeometry(0.08, bracketSide === 'bottom' ? 0.38 : 0.12, bracketSide === 'bottom' ? 0.12 : 0.38), bracketMat);
-          if (bracketSide === 'bottom') br.position.set(bx, -bh * 0.5 - 0.18, 0);
-          else br.position.set(bx, 0, -0.2);
+          const br = new THREE.Mesh(new THREE.BoxGeometry(0.08, bracketSide === 'bottom' ? 0.34 : 0.12, bracketSide === 'bottom' ? 0.12 : 0.34), bracketMat);
+          if (bracketSide === 'bottom') br.position.set(bx, -bh * 0.5 - 0.22, 0);
+          else br.position.set(bx, 0, -0.22);
           g.add(br);
         });
         return g;
@@ -7534,10 +7554,7 @@
       const bbqGroup = new THREE.Group();
       bbqGroup.position.set(BBQ_X, bbqY, BBQ_Z);
       scene.add(bbqGroup);
-      const bbqDeck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.24, 7.6), innerFloorMat);
-      bbqDeck.position.y = 0.12;
-      const bbqTrim = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.1, 7.8), beamMat);
-      bbqTrim.position.y = 0.05;
+      // No raised deck platform: grill, picnic table & benches sit directly on natural snow ground!
       const castIronMat = new THREE.MeshStandardMaterial({ color: 0x18202c, metalness: 0.78, roughness: 0.34 });
       const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.9, roughness: 0.18 });
       const grillBody = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.48, 0.98), castIronMat);
@@ -7575,7 +7592,7 @@
         bar.rotation.x = Math.PI / 2; bar.position.set(gb, 1.36, -1.45);
         bbqGroup.add(bar);
       }
-      bbqGroup.add(bbqDeck, bbqTrim, grillBody, grillHood, sideTrayL, sideTrayR, coalBed);
+      bbqGroup.add(grillBody, grillHood, sideTrayL, sideTrayR, coalBed);
       // Sturdy legs + lower charcoal storage shelf
       [[-1.32, -1.82], [1.32, -1.82], [-1.32, -1.08], [1.32, -1.08]].forEach(([lx, lz]) => {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.94, 8), castIronMat);
@@ -7647,19 +7664,19 @@
       [[-0.85, 2.42], [0.85, 2.42], [-0.85, 0.48], [0.85, 0.48]].forEach(([bx, bz]) => {
         const sIdx = stools.length;
         const sg = new THREE.Group();
-        sg.position.set(bx, 0.24, bz);
+        sg.position.set(bx, 0, bz);
         const cush = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 0.36), stoolCushionMat);
-        cush.position.y = 0.36;
+        cush.position.y = 0.60;
         const sHit = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.56), new THREE.MeshBasicMaterial({ visible: false }));
-        sHit.position.y = 0.42;
+        sHit.position.y = 0.48;
         sHit.userData = { type: 'stool', index: sIdx };
         sg.add(cush, sHit);
         bbqGroup.add(sg);
         interactables.push(sHit);
-        stools.push({ group: sg, faceTargetWorld: bbqTblWorld, hasCushion: true, isBenchSeat: true });
+        stools.push({ group: sg, faceTargetWorld: bbqTblWorld, hasCushion: true, isBenchSeat: true, seatTopY: 0.64 });
       });
       const bbqSign = createGroundedSign('雪夜炭火烧烤区', '点击烤炉拿烤串 · 点击长椅落座', 3.6, 0.82, 2.35);
-      bbqSign.position.set(0, 0.24, -3.25);
+      bbqSign.position.set(0, 0, -3.25);
       const bbqHit = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.7, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
       bbqHit.position.set(0, 1.15, -1.45); bbqHit.userData = { type: 'bbq_grill' };
       bbqGroup.add(picTop, picRunner, picB1, picB2, bbqSign, bbqHit);
@@ -7747,7 +7764,7 @@
         cg.add(matBase, cush, cHit);
         teaGroup.add(cg);
         interactables.push(cHit);
-        stools.push({ group: cg, faceTargetWorld: teaCenterWorld, hasCushion: true, isTeaCushion: true });
+        stools.push({ group: cg, faceTargetWorld: teaCenterWorld, hasCushion: true, isTeaCushion: true, seatTopY: 0.24 });
       }
       const teaSign = createGroundedSign('竹影围炉煮茶院', '点击蒲团落座 · 点击陶壶煮茶烤橘', 4.0, 0.86, 2.45);
       teaSign.position.set(TEA_W / 2 - 0.6, 0.28, -TEA_D / 2 + 0.7);
@@ -7994,6 +8011,7 @@
       interactables.push(mkHit);
       addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z - 1.7, 6.4, 3.4);
       addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z + 0.42, 6.2, 1.15);
+      addBoxCollider(MILKTEA_X - 4.35, MILKTEA_Z + 1.35, 0.95, 0.95);
       addBoxCollider(MILKTEA_X + 3.2, MILKTEA_Z + 0.6, 2.05, 2.05);
 
       // --- D. SEMI-OPEN WALK-IN SNOW VILLAGE CONVENIENCE STORE (32, 4) ---
@@ -8266,6 +8284,7 @@
       const seedSack = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd6b27c, roughness: 0.9 }));
       seedSack.scale.set(1.0, 1.25, 0.85); seedSack.position.set(4.85, 1.14, -3.55);
       farmGroup.add(bench, canBody, canSpout, seedSack);
+      addBoxCollider(FARM_X + 4.5, FARM_Z - 3.55, 2.2, 0.95);
 
       const farmSign = createGroundedSign('极光暖冬温室菜园', '点击菜畦：播种 → 浇水 → 收获赚积分', 4.4, 0.88, 2.45);
       farmSign.position.set(0, 0, -5.85);
@@ -10724,7 +10743,8 @@
         STATE.seatedStoolIdx = idx;
         const wp = new THREE.Vector3();
         s.group.getWorldPosition(wp);
-        walkCtrl.pos.set(wp.x, wp.y + (s.isTeaCushion ? 0.96 : 1.22), wp.z);
+        const seatTop = s.seatTopY !== undefined ? s.seatTopY : (s.isTeaCushion ? 0.24 : (s.isBenchSeat ? 0.64 : 0.48));
+        walkCtrl.pos.set(wp.x, wp.y + seatTop + 0.92, wp.z);
         walkCtrl.velY = 0;
         walkCtrl.grounded = true;
         // Face campfire or fireplace
@@ -14869,6 +14889,17 @@
               bodyYaw = Math.PI * 0.5;
               avScale = 0.88;
               camDist = Math.max(5.5, STATE.walkCamDist + 1.2);
+            } else if (STATE.seatedStoolIdx >= 0 && stools[STATE.seatedStoolIdx]) {
+              // Seat avatar cleanly ON TOP of the stool/bench/cushion surface (zero body clipping!)
+              const st = stools[STATE.seatedStoolIdx];
+              const swp = new THREE.Vector3();
+              st.group.getWorldPosition(swp);
+              const seatTop = st.seatTopY !== undefined ? st.seatTopY : (st.isTeaCushion ? 0.24 : (st.isBenchSeat ? 0.64 : 0.48));
+              feetX = swp.x;
+              feetY = swp.y + seatTop;
+              feetZ = swp.z;
+              avScale = 0.92;
+              lookX = swp.x; lookY = feetY + 0.95; lookZ = swp.z;
             }
 
             selfAv.root.position.set(feetX, feetY, feetZ);

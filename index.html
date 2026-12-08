@@ -6242,6 +6242,7 @@
       const chestGroup = new THREE.Group();
       const chestX = -2.85, chestZ = 3.25;
       chestGroup.position.set(chestX, getSnowHeight(chestX, chestZ), chestZ);
+      COLLIDERS.push({ x: chestX, z: chestZ, r: 0.72, exact: true });
       chestGroup.rotation.y = 0.45;
       const chestWoodMat = new THREE.MeshStandardMaterial({ color: 0x8b1e24, roughness: 0.45, metalness: 0.15 });
       const chestGoldMat = new THREE.MeshStandardMaterial({ color: 0xf6c453, roughness: 0.22, metalness: 0.85 });
@@ -6340,6 +6341,7 @@
         halo.position.set(-0.25, 0.4, 0); halo.scale.set(1.4, 1.4, 1);
         bigCane.add(halo);
         scene.add(bigCane);
+        COLLIDERS.push({ x, z, r: 0.24, exact: true });
       });
 
       const bigGingerbreads = [];
@@ -6562,7 +6564,7 @@
       const pavStep1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.65), beamMat); pavStep1.position.set(3.2, 0.18, -2.5); pavStep1.rotation.y = -0.68;
       const pavStep2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 0.65), beamMat); pavStep2.position.set(3.65, 0.06, -2.85); pavStep2.rotation.y = -0.68;
       pavGroup.add(pavBase, pavDeck, pavRoof, pavTrim, pavLantern, pavLight, pavStep1, pavStep2);
-      loadGlbIntoGroup('models/pavilion_gazebo.glb', pavGroup, { hideFallback: [pavBase, pavDeck, pavRoof, pavTrim] });
+      const pavFallback = [pavBase, pavDeck, pavRoof, pavTrim];
 
       const pavCols = [];
       for (let i = 0; i < 6; i++) {
@@ -6572,8 +6574,10 @@
         const col = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 3.2, 8), beamMat);
         col.position.set(cx, 1.95, cz);
         pavGroup.add(col);
+        pavFallback.push(col);
+        COLLIDERS.push({ x: PAVILION_X + cx, z: PAVILION_Z + cz, r: 0.22, exact: true });
       }
-      // Low wooden railings between columns (leaving entrance bay 5->0 open!)
+      // Low wooden railings between columns (leaving entrance bay 5->0 open!) + accurate railing colliders
       for (let i = 0; i < 5; i++) {
         const [x1, z1] = pavCols[i], [x2, z2] = pavCols[i + 1];
         const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
@@ -6584,7 +6588,12 @@
         const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), fenceWoodMat);
         midRail.position.set(mx, 0.78, mz); midRail.rotation.y = ang;
         pavGroup.add(topRail, midRail);
+        pavFallback.push(topRail, midRail);
+        [0.25, 0.5, 0.75].forEach((t) => {
+          COLLIDERS.push({ x: PAVILION_X + x1 + (x2 - x1) * t, z: PAVILION_Z + z1 + (z2 - z1) * t, r: 0.16, exact: true });
+        });
       }
+      loadGlbIntoGroup('models/pavilion_gazebo.glb', pavGroup, { hideFallback: pavFallback });
       scene.add(pavGroup);
       createStool(pavGroup, new THREE.Vector3(-1.3, 0.44, 0.2), new THREE.Vector3(0, 18, -30), true);
       createStool(pavGroup, new THREE.Vector3(1.3, 0.44, -0.2), new THREE.Vector3(0, 18, -30), true);
@@ -6669,6 +6678,7 @@
         lg.add(base, box, cap, halo);
         loadGlbIntoGroup('models/hotspring_lantern.glb', lg, { hideFallback: [base, box, cap] });
         springGroup.add(lg);
+        COLLIDERS.push({ x: HOTSPRING_X + lx, z: HOTSPRING_Z + lz, r: 0.34, exact: true });
       });
 
       // Floating wooden drink tray on the water
@@ -6887,7 +6897,9 @@
       loadGlbIntoGroup('models/noticeboard_frame.glb', noticeGroup, { hideFallback: [nbBase, nbTrimBase, nbRoofWood, nbRoofSnow] });
       interactables.push(nbHit);
       scene.add(noticeGroup);
-      COLLIDERS.push({ x: nbX, z: nbZ, r: 1.85 });
+      [-1.6, 0, 1.6].forEach((off) => {
+        COLLIDERS.push({ x: nbX + Math.cos(CABIN_ROT) * off, z: nbZ - Math.sin(CABIN_ROT) * off, r: 0.35, exact: true });
+      });
 
 
       // ============================================================
@@ -6938,10 +6950,12 @@
       const railS = railN.clone(); railS.position.z = PT_D / 2 + 0.13;
       const railW = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, PT_D), walnutMat); railW.position.set(-(PT_W / 2 + 0.13), PT_H + 0.07, 0);
       const railE = railW.clone(); railE.position.x = PT_W / 2 + 0.13;
+      const poolLegs = [];
       [[-2.0, -1.0], [2.0, -1.0], [-2.0, 1.0], [2.0, 1.0]].forEach(([lx, lz]) => {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, PT_H - 0.28, 10), walnutMat);
         leg.position.set(lx, 0.28 + (PT_H - 0.28) / 2, lz);
         poolGroup.add(leg);
+        poolLegs.push(leg);
       });
       const POCKETS = [
         [-PT_W / 2 + 0.08, -PT_D / 2 + 0.08], [0, -PT_D / 2 + 0.03], [PT_W / 2 - 0.08, -PT_D / 2 + 0.08],
@@ -6957,9 +6971,9 @@
       poolHit.position.y = 0.95;
       poolHit.userData = { type: 'pool_table' };
       poolGroup.add(ptBody, ptFelt, railN, railS, railW, railE, poolHit);
-      loadGlbIntoGroup('models/pool_table_frame.glb', poolGroup, { hideFallback: [ptBody, railN, railS, railW, railE] });
+      loadGlbIntoGroup('models/pool_table_frame.glb', poolGroup, { hideFallback: [ptBody, railN, railS, railW, railE].concat(poolLegs) });
       interactables.push(poolHit);
-      COLLIDERS.push({ x: POOL_X, z: POOL_Z, r: 2.95 });
+      addBoxCollider(POOL_X, POOL_Z, 4.72, 2.62);
 
       // 16 Standard 8-Ball Numbered & Striped 3D Pool Balls + Overhead Badges + Target Rings + Ghost Ball Aiming
       const BALL_R = 0.078;
@@ -7862,7 +7876,7 @@
       const tgCounterHit = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.2, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
       tgCounterHit.position.set(0, 0.6, 2.4); tgCounterHit.userData = { type: 'target_booth' };
       targetGroup.add(tgCounterHit); interactables.push(tgCounterHit);
-      COLLIDERS.push({ x: TARGET_X, z: TARGET_Z, r: 3.6 });
+      addBoxCollider(TARGET_X, TARGET_Z, 6.6, 4.2);
 
       // ============================================================
       // 15E. STAGE 2 GRAND AMUSEMENT PARK:
@@ -8076,10 +8090,11 @@
         seatRow.position.set(sr * 1.7, 1.12, 0);
         pirateShipHull.add(seatRow);
       }
+      const pirateFallback = pirateShipHull.children.concat([hullBase, hullBowL, hullBowR, goldTrim]);
       const pirateHit = new THREE.Mesh(new THREE.BoxGeometry(11.5, 3.4, 4.2), new THREE.MeshBasicMaterial({ visible: false }));
       pirateHit.position.y = 1.6; pirateHit.userData = { type: 'pirate_ship' };
       pirateShipHull.add(hullBase, hullBowL, hullBowR, goldTrim, pirateHit);
-      loadGlbIntoGroup('models/pirate_hull.glb', pirateShipHull, { hideFallback: [hullBase, hullBowL, hullBowR, goldTrim] });
+      loadGlbIntoGroup('models/pirate_hull.glb', pirateShipHull, { hideFallback: pirateFallback });
       interactables.push(pirateHit);
       const pirateSign = createGroundedSign('圣诞驯鹿海盗船', '点击船身登船 · ±52° 高空摇摆', 4.0, 0.85, 2.35);
       pirateSign.position.set(0, 0, -5.8);
@@ -8462,6 +8477,7 @@
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe49e, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
         halo.position.set(px, 2.75, pz); halo.scale.set(1.8, 1.8, 1);
         teaGroup.add(post, lan, halo);
+        COLLIDERS.push({ x: TEA_X + px, z: TEA_Z + pz, r: 0.22, exact: true });
       });
       const teaTbl = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.85, 0.16, 22), wallMat);
       teaTbl.position.y = 0.72;
@@ -10072,6 +10088,7 @@
         smG.rotation.y = sry;
         scene.add(smG);
         loadGlbIntoGroup('models/snow_snowman_npc.glb', smG);
+        COLLIDERS.push({ x: sx, z: sz, r: 0.52, exact: true });
       });
 
       const flames = [];
@@ -10545,6 +10562,30 @@
             bodyPivot.add(eye, shine, cheek);
           });
         }
+        const avatarBodyFallback = bodyPivot.children.slice();
+        const leftArmFallback = leftArm.children.slice();
+        const rightArmFallback = rightArm.children.slice();
+        const validAvatarTypes = ['snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'polarbear', 'deerboy', 'treesprite'];
+        const avatarKey = validAvatarTypes.indexOf(type) >= 0 ? type : 'gingerbread';
+        loadGlbIntoGroup('models/avatar_' + avatarKey + '.glb', bodyPivot, {
+          hideFallback: avatarBodyFallback,
+          onReady: (clone) => {
+            const armLNode = clone.getObjectByName('ArmL');
+            const armRNode = clone.getObjectByName('ArmR');
+            if (armLNode) {
+              leftArmFallback.forEach((m) => { if (m) m.visible = false; });
+              leftArm.position.copy(armLNode.position);
+              armLNode.position.set(0, 0, 0);
+              leftArm.add(armLNode);
+            }
+            if (armRNode) {
+              rightArmFallback.forEach((m) => { if (m) m.visible = false; });
+              rightArm.position.copy(armRNode.position);
+              armRNode.position.set(0, 0, 0);
+              rightArm.add(armRNode);
+            }
+          }
+        });
         if (headAcc && headAcc !== 'none') {
           const hMount = buildAccessoryHead(headAcc);
           hMount.position.set(0, type === 'snowman' ? 1.98 : 1.72, 0);
@@ -14848,51 +14889,73 @@
               }
             }
 
-            // Circular obstacles + Enterable Cabin Wall Collision (outdoor only; skipped inside Haunted Mansion!)
+            // Unified Player Capsule Collision (PLAYER_R = 0.42m, 2-pass iterative push-out + player-vs-player capsule!)
+            const PLAYER_R = 0.42;
             if (!hauntedState.active) {
-              for (let i = 0; i < COLLIDERS.length; i++) {
-                const c = COLLIDERS[i];
-                const dx = walkCtrl.pos.x - c.x, dz = walkCtrl.pos.z - c.z;
-                const d = Math.hypot(dx, dz);
-                if (d < c.r && d > 0.0001) {
-                  const push = (c.r - d) / d;
-                  walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
-                }
-              }
-              for (let bi = 0; bi < BOX_COLLIDERS.length; bi++) {
-                const b = BOX_COLLIDERS[bi];
-                if (b.disabled) continue;
-                const dx = walkCtrl.pos.x - b.x, dz = walkCtrl.pos.z - b.z;
-                const limX = b.hx + 0.42, limZ = b.hz + 0.42;
-                if (Math.abs(dx) < limX && Math.abs(dz) < limZ) {
-                  if (limX - Math.abs(dx) < limZ - Math.abs(dz)) {
-                    walkCtrl.pos.x = b.x + (dx >= 0 ? limX : -limX);
-                  } else {
-                    walkCtrl.pos.z = b.z + (dz >= 0 ? limZ : -limZ);
+              for (let pass = 0; pass < 2; pass++) {
+                for (let i = 0; i < COLLIDERS.length; i++) {
+                  const c = COLLIDERS[i];
+                  const minR = c.exact ? (c.r + PLAYER_R) : c.r;
+                  const dx = walkCtrl.pos.x - c.x, dz = walkCtrl.pos.z - c.z;
+                  const d = Math.hypot(dx, dz);
+                  if (d < minR && d > 0.0001) {
+                    const push = (minR - d) / d;
+                    walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
                   }
                 }
+                for (let bi = 0; bi < BOX_COLLIDERS.length; bi++) {
+                  const b = BOX_COLLIDERS[bi];
+                  if (b.disabled) continue;
+                  const dx = walkCtrl.pos.x - b.x, dz = walkCtrl.pos.z - b.z;
+                  const limX = b.hx + PLAYER_R, limZ = b.hz + PLAYER_R;
+                  if (Math.abs(dx) < limX && Math.abs(dz) < limZ) {
+                    if (limX - Math.abs(dx) < limZ - Math.abs(dz)) {
+                      walkCtrl.pos.x = b.x + (dx >= 0 ? limX : -limX);
+                    } else {
+                      walkCtrl.pos.z = b.z + (dz >= 0 ? limZ : -limZ);
+                    }
+                  }
+                }
+                resolveCabinCollision(walkCtrl.pos);
               }
-              resolveCabinCollision(walkCtrl.pos);
+            }
+            // Soft Player-vs-Player capsule separation so multiplayer avatars never overlap
+            if (typeof MP !== 'undefined' && MP.peers && STATE.seatedStoolIdx < 0 && STATE.ridingDeerIdx < 0) {
+              const minPeerDist = PLAYER_R * 2.0;
+              MP.peers.forEach((p) => {
+                if (!p || !p.avatar || !p.avatar.root || !p.avatar.root.visible) return;
+                if (Boolean(p.inHaunted) !== Boolean(hauntedState.active)) return;
+                const px = p.avatar.root.position.x, pz = p.avatar.root.position.z;
+                const dx = walkCtrl.pos.x - px, dz = walkCtrl.pos.z - pz;
+                const d = Math.hypot(dx, dz);
+                if (d < minPeerDist && d > 0.001) {
+                  const push = ((minPeerDist - d) * 0.5) / d;
+                  walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
+                }
+              });
             }
 
             if (hauntedState.active) {
-              // 13x13 Labyrinth AABB wall sliding collision (zero wall clipping!)
-              const pRad = 0.55;
-              for (let wi = 0; wi < hauntedState.walls.length; wi++) {
-                const w = hauntedState.walls[wi];
-                const dx = walkCtrl.pos.x - w.x, dz = walkCtrl.pos.z - w.z;
-                const lim = w.half + pRad;
-                if (Math.abs(dx) < lim && Math.abs(dz) < lim) {
-                  if (lim - Math.abs(dx) < lim - Math.abs(dz)) {
-                    walkCtrl.pos.x = w.x + (dx >= 0 ? lim : -lim);
-                  } else {
-                    walkCtrl.pos.z = w.z + (dz >= 0 ? lim : -lim);
+              // 13x13 Labyrinth AABB wall sliding collision (2-pass, zero wall clipping!)
+              const pRad = 0.52;
+              for (let pass = 0; pass < 2; pass++) {
+                for (let wi = 0; wi < hauntedState.walls.length; wi++) {
+                  const w = hauntedState.walls[wi];
+                  const dx = walkCtrl.pos.x - w.x, dz = walkCtrl.pos.z - w.z;
+                  const lim = w.half + pRad;
+                  if (Math.abs(dx) < lim && Math.abs(dz) < lim) {
+                    if (lim - Math.abs(dx) < lim - Math.abs(dz)) {
+                      walkCtrl.pos.x = w.x + (dx >= 0 ? lim : -lim);
+                    } else {
+                      walkCtrl.pos.z = w.z + (dz >= 0 ? lim : -lim);
+                    }
                   }
                 }
               }
             }
             const inCabinNow = !hauntedState.active && isInsideCabin(walkCtrl.pos.x, walkCtrl.pos.z);
-            const floorHeight = hauntedState.active ? HAUNTED_BASE_Y : (inCabinNow ? (cabinY + 0.16) : getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z));
+            const inPavilionNow = !hauntedState.active && Math.hypot(walkCtrl.pos.x - PAVILION_X, walkCtrl.pos.z - PAVILION_Z) < 3.95;
+            const floorHeight = hauntedState.active ? HAUNTED_BASE_Y : (inCabinNow ? (cabinY + 0.16) : (inPavilionNow ? (pavY + 0.44) : getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z)));
             const targetEyeY = floorHeight + walkCtrl.eyeHeight;
 
             walkCtrl.velY -= 15.0 * dt;

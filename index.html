@@ -1062,6 +1062,126 @@
       border-color: rgba(148, 163, 184, 0.35);
       color: #cbd5e1;
     }
+    /* Unified Handheld Action HUD */
+    #handheld-hud {
+      position: fixed;
+      right: calc(16px + var(--safe-right));
+      bottom: calc(92px + var(--safe-bottom));
+      z-index: 44;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(12, 18, 34, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
+    }
+    #handheld-hud.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    body.haunted-mode #handheld-hud {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    /* Shared Interactive Shop / Seed Modals */
+    .village-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 66;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(6, 10, 22, 0.72);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+    .village-modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .village-modal-card {
+      width: min(560px, 95vw);
+      max-height: 84vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(18, 25, 46, 0.96), rgba(10, 14, 28, 0.98));
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-radius: 18px;
+      padding: 18px 20px;
+      color: #f8fafc;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+    }
+    .vm-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .vm-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 520px) {
+      .vm-grid-2 { grid-template-columns: 1fr; }
+      .vm-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .vm-item-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(30, 41, 70, 0.62);
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+    }
+    .vm-item-btn:hover {
+      border-color: rgba(251, 191, 36, 0.78);
+      background: rgba(51, 65, 105, 0.85);
+      transform: translateY(-1px);
+    }
+    .vm-tab-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .vm-tab-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(30, 41, 70, 0.55);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vm-tab-btn.active {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: rgba(251, 191, 36, 0.8);
+      color: #fde68a;
+    }
 
     #horror-vignette {
       position: fixed;
@@ -2388,6 +2508,55 @@
     </div>
     <span id="haunted-guide-text">任务目标：循着罗盘搜集 5 枚封印</span>
   </div>
+  <div id="handheld-hud" aria-live="polite">
+    <span id="handheld-label">黑糖珍珠奶茶 (5/5)</span>
+    <button class="chip-btn" id="handheld-use-btn" type="button" style="padding:4px 11px;font-size:11px;border-color:rgba(251,191,36,0.75);color:#fde68a;">喝一口 (左键)</button>
+    <button class="chip-btn" id="handheld-stow-btn" type="button" style="padding:4px 9px;font-size:11px;">收起</button>
+  </div>
+
+  <div class="village-modal-backdrop" id="milktea-modal" role="dialog" aria-modal="true">
+    <div class="village-modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <h3 style="margin:0;font-size:16px;color:#fbcfe8;">圣诞暖心奶茶 & 饮品吧</h3>
+        <button class="chip-btn" id="milktea-close-btn" type="button" style="padding:4px 10px;font-size:11px;">关闭</button>
+      </div>
+      <p style="margin:6px 0 0;font-size:12px;color:#cbd5e1;">点单后直接拿到手上，左键或点「喝一口」最多可喝 5 次，不同饮品配有专属外观与喝完动画。</p>
+      <div class="vm-grid-2" id="milktea-list"></div>
+    </div>
+  </div>
+
+  <div class="village-modal-backdrop" id="vending-modal" role="dialog" aria-modal="true">
+    <div class="village-modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <h3 style="margin:0;font-size:16px;color:#7dd3fc;">24H 自动贩卖机 · 积分选购</h3>
+        <button class="chip-btn" id="vending-close-btn" type="button" style="padding:4px 10px;font-size:11px;">关闭</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12px;color:#fde68a;">
+        <span id="vending-score-label">当前可用积分：0</span>
+        <span style="color:#94a3b8;">购买后螺旋出货到手，左键使用一次后消失</span>
+      </div>
+      <div class="vm-grid-2" id="vending-list"></div>
+    </div>
+  </div>
+
+  <div class="village-modal-backdrop" id="farm-seed-modal" role="dialog" aria-modal="true">
+    <div class="village-modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <h3 style="margin:0;font-size:16px;color:#86efac;">极光暖冬温室 · 24 种蔬果自选播种</h3>
+        <button class="chip-btn" id="farm-seed-close-btn" type="button" style="padding:4px 10px;font-size:11px;">关闭</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:12px;color:#cbd5e1;">
+        <span>点击任意蔬菜或水果即可立即播种到当前菜畦</span>
+        <span id="farm-dex-label" style="color:#fde68a;font-weight:700;">图鉴已收获 0 / 24</span>
+      </div>
+      <div class="vm-tab-row">
+        <button class="vm-tab-btn active" id="farm-tab-veg" type="button">12 种蔬菜</button>
+        <button class="vm-tab-btn" id="farm-tab-fruit" type="button">12 种水果</button>
+      </div>
+      <div class="vm-grid-3" id="farm-seed-list"></div>
+    </div>
+  </div>
+
   <div id="haunted-select-modal" role="dialog" aria-modal="true" aria-labelledby="haunted-select-title">
     <div class="haunted-select-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
@@ -7468,60 +7637,104 @@
       function createRealisticBobaCup(flavor, scale) {
         const g = new THREE.Group();
         const sc = scale || 1.0;
-        // Inner liquid body with tiger stripes / gradient
         const liqTex = createBobaLiquidTex(flavor);
         const liqMat = new THREE.MeshStandardMaterial({ map: liqTex, roughness: 0.22 });
+        // Anchor liquid at bottom (y=0.01) so scaling Y smoothly drains liquid down!
+        const liqPivot = new THREE.Group();
+        liqPivot.position.y = 0.012;
         const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.082, 0.29, 18), liqMat);
-        liq.position.y = 0.155;
-        g.add(liq);
-        // 22 real 3D glossy tapioca pearls packed in two bottom rings
-        const pearlGeo = new THREE.SphereGeometry(0.017, 8, 6);
-        for (let p = 0; p < 22; p++) {
-          const ring = p < 12 ? 0 : 1;
-          const cnt = ring === 0 ? 12 : 10;
-          const idx = ring === 0 ? p : (p - 12);
-          const ang = (idx / cnt) * Math.PI * 2 + ring * 0.3;
-          const rad = ring === 0 ? 0.064 : 0.054;
-          const pearl = new THREE.Mesh(pearlGeo, bobaPearlMat);
-          pearl.position.set(Math.cos(ang) * rad, 0.028 + ring * 0.032 + (p % 2) * 0.006, Math.sin(ang) * rad);
-          g.add(pearl);
-        }
-        // Thick cheese foam / cream layer + puffed cream dollops + garnish
-        const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.118, 0.055, 18), bobaFoamMat);
-        foam.position.y = 0.312;
-        g.add(foam);
-        for (let d = 0; d < 6; d++) {
-          const da = (d / 6) * Math.PI * 2;
-          const dollop = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), bobaFoamMat);
-          dollop.position.set(Math.cos(da) * 0.055, 0.345, Math.sin(da) * 0.055);
-          g.add(dollop);
-        }
-        if (flavor === 'strawberry') {
-          for (let sb = 0; sb < 3; sb++) {
-            const berry = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.045, 7), bobaBerryMat);
-            berry.position.set(-0.04 + sb * 0.04, 0.375, (sb % 2 - 0.5) * 0.05);
-            berry.rotation.z = (sb - 1) * 0.3;
-            g.add(berry);
+        liq.position.y = 0.145;
+        liqPivot.add(liq);
+        g.add(liqPivot);
+
+        const toppings = [];
+        const foamGroup = new THREE.Group();
+        foamGroup.position.y = 0.312;
+        g.add(foamGroup);
+
+        if (flavor === 'brown_sugar') {
+          // 22 glossy black tapioca pearls ONLY for brown-sugar boba!
+          const pearlGeo = new THREE.SphereGeometry(0.017, 8, 6);
+          for (let p = 0; p < 22; p++) {
+            const ring = p < 12 ? 0 : 1;
+            const cnt = ring === 0 ? 12 : 10;
+            const idx = ring === 0 ? p : (p - 12);
+            const ang = (idx / cnt) * Math.PI * 2 + ring * 0.3;
+            const rad = ring === 0 ? 0.064 : 0.054;
+            const pearl = new THREE.Mesh(pearlGeo, bobaPearlMat);
+            pearl.position.set(Math.cos(ang) * rad, 0.028 + ring * 0.032 + (p % 2) * 0.006, Math.sin(ang) * rad);
+            g.add(pearl);
+            toppings.push(pearl);
           }
-        } else if (flavor === 'brown_sugar') {
-          // Caramel drizzle crown
+          const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.118, 0.055, 18), bobaFoamMat);
+          foamGroup.add(foam);
+          for (let d = 0; d < 6; d++) {
+            const da = (d / 6) * Math.PI * 2;
+            const dollop = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), bobaFoamMat);
+            dollop.position.set(Math.cos(da) * 0.055, 0.033, Math.sin(da) * 0.055);
+            foamGroup.add(dollop);
+          }
           const drizzle = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 14), new THREE.MeshStandardMaterial({ color: 0x5c2409, roughness: 0.25 }));
-          drizzle.rotation.x = Math.PI / 2; drizzle.position.y = 0.368;
-          g.add(drizzle);
+          drizzle.rotation.x = Math.PI / 2; drizzle.position.y = 0.056;
+          foamGroup.add(drizzle);
+        } else if (flavor === 'strawberry') {
+          // Fresh strawberry pulp chunks inside + thick whipped cheese foam + 3 berry halves on top (NO black pearls!)
+          const chunkGeo = new THREE.DodecahedronGeometry(0.02, 0);
+          for (let p = 0; p < 12; p++) {
+            const ang = (p / 12) * Math.PI * 2;
+            const ch = new THREE.Mesh(chunkGeo, bobaBerryMat);
+            ch.position.set(Math.cos(ang) * 0.058, 0.04 + (p % 4) * 0.055, Math.sin(ang) * 0.058);
+            g.add(ch);
+            toppings.push(ch);
+          }
+          const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.123, 0.118, 0.065, 18), bobaFoamMat);
+          foamGroup.add(foam);
+          for (let sb = 0; sb < 3; sb++) {
+            const berry = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.048, 7), bobaBerryMat);
+            berry.position.set(-0.042 + sb * 0.042, 0.058, (sb % 2 - 0.5) * 0.05);
+            berry.rotation.z = (sb - 1) * 0.3;
+            foamGroup.add(berry);
+          }
+        } else if (flavor === 'matcha') {
+          // Creamy Uji matcha milk foam + matcha powder crown (NO black pearls!)
+          const matchaFoamMat = new THREE.MeshStandardMaterial({ color: 0xd9f99d, roughness: 0.62 });
+          const foam = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.118, 0.05, 18), matchaFoamMat);
+          foamGroup.add(foam);
+          const swirl = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 6, 14), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 }));
+          swirl.rotation.x = Math.PI / 2; swirl.position.y = 0.032;
+          foamGroup.add(swirl);
+        } else {
+          // Christmas Spiced Mulled Wine: floating 3D orange wheel + cinnamon stick + star anise (NO black pearls!)
+          const orangeSlice = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.014, 12), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 }));
+          orangeSlice.position.set(-0.025, -0.01, 0.015); orangeSlice.rotation.x = 0.28;
+          const cinStick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 7), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }));
+          cinStick.position.set(0.042, 0.05, -0.01); cinStick.rotation.z = -0.35;
+          const anise = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 }));
+          anise.position.set(0.01, 0.005, 0.04);
+          foamGroup.add(orangeSlice, cinStick, anise);
         }
-        // Transparent outer plastic cup wall + top lip + clear dome lid
+
+        // Outer cup: transparent plastic for cold boba/strawberry; warm glass/sleeve for hot matcha/mulled wine
         const outerCup = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.092, 0.35, 20, 1, true), bobaCupClearMat);
         outerCup.position.y = 0.175;
         const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.133, 0.008, 6, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }));
         cupRim.rotation.x = Math.PI / 2; cupRim.position.y = 0.35;
-        const domeLid = new THREE.Mesh(new THREE.SphereGeometry(0.132, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), bobaCupClearMat);
-        domeLid.position.y = 0.35;
-        // Wide boba straw plunging diagonally through dome lid
-        const strawCol = flavor === 'matcha' ? 0x15803d : (flavor === 'strawberry' ? 0xf43f5e : 0x1e1b4b);
-        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.52, 10), new THREE.MeshStandardMaterial({ color: strawCol, roughness: 0.28 }));
-        straw.position.set(0.022, 0.33, 0);
-        straw.rotation.z = -0.14;
-        g.add(outerCup, cupRim, domeLid, straw);
+        g.add(outerCup, cupRim);
+
+        if (flavor === 'brown_sugar' || flavor === 'strawberry') {
+          const domeLid = new THREE.Mesh(new THREE.SphereGeometry(0.132, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), bobaCupClearMat);
+          domeLid.position.y = 0.35;
+          const strawCol = flavor === 'strawberry' ? 0xf43f5e : 0x1e1b4b;
+          const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.52, 10), new THREE.MeshStandardMaterial({ color: strawCol, roughness: 0.28 }));
+          straw.position.set(0.022, 0.33, 0); straw.rotation.z = -0.14;
+          g.add(domeLid, straw);
+        } else {
+          // Warm craft cup sleeve for hot Matcha Latte / Mulled Wine
+          const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.108, 0.12, 18, 1, true), new THREE.MeshStandardMaterial({ color: flavor === 'matcha' ? 0x166534 : 0x7f1d1d, roughness: 0.85, side: THREE.DoubleSide }));
+          sleeve.position.y = 0.16;
+          g.add(sleeve);
+        }
+        g.userData.drinkRefs = { flavor, liqPivot, foamGroup, toppings };
         g.scale.setScalar(sc);
         return g;
       }
@@ -7610,91 +7823,100 @@
       addBoxCollider(MILKTEA_X - 1.6, MILKTEA_Z + 0.42, 6.2, 1.15);
       addBoxCollider(MILKTEA_X + 3.2, MILKTEA_Z + 0.6, 2.05, 2.05);
 
-      // --- D. SNOW VILLAGE CONVENIENCE STORE (32, 4) [HIGH-DETAIL RENOVATION] ---
+      // --- D. SEMI-OPEN WALK-IN SNOW VILLAGE CONVENIENCE STORE (32, 4) ---
       const storeY = getSnowHeight(STORE_X, STORE_Z);
       const storeGroup = new THREE.Group();
       storeGroup.position.set(STORE_X, storeY, STORE_Z);
       scene.add(storeGroup);
-      // Foundation timber porch + stone plinth
-      const stPorch = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.24, 5.4), innerFloorMat); stPorch.position.set(0, 0.12, 0.4);
-      const stBody = new THREE.Mesh(new THREE.BoxGeometry(6.0, 3.2, 4.2), wallMat); stBody.position.set(0, 1.72, -0.1);
-      // Corner timber trim pillars
-      [[-2.96, 1.96], [2.96, 1.96], [-2.96, -2.16], [2.96, -2.16]].forEach(([px, pz]) => {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.3, 0.24), beamMat);
-        pil.position.set(px, 1.72, pz);
+      // Warm walk-in wooden deck floor (7.2 x 6.0m) + open front porch!
+      const stPorch = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.22, 6.0), innerFloorMat); stPorch.position.set(0, 0.11, 0.2);
+      // 3-sided semi-open timber shell (Back, Left, Right walls; Front +Z completely open to walk inside!)
+      const stBackWall = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.3, 0.28), wallMat); stBackWall.position.set(0, 1.85, -2.55);
+      const stLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.3, 5.2), wallMat); stLeftWall.position.set(-3.3, 1.85, -0.05);
+      const stRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.3, 5.2), wallMat); stRightWall.position.set(3.3, 1.85, -0.05);
+      // Front open-arch header beam + flanking porch pillars
+      const stFrontHeader = new THREE.Mesh(new THREE.BoxGeometry(6.85, 0.36, 0.34), beamMat); stFrontHeader.position.set(0, 3.32, 2.45);
+      [[-3.28, 2.45], [3.28, 2.45], [-3.28, -2.55], [3.28, -2.55]].forEach(([px, pz]) => {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.4, 0.28), beamMat);
+        pil.position.set(px, 1.82, pz);
         storeGroup.add(pil);
       });
-      // Snowy gabled pitched roof (two slopes + snow layers + gable triangle)
+      // Snowy gabled pitched roof over the walk-in store
       const stRoofMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.72 });
-      const stSlopeL = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.22, 4.95), stRoofMat);
-      stSlopeL.position.set(-1.62, 4.02, -0.1); stSlopeL.rotation.z = 0.44;
-      const stSlopeR = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.22, 4.95), stRoofMat);
-      stSlopeR.position.set(1.62, 4.02, -0.1); stSlopeR.rotation.z = -0.44;
-      const stSnowL = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.16, 5.05), roofSnowMat);
-      stSnowL.position.set(-1.66, 4.18, -0.1); stSnowL.rotation.z = 0.44;
-      const stSnowR = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.16, 5.05), roofSnowMat);
-      stSnowR.position.set(1.66, 4.18, -0.1); stSnowR.rotation.z = -0.44;
-      const stGable = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.48, 4), wallMat);
-      stGable.rotation.y = Math.PI / 4; stGable.scale.set(1.38, 1.0, 0.94); stGable.position.set(0, 4.04, -0.1);
-      // Striped front awning
-      const stAwning = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.2, 1.45), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.55 }));
-      stAwning.position.set(0, 2.95, 2.6); stAwning.rotation.x = 0.26;
-      // Recessed warm-lit interior display window + 3-tier stocked shelves visible inside!
-      const stAlcove = new THREE.Mesh(new THREE.BoxGeometry(3.7, 1.65, 0.72), new THREE.MeshStandardMaterial({ color: 0x451a03, emissive: 0x92400e, emissiveIntensity: 0.62, roughness: 0.7 }));
-      stAlcove.position.set(-0.78, 1.56, 1.72);
-      const stGlass = new THREE.Mesh(new THREE.BoxGeometry(3.74, 1.68, 0.06), new THREE.MeshStandardMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.24, roughness: 0.1 }));
-      stGlass.position.set(-0.78, 1.56, 2.04);
-      const stWinSill = new THREE.Mesh(new THREE.BoxGeometry(3.96, 0.12, 0.28), beamMat);
-      stWinSill.position.set(-0.78, 0.7, 2.06);
-      storeGroup.add(stPorch, stBody, stSlopeL, stSlopeR, stSnowL, stSnowR, stGable, stAwning, stAlcove, stGlass, stWinSill);
-      // 3-tier stocked interior shelves with snacks, candy jars, cocoa tins & candy canes
+      const stSlopeL = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.22, 5.95), stRoofMat);
+      stSlopeL.position.set(-1.86, 4.25, -0.05); stSlopeL.rotation.z = 0.42;
+      const stSlopeR = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.22, 5.95), stRoofMat);
+      stSlopeR.position.set(1.86, 4.25, -0.05); stSlopeR.rotation.z = -0.42;
+      const stSnowL = new THREE.Mesh(new THREE.BoxGeometry(4.52, 0.16, 6.05), roofSnowMat);
+      stSnowL.position.set(-1.9, 4.41, -0.05); stSnowL.rotation.z = 0.42;
+      const stSnowR = new THREE.Mesh(new THREE.BoxGeometry(4.52, 0.16, 6.05), roofSnowMat);
+      stSnowR.position.set(1.9, 4.41, -0.05); stSnowR.rotation.z = -0.42;
+      // Striped front awning & festive welcome mat
+      const stAwning = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.18, 1.35), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.55 }));
+      stAwning.position.set(0, 3.22, 3.05); stAwning.rotation.x = 0.25;
+      const stMat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.04, 0.85), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.9 }));
+      stMat.position.set(0, 0.24, 2.55);
+      // Warm interior ceiling glow & string bulbs
+      const stIntLight = new THREE.PointLight(0xffcf7a, 1.35, 11.0);
+      stIntLight.position.set(0, 3.1, 0.2);
+      [-2.1, -0.7, 0.7, 2.1].forEach((bx) => {
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        bulb.position.set(bx, 3.1, 2.38);
+        storeGroup.add(bulb);
+      });
+      storeGroup.add(stPorch, stBackWall, stLeftWall, stRightWall, stFrontHeader, stSlopeL, stSlopeR, stSnowL, stSnowR, stAwning, stMat, stIntLight);
+
+      // U-shaped 3-tier stocked interior shelves (Back wall + Left wall) + Right cashier counter!
       const goodsCols = [0xef4444, 0xf59e0b, 0x10b981, 0x3b82f6, 0xec4899, 0xa855f7, 0xfacc15];
       for (let sh = 0; sh < 3; sh++) {
-        const sy = 0.92 + sh * 0.48;
-        const shelf = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.05, 0.45), beamMat);
-        shelf.position.set(-0.78, sy, 1.82);
-        storeGroup.add(shelf);
-        for (let gi = 0; gi < 9; gi++) {
-          const gx = -2.35 + gi * 0.39;
+        const sy = 0.72 + sh * 0.62;
+        const backShelf = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.06, 0.56), beamMat);
+        backShelf.position.set(0, sy, -2.12);
+        storeGroup.add(backShelf);
+        for (let gi = 0; gi < 11; gi++) {
+          const gx = -2.45 + gi * 0.49;
           const col = goodsCols[(sh * 3 + gi) % goodsCols.length];
-          const itemMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.32 });
+          const itemMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.2, roughness: 0.34 });
           const item = (gi % 2 === 0)
-            ? new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.18), itemMat)
-            : new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.28, 8), itemMat);
-          item.position.set(gx, sy + 0.17, 1.88);
+            ? new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.22), itemMat)
+            : new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.32, 8), itemMat);
+          item.position.set(gx, sy + 0.19, -2.08);
+          storeGroup.add(item);
+        }
+        // Left side stocked shelf
+        const leftShelf = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 3.4), beamMat);
+        leftShelf.position.set(-2.85, sy, 0.15);
+        storeGroup.add(leftShelf);
+        for (let li = 0; li < 6; li++) {
+          const lz = -1.15 + li * 0.52;
+          const col = goodsCols[(sh * 2 + li + 2) % goodsCols.length];
+          const itemMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.18, roughness: 0.35 });
+          const item = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.26), itemMat);
+          item.position.set(-2.82, sy + 0.17, lz);
           storeGroup.add(item);
         }
       }
-      // Timber entrance door on right with brass knob, Christmas wreath & welcome mat
-      const stDoor = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.25, 0.12), beamMat); stDoor.position.set(1.98, 1.36, 2.02);
-      const stDoorWin = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.85, 0.14), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.7, roughness: 0.2 }));
-      stDoorWin.position.set(1.98, 1.78, 2.03);
-      const stKnob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), fwGoldMat); stKnob.position.set(1.56, 1.24, 2.12);
-      const stWreath = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.075, 8, 16), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 }));
-      stWreath.position.set(1.98, 1.82, 2.14);
-      const stBow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), fwSteelRed);
-      stBow.position.set(1.98, 1.56, 2.18);
-      const stMat = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.04, 0.72), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.9 }));
-      stMat.position.set(1.98, 0.26, 2.55);
-      // Warm flanking wall lanterns + outdoor wooden snack crate
-      [-2.75, 2.75].forEach((lx) => {
-        const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.26, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        lan.position.set(lx, 2.38, 2.16);
-        storeGroup.add(lan);
-      });
-      const stCrate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.52, 0.65), beamMat); stCrate.position.set(-2.3, 0.5, 2.48);
-      for (let fr = 0; fr < 5; fr++) {
-        const orange = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), new THREE.MeshStandardMaterial({ color: fr % 2 === 0 ? 0xf97316 : 0xef4444, roughness: 0.4 }));
-        orange.position.set(-2.55 + fr * 0.13, 0.82, 2.48 + (fr % 2 - 0.5) * 0.14);
-        storeGroup.add(orange);
-      }
-      const stShopSign = createMountedSign('雪村暖光小卖部', '点击选购热可可/糖果/仙女棒', 4.0, 0.86, 'back');
-      stShopSign.position.set(0, 3.68, 2.12);
-      const stShopHit = new THREE.Mesh(new THREE.BoxGeometry(6.4, 3.6, 4.8), new THREE.MeshBasicMaterial({ visible: false }));
-      stShopHit.position.set(0, 1.8, 0.2); stShopHit.userData = { type: 'mini_store' };
-      storeGroup.add(stDoor, stDoorWin, stKnob, stWreath, stBow, stMat, stCrate, stShopSign, stShopHit);
-      interactables.push(stShopHit);
-      addBoxCollider(STORE_X, STORE_Z - 0.1, 6.2, 4.5);
+      // Right-side wooden checkout counter + mini cash register + warm candy jar
+      const stCounter = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.02, 2.6), beamMat); stCounter.position.set(2.58, 0.72, 0.45);
+      const stReg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.44), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 }));
+      stReg.position.set(2.58, 1.38, 0.65);
+      const stWreath = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.09, 8, 16), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 }));
+      stWreath.position.set(0, 3.35, 2.68);
+      const stBow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), fwSteelRed);
+      stBow.position.set(0, 3.0, 2.72);
+      const stShopSign = createMountedSign('雪村半开放暖光小卖部', '可直接步入店内 · 点击货架/柜台选购', 4.6, 0.88, 'back');
+      stShopSign.position.set(0, 4.18, 2.55);
+      // Clickable hitboxes on back shelves & checkout counter so player can walk inside and browse!
+      const stShopHit1 = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.5, 1.1), new THREE.MeshBasicMaterial({ visible: false }));
+      stShopHit1.position.set(0, 1.5, -2.05); stShopHit1.userData = { type: 'mini_store' };
+      const stShopHit2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 2.8), new THREE.MeshBasicMaterial({ visible: false }));
+      stShopHit2.position.set(2.55, 1.3, 0.45); stShopHit2.userData = { type: 'mini_store' };
+      storeGroup.add(stCounter, stReg, stWreath, stBow, stShopSign, stShopHit1, stShopHit2);
+      interactables.push(stShopHit1, stShopHit2);
+      // Accurate per-wall & shelf colliders leaving front entrance wide open to walk inside!
+      addBoxCollider(STORE_X, STORE_Z - 2.35, 6.9, 0.85);
+      addBoxCollider(STORE_X - 3.1, STORE_Z - 0.05, 0.9, 5.2);
+      addBoxCollider(STORE_X + 3.05, STORE_Z - 0.05, 1.05, 5.2);
 
       // --- E. TWO 24H ILLUMINATED VENDING MACHINES [HIGH-DETAIL RENOVATION] ---
       function createVendingHeaderTex() {
@@ -7712,12 +7934,69 @@
       const vendShelfMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.38 });
       const vendGlassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.1 });
 
+      const VENDING_ITEMS = [
+        { id: 'cocoa_can', name: '暖心热可可罐', cost: 10, desc: '滚烫香浓热可可，左键畅饮冒热气', col: 0x92400e, kind: 'can' },
+        { id: 'berry_soda', name: '草莓气泡苏打瓶', cost: 10, desc: '冰爽气泡果饮，左键开盖畅饮', col: 0xf43f5e, kind: 'bottle' },
+        { id: 'corn_soup', name: '热玉米浓汤杯', cost: 12, desc: '金黄奶油玉米浓汤，冬夜暖胃神器', col: 0xf59e0b, kind: 'cup' },
+        { id: 'sparkler', name: '圣诞仙女烟花棒', cost: 15, desc: '左键挥舞绽放绚烂金色星火拖尾', col: 0xfde047, kind: 'sparkler' },
+        { id: 'gacha_ball', name: '限量圣诞盲盒扭蛋', cost: 20, desc: '左键空中旋开爆彩带，随机返 10~45 积分', col: 0xa855f7, kind: 'gacha' },
+        { id: 'popcorn', name: '焦糖爆米花桶', cost: 12, desc: '酥脆焦糖爆米花，左键捧起大快朵颐', col: 0xef4444, kind: 'popcorn' }
+      ];
+      function buildVendingItemMesh(itemId, scale) {
+        const sc = scale || 1.0;
+        const g = new THREE.Group();
+        const it = VENDING_ITEMS.find((x) => x.id === itemId) || VENDING_ITEMS[0];
+        const mainMat = new THREE.MeshStandardMaterial({ color: it.col, emissive: it.col, emissiveIntensity: 0.18, roughness: 0.28, metalness: 0.18 });
+        if (it.kind === 'can') {
+          const can = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.16, 12), mainMat); can.position.y = 0.08;
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.052, 0.015, 12), vendCoilMat); top.position.y = 0.165;
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.05, 12), new THREE.MeshBasicMaterial({ color: 0xfef3c7 })); band.position.y = 0.085;
+          g.add(can, top, band);
+        } else if (it.kind === 'bottle') {
+          const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.18, 12), mainMat); btl.position.y = 0.09;
+          const lbl = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.06, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })); lbl.position.y = 0.09;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.042, 0.06, 10), mainMat); neck.position.y = 0.21;
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.025, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a })); cap.position.y = 0.25;
+          g.add(btl, lbl, neck, cap);
+        } else if (it.kind === 'cup') {
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.046, 0.17, 12), mainMat); cup.position.y = 0.085;
+          const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.064, 0.025, 12), new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.4 })); lid.position.y = 0.175;
+          g.add(cup, lid);
+        } else if (it.kind === 'sparkler') {
+          const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.34, 6), vendCoilMat); stick.position.y = 0.17;
+          const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.14, 8), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 1.2 })); tip.position.y = 0.27;
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), new THREE.MeshBasicMaterial({ color: 0xfffbeb })); star.position.y = 0.35;
+          g.add(stick, tip, star);
+        } else if (it.kind === 'gacha') {
+          const bot = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), mainMat); bot.position.y = 0.075;
+          const top = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0xfef08a, transparent: true, opacity: 0.65, roughness: 0.15 })); top.position.y = 0.075;
+          const seam = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.008, 6, 16), new THREE.MeshBasicMaterial({ color: 0xffffff })); seam.rotation.x = Math.PI / 2; seam.position.y = 0.075;
+          g.add(bot, top, seam);
+        } else {
+          // Striped popcorn bucket with puffy golden kernels on top
+          const bkt = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.056, 0.17, 12), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.5 })); bkt.position.y = 0.085;
+          g.add(bkt);
+          const kernMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.7 });
+          for (let k = 0; k < 7; k++) {
+            const ka = (k / 7) * Math.PI * 2;
+            const kr = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), kernMat);
+            kr.position.set(Math.cos(ka) * 0.034, 0.178 + (k % 2) * 0.018, Math.sin(ka) * 0.034);
+            g.add(kr);
+          }
+        }
+        g.scale.setScalar(sc);
+        return g;
+      }
+
+      const vendingMachines = [];
+      let activeVendingDrop = null;
+
       function createVendingMachine(vx, vz, rotY) {
         const vy = getSnowHeight(vx, vz);
         const vg = new THREE.Group();
         vg.position.set(vx, vy, vz);
         vg.rotation.y = rotY;
-        // Main metallic chassis + dark recessed display interior + illuminated 24H marquee
+        const mIdx = vendingMachines.length;
         const body = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.48, 1.02), fwSteelRed); body.position.y = 1.24;
         const snowCap = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.1, 1.06), roofSnowMat); snowCap.position.y = 2.52;
         const marquee = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 0.28), new THREE.MeshBasicMaterial({ map: vendHeaderTex }));
@@ -7729,8 +8008,8 @@
         const frameTrim = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.52, 0.03), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 }));
         frameTrim.position.set(-0.16, 1.38, 0.51);
         vg.add(body, snowCap, marquee, interior, frameTrim, glassPane);
-        // 4-tier shelves with 3D metallic spiral coils + labeled cans & tall bottles!
-        const drinkPalette = [0xf43f5e, 0xf59e0b, 0x10b981, 0x38bdf8, 0xa855f7, 0xfbbf24, 0xfb7185, 0x22d3ee];
+        // 4-tier shelves stocked with real recognizable 3D models of VENDING_ITEMS!
+        const coils = [];
         for (let r = 0; r < 4; r++) {
           const sy = 0.78 + r * 0.34;
           const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.03, 0.16), vendShelfMat);
@@ -7738,34 +8017,16 @@
           vg.add(shelf);
           for (let c = 0; c < 4; c++) {
             const cx = -0.49 + c * 0.22;
-            // Spiral coil ring
             const coil = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 12), vendCoilMat);
             coil.position.set(cx, sy + 0.06, 0.5);
             vg.add(coil);
-            const col = drinkPalette[(r * 4 + c) % drinkPalette.length];
-            const dMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.24, roughness: 0.25 });
-            if (r >= 2) {
-              // Tall bottle with white label band & cap
-              const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.2, 10), dMat);
-              btl.position.set(cx, sy + 0.12, 0.49);
-              const lbl = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.06, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-              lbl.position.set(cx, sy + 0.12, 0.49);
-              const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.036, 0.05, 8), dMat);
-              neck.position.set(cx, sy + 0.24, 0.49);
-              const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.025, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-              cap.position.set(cx, sy + 0.27, 0.49);
-              vg.add(btl, lbl, neck, cap);
-            } else {
-              // Beverage can or blind-box cube
-              const prod = (r === 0 && c >= 2)
-                ? new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.15, 0.09), dMat)
-                : new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.15, 10), dMat);
-              prod.position.set(cx, sy + 0.095, 0.49);
-              vg.add(prod);
-            }
+            coils.push(coil);
+            const itemDef = VENDING_ITEMS[(r * 4 + c) % VENDING_ITEMS.length];
+            const prod = buildVendingItemMesh(itemDef.id, 0.88);
+            prod.position.set(cx, sy + 0.02, 0.47);
+            vg.add(prod);
           }
         }
-        // Right control panel: glowing LED screen, 3x4 keypad buttons, coin/card reader
         const ctrlPanel = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.38, 0.05), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 }));
         ctrlPanel.position.set(0.51, 1.38, 0.51);
         const ledScreen = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.03), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
@@ -7780,17 +8041,17 @@
             vg.add(btn);
           }
         }
-        // Recessed push-flap pickup chute at bottom
         const chuteFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.38, 0.1), rubberMat);
         chuteFrame.position.set(-0.16, 0.36, 0.49);
         const chuteFlap = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.26, 0.04), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 }));
         chuteFlap.position.set(-0.16, 0.37, 0.53); chuteFlap.rotation.x = 0.12;
         const hit = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.55, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
-        hit.position.y = 1.25; hit.userData = { type: 'vending_machine' };
+        hit.position.y = 1.25; hit.userData = { type: 'vending_machine', idx: mIdx };
         vg.add(chuteFrame, chuteFlap, hit);
         scene.add(vg);
         interactables.push(hit);
         addBoxCollider(vx, vz, 1.65, 1.35);
+        vendingMachines.push({ group: vg, coils, chuteFlap });
       }
       createVendingMachine(STORE_X + 4.2, STORE_Z + 0.5, -0.2);
       createVendingMachine(RINK_X + RINK_W / 2 + 2.2, RINK_Z - 2.0, Math.PI / 2);
@@ -7838,11 +8099,39 @@
       farmGroup.add(farmSign);
 
       const CROP_TYPES = [
-        { name: '圣诞草莓', col: 0xf43f5e, pts: 25 },
-        { name: '黄金南瓜', col: 0xf59e0b, pts: 30 },
-        { name: '冰晶胡萝卜', col: 0xf97316, pts: 25 },
-        { name: '玉雪白萝卜', col: 0xf8fafc, pts: 25 }
+        // 12 Vegetables
+        { name: '红润番茄', cat: 'veg', shape: 'bush_round', col: 0xef4444, pts: 25 },
+        { name: '冰晶胡萝卜', cat: 'veg', shape: 'root', col: 0xf97316, pts: 25 },
+        { name: '玉雪白萝卜', cat: 'veg', shape: 'root', col: 0xf8fafc, pts: 25 },
+        { name: '霜降大白菜', cat: 'veg', shape: 'leafy', col: 0xbef264, pts: 25 },
+        { name: '翠绿西兰花', cat: 'veg', shape: 'leafy', col: 0x16a34a, pts: 25 },
+        { name: '甜金玉米', cat: 'veg', shape: 'corn', col: 0xfacc15, pts: 28 },
+        { name: '紫玉茄子', cat: 'veg', shape: 'elongated', col: 0x7e22ce, pts: 25 },
+        { name: '脆甜青椒', cat: 'veg', shape: 'bush_round', col: 0x22c55e, pts: 25 },
+        { name: '清爽黄瓜', cat: 'veg', shape: 'elongated', col: 0x15803d, pts: 25 },
+        { name: '暖冬土豆', cat: 'veg', shape: 'tuber', col: 0xd97706, pts: 22 },
+        { name: '紫皮洋葱', cat: 'veg', shape: 'tuber', col: 0xa855f7, pts: 22 },
+        { name: '黄金南瓜', cat: 'veg', shape: 'pumpkin', col: 0xf59e0b, pts: 30 },
+        // 12 Fruits
+        { name: '圣诞草莓', cat: 'fruit', shape: 'berry', col: 0xf43f5e, pts: 30 },
+        { name: '红富士苹果', cat: 'fruit', shape: 'bush_round', col: 0xdc2626, pts: 28 },
+        { name: '巨峰葡萄', cat: 'fruit', shape: 'grape', col: 0x6b21a8, pts: 32 },
+        { name: '冰糖西瓜', cat: 'fruit', shape: 'melon', col: 0x15803d, pts: 35 },
+        { name: '粉嫩水蜜桃', cat: 'fruit', shape: 'bush_round', col: 0xfda4af, pts: 30 },
+        { name: '蜜甜砂糖橘', cat: 'fruit', shape: 'bush_round', col: 0xf97316, pts: 28 },
+        { name: '金钻菠萝', cat: 'fruit', shape: 'pineapple', col: 0xeab308, pts: 35 },
+        { name: '极光蓝莓', cat: 'fruit', shape: 'grape', col: 0x3b82f6, pts: 32 },
+        { name: '车厘子樱桃', cat: 'fruit', shape: 'berry', col: 0x991b1b, pts: 34 },
+        { name: '红心火龙果', cat: 'fruit', shape: 'pineapple', col: 0xe11d48, pts: 34 },
+        { name: '冰糖雪梨', cat: 'fruit', shape: 'bush_round', col: 0xfef08a, pts: 28 },
+        { name: '阳光青提', cat: 'fruit', shape: 'grape', col: 0x84cc16, pts: 32 }
       ];
+      let unlockedCropSet = new Set();
+      try { unlockedCropSet = new Set(JSON.parse(localStorage.getItem('xmas3d_crop_dex') || '[]')); } catch (_) {}
+      function markCropUnlocked(cIdx) {
+        unlockedCropSet.add(cIdx);
+        try { localStorage.setItem('xmas3d_crop_dex', JSON.stringify([...unlockedCropSet])); } catch (_) {}
+      }
       const farmPlots = [];
       let savedFarm = [];
       try { savedFarm = JSON.parse(localStorage.getItem('xmas3d_farm_plots') || '[]'); } catch (_) {}
@@ -7853,7 +8142,6 @@
       function rebuildFarmPlotVisual(fp) {
         while (fp.cropGroup.children.length > 0) fp.cropGroup.remove(fp.cropGroup.children[0]);
         if (fp.stage === 1) {
-          // Dual-leaf young sprouts
           for (let s = 0; s < 4; s++) {
             const sx = -0.58 + s * 0.38;
             const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.22, 5), leafMat);
@@ -7864,12 +8152,10 @@
             fp.cropGroup.add(stem, lf1, lf2);
           }
         } else if (fp.stage >= 2) {
-          // Species-specific lush harvestable 3D crops!
           const cIdx = fp.cropIdx % CROP_TYPES.length;
           const ct = CROP_TYPES[cIdx];
           const cMat = new THREE.MeshStandardMaterial({ color: ct.col, emissive: ct.col, emissiveIntensity: 0.22, roughness: 0.34 });
-          if (cIdx === 0) {
-            // Strawberries: leafy bush with dangling ruby berries
+          if (ct.shape === 'berry') {
             for (let s = 0; s < 3; s++) {
               const bx = (s - 1) * 0.52, bz = (s % 2 - 0.5) * 0.26;
               const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), darkLeafMat);
@@ -7878,38 +8164,92 @@
               for (let b = 0; b < 4; b++) {
                 const ba = (b / 4) * Math.PI * 2 + s;
                 const berry = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.12, 7), cMat);
-                berry.rotation.x = Math.PI;
-                berry.position.set(bx + Math.cos(ba) * 0.22, 0.34, bz + Math.sin(ba) * 0.22);
+                berry.rotation.x = Math.PI; berry.position.set(bx + Math.cos(ba) * 0.22, 0.34, bz + Math.sin(ba) * 0.22);
                 fp.cropGroup.add(berry);
               }
             }
-          } else if (cIdx === 1) {
-            // Golden Pumpkins: ribbed multi-lobe pumpkins with curly vine stem
+          } else if (ct.shape === 'pumpkin' || ct.shape === 'melon') {
             for (let s = 0; s < 2; s++) {
               const px = (s === 0 ? -0.42 : 0.42), pz = (s === 0 ? -0.14 : 0.18);
-              for (let lb = 0; lb < 4; lb++) {
-                const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), cMat);
-                lobe.scale.set(1.18, 0.82, 0.72);
-                lobe.rotation.y = (lb / 4) * Math.PI;
-                lobe.position.set(px, 0.38, pz);
-                fp.cropGroup.add(lobe);
+              if (ct.shape === 'pumpkin') {
+                for (let lb = 0; lb < 4; lb++) {
+                  const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), cMat);
+                  lobe.scale.set(1.18, 0.82, 0.72); lobe.rotation.y = (lb / 4) * Math.PI; lobe.position.set(px, 0.38, pz);
+                  fp.cropGroup.add(lobe);
+                }
+              } else {
+                const mel = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), cMat);
+                mel.scale.set(1.18, 0.9, 0.95); mel.position.set(px, 0.42, pz);
+                fp.cropGroup.add(mel);
               }
               const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.18, 6), darkLeafMat);
-              stem.position.set(px, 0.62, pz); stem.rotation.z = 0.25;
+              stem.position.set(px, 0.66, pz); stem.rotation.z = 0.25;
               fp.cropGroup.add(stem);
             }
-          } else {
-            // Carrots / White Radishes: tapered roots peeking out of soil with feathery fronds
+          } else if (ct.shape === 'root' || ct.shape === 'tuber') {
             for (let s = 0; s < 4; s++) {
               const rx = -0.56 + s * 0.37, rz = (s % 2 - 0.5) * 0.32;
-              const root = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 9), cMat);
-              root.rotation.x = Math.PI; root.position.set(rx, 0.28, rz);
+              const root = ct.shape === 'root'
+                ? new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 9), cMat)
+                : new THREE.Mesh(new THREE.SphereGeometry(0.15, 9, 7), cMat);
+              if (ct.shape === 'root') root.rotation.x = Math.PI;
+              root.position.set(rx, 0.28, rz);
               fp.cropGroup.add(root);
               for (let fr = 0; fr < 3; fr++) {
                 const frond = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 5), leafMat);
-                frond.position.set(rx + (fr - 1) * 0.06, 0.56, rz);
-                frond.rotation.z = (fr - 1) * 0.28;
+                frond.position.set(rx + (fr - 1) * 0.06, 0.54, rz); frond.rotation.z = (fr - 1) * 0.28;
                 fp.cropGroup.add(frond);
+              }
+            }
+          } else if (ct.shape === 'corn' || ct.shape === 'pineapple') {
+            for (let s = 0; s < 3; s++) {
+              const cx = (s - 1) * 0.52, cz = (s % 2 - 0.5) * 0.28;
+              const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.36, 9), cMat);
+              body.position.set(cx, 0.44, cz);
+              const crown = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 6), leafMat);
+              crown.position.set(cx, 0.74, cz);
+              fp.cropGroup.add(body, crown);
+            }
+          } else if (ct.shape === 'leafy') {
+            for (let s = 0; s < 3; s++) {
+              const lx = (s - 1) * 0.54, lz = (s % 2 - 0.5) * 0.24;
+              const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), cMat);
+              head.scale.set(1.1, 0.9, 1.1); head.position.set(lx, 0.36, lz);
+              fp.cropGroup.add(head);
+            }
+          } else if (ct.shape === 'grape') {
+            for (let s = 0; s < 3; s++) {
+              const gx = (s - 1) * 0.52, gz = (s % 2 - 0.5) * 0.24;
+              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.78, 6), darkLeafMat);
+              post.position.set(gx, 0.48, gz);
+              fp.cropGroup.add(post);
+              for (let b = 0; b < 5; b++) {
+                const orb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 7, 6), cMat);
+                orb.position.set(gx + Math.cos(b * 1.4) * 0.12, 0.45 + (b % 3) * 0.1, gz + Math.sin(b * 1.4) * 0.12);
+                fp.cropGroup.add(orb);
+              }
+            }
+          } else if (ct.shape === 'elongated') {
+            for (let s = 0; s < 4; s++) {
+              const ex = -0.56 + s * 0.37, ez = (s % 2 - 0.5) * 0.28;
+              const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.36, 8), cMat);
+              pod.position.set(ex, 0.38, ez); pod.rotation.z = 0.28;
+              const cap = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 5), darkLeafMat);
+              cap.position.set(ex - 0.04, 0.56, ez);
+              fp.cropGroup.add(pod, cap);
+            }
+          } else {
+            // bush_round: tomato, apple, peach, orange, pear, pepper
+            for (let s = 0; s < 3; s++) {
+              const bx = (s - 1) * 0.54, bz = (s % 2 - 0.5) * 0.26;
+              const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), darkLeafMat);
+              bush.position.set(bx, 0.44, bz);
+              fp.cropGroup.add(bush);
+              for (let f = 0; f < 3; f++) {
+                const fa = (f / 3) * Math.PI * 2 + s;
+                const fr = new THREE.Mesh(new THREE.SphereGeometry(0.095, 9, 7), cMat);
+                fr.position.set(bx + Math.cos(fa) * 0.2, 0.44 + (f % 2) * 0.08, bz + Math.sin(fa) * 0.2);
+                fp.cropGroup.add(fr);
               }
             }
           }
@@ -8340,6 +8680,7 @@
         if (poolState.active) exitPoolGame();
         standUpFromStool();
         // Complete isolation: drop any carried stool or ridden/hugged reindeer before entering
+        if (typeof clearHandheldItem === 'function') clearHandheldItem();
         if (STATE.carriedStoolIdx >= 0) toggleCarryStool();
         if (STATE.ridingDeerIdx >= 0 || STATE.huggingDeerIdx >= 0) dismountOrDropDeer();
         if (typeof forceResetAllJoysticks === 'function') forceResetAllJoysticks();
@@ -10137,7 +10478,10 @@
           if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active) toggleThirdPerson();
         }
         if (e.code === 'Escape') {
-          if (hauntedSelectModal && hauntedSelectModal.classList.contains('open')) closeHauntedSelectModal();
+          if (milkteaModal && milkteaModal.classList.contains('open')) closeMilkTeaModal();
+          else if (vendingModal && vendingModal.classList.contains('open')) closeVendingModal();
+          else if (farmSeedModal && farmSeedModal.classList.contains('open')) closeFarmSeedModal();
+          else if (hauntedSelectModal && hauntedSelectModal.classList.contains('open')) closeHauntedSelectModal();
           else if (photoState.active) exitPhotoMode();
           else if (poolState.active) exitPoolGame();
         }
@@ -10574,15 +10918,15 @@
             return;
           }
           if (ud.type === 'bbq_grill') {
-            if (STATE.viewMode === 'walk' && Math.hypot(BBQ_X - walkCtrl.pos.x, (BBQ_Z - 1.4) - walkCtrl.pos.z) > 6.5) {
-              showToast('请走近烧烤炉（6 米内）再翻烤撸串！', 1600); return;
+            if (STATE.viewMode === 'walk' && Math.hypot(BBQ_X - walkCtrl.pos.x, (BBQ_Z - 1.45) - walkCtrl.pos.z) > 6.5) {
+              showToast('请走近烧烤炉（6 米内）再拿取烤串！', 1600); return;
             }
             const foods = ['炭烤羊肉串', '黄油烤玉米', '蜜汁烤鸡翅', '香烤五花肉'];
             const picked = foods[Math.floor(Math.random() * foods.length)];
             AudioEngine.playSnowStep(true, true);
-            spawnSparkBurst(new THREE.Vector3(BBQ_X, bbqY + 1.5, BBQ_Z - 1.4), 0xff7b00, 18);
-            addMyRoomScore(5);
-            showToast(`滋滋冒油！享用了一串现烤【${picked}】（+5分）！`, 2000);
+            spawnSparkBurst(new THREE.Vector3(BBQ_X, bbqY + 1.5, BBQ_Z - 1.45), 0xff7b00, 18);
+            equipHandheldItem('bbq', picked, { label: picked, maxUses: 3, actionText: '咬一口' });
+            showToast(`已拿起现烤【${picked}】！左键或点右下角按钮即可一口口吃掉！`, 2200);
             return;
           }
           if (ud.type === 'fireside_tea') {
@@ -10601,39 +10945,30 @@
             if (STATE.viewMode === 'walk' && Math.hypot((MILKTEA_X - 1.6) - walkCtrl.pos.x, MILKTEA_Z - walkCtrl.pos.z) > 6.8) {
               showToast('请走近奶茶吧台再点单哦！', 1600); return;
             }
-            const drinks = ['黑糖波霸珍珠奶茶', '草莓芝士奶盖', '宇治抹茶热拿铁', '圣诞香料热红酒'];
-            const picked = drinks[Math.floor(Math.random() * drinks.length)];
-            AudioEngine.playSipSfx();
-            spawnSparkBurst(new THREE.Vector3(MILKTEA_X - 1.6, milkY + 1.6, MILKTEA_Z + 0.4), 0xf472b6, 18);
-            addMyRoomScore(5);
-            showToast(`奶茶店出杯！你喝了一大口【${picked}】（+5分）！`, 2000);
+            openMilkTeaModal();
             return;
           }
           if (ud.type === 'mini_store') {
-            if (STATE.viewMode === 'walk' && Math.hypot(STORE_X - walkCtrl.pos.x, (STORE_Z + 2.0) - walkCtrl.pos.z) > 6.8) {
-              showToast('请走近小卖部橱窗再选购商品！', 1600); return;
+            if (STATE.viewMode === 'walk' && Math.hypot(STORE_X - walkCtrl.pos.x, STORE_Z - walkCtrl.pos.z) > 7.5) {
+              showToast('请走进半开放小卖部再选购商品！', 1600); return;
             }
             const items = ['圣诞仙女烟花棒', '拐杖糖大礼包', '暖手宝与热可可罐', '焦糖爆米花桶'];
             const picked = items[Math.floor(Math.random() * items.length)];
             AudioEngine.playMagicChime();
-            spawnSparkBurst(new THREE.Vector3(STORE_X, storeY + 1.8, STORE_Z + 2.2), 0xffe066, 20);
+            spawnSparkBurst(new THREE.Vector3(STORE_X, storeY + 1.8, STORE_Z), 0xffe066, 20);
             addMyRoomScore(10);
-            showToast(`在小卖部买到了【${picked}】（+10分）！`, 2000);
+            showToast(`在雪村小卖部买到了【${picked}】（+10分）！`, 2000);
             return;
           }
           if (ud.type === 'vending_machine') {
             if (STATE.viewMode === 'walk') {
               const vwp = new THREE.Vector3();
               hits[i].object.getWorldPosition(vwp);
-              if (Math.hypot(vwp.x - walkCtrl.pos.x, vwp.z - walkCtrl.pos.z) > 6.2) {
+              if (Math.hypot(vwp.x - walkCtrl.pos.x, vwp.z - walkCtrl.pos.z) > 6.5) {
                 showToast('请走近自动贩卖机再投币购买！', 1600); return;
               }
             }
-            const drops = ['热气腾腾玉米浓汤', '限量版圣诞盲盒扭蛋', '草莓气泡苏打', '热巧克力牛奶'];
-            const picked = drops[Math.floor(Math.random() * drops.length)];
-            AudioEngine.playBumperCrash();
-            addMyRoomScore(15);
-            showToast(`哐当！自动贩卖机掉出了【${picked}】（+15分）！`, 2100);
+            openVendingModal(ud.idx || 0);
             return;
           }
           if (ud.type === 'farm_plot') {
@@ -10642,22 +10977,17 @@
             const wp = new THREE.Vector3();
             fp.group.getWorldPosition(wp); wp.y += 0.6;
             if (fp.stage === 0) {
-              fp.cropIdx = Math.floor(Math.random() * CROP_TYPES.length);
-              fp.stage = 1;
-              rebuildFarmPlotVisual(fp);
-              saveFarmState();
-              AudioEngine.playSnowStep(true, false);
-              spawnSparkBurst(wp, 0x34d399, 12);
-              showToast(`已播下【${CROP_TYPES[fp.cropIdx].name}】种子！再点一次即可浇水催熟！`, 1800);
+              openFarmSeedModal(fp);
             } else if (fp.stage === 1) {
               fp.stage = 2;
               rebuildFarmPlotVisual(fp);
               saveFarmState();
               AudioEngine.playSipSfx();
-              spawnSparkBurst(wp, 0x38bdf8, 16);
+              spawnSparkBurst(wp, 0x38bdf8, 18);
               showToast(`浇水成功！【${CROP_TYPES[fp.cropIdx].name}】已成熟发光，点击即可收获！`, 1800);
             } else {
               const ct = CROP_TYPES[fp.cropIdx];
+              markCropUnlocked(fp.cropIdx);
               fp.stage = 0;
               rebuildFarmPlotVisual(fp);
               saveFarmState();
@@ -10765,11 +11095,299 @@
           }
         }
 
+        // Left-click uses active handheld item (Milk Tea 5 sips, BBQ 3 bites, Vending 1-use animated prop)!
+        if (!hauntedState.active && typeof handheldState !== 'undefined' && handheldState.type && !handheldState.animActive) {
+          useHandheldItem();
+          return;
+        }
         // Left-click sky no longer spawns meteors (use K key or Settings button instead).
         if (hauntedState.active && !isTouch && document.pointerLockElement !== domEl) {
           requestWalkPointerLock();
         }
       }
+
+      // ============================================================
+      // 22B. UNIFIED HANDHELD PROP SYSTEM + MILK TEA / VENDING / 24-CROP MODALS
+      // ============================================================
+      const handheldRoot = new THREE.Group();
+      scene.add(handheldRoot);
+      const handheldState = {
+        type: null,       // 'milktea' | 'bbq' | 'vending'
+        subId: '',
+        label: '',
+        actionText: '使用',
+        usesLeft: 0,
+        maxUses: 1,
+        mesh: null,
+        animActive: false,
+        animT: 0,
+        animDur: 0.65,
+        pendingClear: false
+      };
+      const handheldHudEl = document.getElementById('handheld-hud');
+      const handheldLabelEl = document.getElementById('handheld-label');
+      const handheldUseBtn = document.getElementById('handheld-use-btn');
+      const handheldStowBtn = document.getElementById('handheld-stow-btn');
+
+      function syncHandheldHUD() {
+        if (!handheldHudEl) return;
+        const active = !!handheldState.type && !hauntedState.active;
+        handheldHudEl.classList.toggle('show', active);
+        if (active) {
+          handheldLabelEl.textContent = `${handheldState.label} (${handheldState.usesLeft}/${handheldState.maxUses})`;
+          handheldUseBtn.textContent = `${handheldState.actionText} (左键)`;
+        }
+      }
+      function clearHandheldItem() {
+        while (handheldRoot.children.length > 0) handheldRoot.remove(handheldRoot.children[0]);
+        handheldState.type = null;
+        handheldState.subId = '';
+        handheldState.mesh = null;
+        handheldState.usesLeft = 0;
+        handheldState.animActive = false;
+        handheldState.pendingClear = false;
+        syncHandheldHUD();
+      }
+      function buildHandheldSkewer(name) {
+        const g = new THREE.Group();
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.48, 6), new THREE.MeshStandardMaterial({ color: 0xd6b27c, roughness: 0.8 }));
+        stick.position.y = 0.24;
+        g.add(stick);
+        const chunks = [];
+        const isCorn = name.includes('玉米');
+        const c1 = new THREE.MeshStandardMaterial({ color: isCorn ? 0xfacc15 : 0x9a3412, roughness: 0.42 });
+        const c2 = new THREE.MeshStandardMaterial({ color: isCorn ? 0xf59e0b : 0xb45309, roughness: 0.38 });
+        for (let k = 0; k < 3; k++) {
+          const piece = isCorn
+            ? new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.04, 0.085, 10), k % 2 === 0 ? c1 : c2)
+            : new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.078, 0.068), k % 2 === 0 ? c1 : c2);
+          piece.position.y = 0.18 + k * 0.1;
+          g.add(piece);
+          chunks.push(piece);
+        }
+        g.userData.bbqChunks = chunks;
+        return g;
+      }
+      function equipHandheldItem(type, subId, opts) {
+        clearHandheldItem();
+        handheldState.type = type;
+        handheldState.subId = subId;
+        handheldState.label = (opts && opts.label) || subId;
+        handheldState.maxUses = (opts && opts.maxUses) || 1;
+        handheldState.usesLeft = handheldState.maxUses;
+        handheldState.actionText = (opts && opts.actionText) || '使用';
+        let mesh = null;
+        if (type === 'milktea') {
+          mesh = createRealisticBobaCup(subId, 1.05);
+        } else if (type === 'bbq') {
+          mesh = buildHandheldSkewer(subId);
+        } else if (type === 'vending') {
+          mesh = buildVendingItemMesh(subId, 1.35);
+        }
+        if (mesh) {
+          handheldState.mesh = mesh;
+          handheldRoot.add(mesh);
+        }
+        syncHandheldHUD();
+      }
+      function useHandheldItem() {
+        if (!handheldState.type || handheldState.animActive) return;
+        handheldState.animActive = true;
+        handheldState.animT = 0;
+        handheldState.animDur = handheldState.type === 'vending' ? 0.85 : 0.62;
+        handheldState.usesLeft = Math.max(0, handheldState.usesLeft - 1);
+
+        const wp = new THREE.Vector3();
+        handheldRoot.getWorldPosition(wp);
+        if (handheldState.type === 'milktea') {
+          AudioEngine.playSipSfx();
+          const refs = handheldState.mesh && handheldState.mesh.userData.drinkRefs;
+          const frac = handheldState.usesLeft / handheldState.maxUses;
+          if (refs) {
+            refs.liqPivot.scale.y = Math.max(0.02, frac);
+            refs.liqPivot.visible = frac > 0.01;
+            refs.foamGroup.position.y = 0.02 + frac * 0.292;
+            refs.foamGroup.visible = frac > 0.01;
+            const keepCnt = Math.round((refs.toppings ? refs.toppings.length : 0) * frac);
+            if (refs.toppings) refs.toppings.forEach((tp, idx) => { tp.visible = idx < keepCnt; });
+          }
+          const sparkCol = handheldState.subId === 'strawberry' ? 0xf472b6 : (handheldState.subId === 'matcha' ? 0x4ade80 : (handheldState.subId === 'mulled_wine' ? 0xe11d48 : 0xf59e0b));
+          spawnSparkBurst(wp, sparkCol, 12);
+          if (handheldState.usesLeft <= 0) {
+            handheldState.pendingClear = true;
+            addMyRoomScore(8);
+            showToast(`哇，整杯【${handheldState.label}】已经喝光光啦！（+8分）`, 2200);
+          } else {
+            showToast(`咕嘟一口【${handheldState.label}】！还剩 ${handheldState.usesLeft} 口`, 1400);
+          }
+        } else if (handheldState.type === 'bbq') {
+          AudioEngine.playSnowStep(true, true);
+          const chunks = handheldState.mesh && handheldState.mesh.userData.bbqChunks;
+          if (chunks && chunks.length) {
+            // Eat from top chunk downward
+            const idxToHide = handheldState.usesLeft;
+            if (chunks[idxToHide]) chunks[idxToHide].visible = false;
+          }
+          spawnSparkBurst(wp, 0xff7b00, 14);
+          if (handheldState.usesLeft <= 0) {
+            handheldState.pendingClear = true;
+            addMyRoomScore(10);
+            showToast(`香喷喷！整串【${handheldState.label}】吃得干干净净！（+10分）`, 2100);
+          } else {
+            showToast(`咬下一大口【${handheldState.label}】！还剩 ${handheldState.usesLeft} 口`, 1400);
+          }
+        } else if (handheldState.type === 'vending') {
+          handheldState.pendingClear = true;
+          if (handheldState.subId === 'sparkler') {
+            AudioEngine.playMagicChime();
+            spawnSparkBurst(wp, 0xfde047, 34);
+            showToast('圣诞仙女烟花棒划出绚丽星芒，使用完毕！', 2200);
+          } else if (handheldState.subId === 'gacha_ball') {
+            const bonus = 10 + Math.floor(Math.random() * 36);
+            AudioEngine.playUnlockChime();
+            spawnSparkBurst(wp, 0xc084fc, 32);
+            addMyRoomScore(bonus);
+            showToast(`盲盒扭蛋爆开！幸运开出圣诞惊喜奖励 +${bonus} 积分！`, 2800);
+          } else if (handheldState.subId === 'popcorn') {
+            AudioEngine.playSnowStep(true, true);
+            spawnSparkBurst(wp, 0xfef08a, 22);
+            showToast('捧起焦糖爆米花桶大快朵颐，香脆满足！', 2000);
+          } else {
+            AudioEngine.playSipSfx();
+            spawnSparkBurst(wp, 0x38bdf8, 18);
+            showToast(`一口喝完【${handheldState.label}】，全身暖呼呼！`, 2000);
+          }
+        }
+        syncHandheldHUD();
+      }
+      if (handheldUseBtn) handheldUseBtn.addEventListener('click', useHandheldItem);
+      if (handheldStowBtn) handheldStowBtn.addEventListener('click', clearHandheldItem);
+
+      // --- Milk Tea 4-Flavor Selector Modal ---
+      const MILKTEA_MENU = [
+        { id: 'brown_sugar', name: '黑糖波霸珍珠奶茶', desc: '虎纹挂壁黑糖 + 22 颗 Q 弹珍珠 + 厚奶盖（5口喝完）' },
+        { id: 'strawberry', name: '草莓芝士奶盖', desc: '鲜甜草莓果粒冰沙 + 绵密芝士奶盖（5口喝完）' },
+        { id: 'matcha', name: '宇治抹茶热拿铁', desc: '清香抹茶分层厚乳 + 暖心热气（5口喝完）' },
+        { id: 'mulled_wine', name: '圣诞香料热红酒', desc: '红宝石热红酒 + 鲜橙片与肉桂棒（5口喝完）' }
+      ];
+      const milkteaModal = document.getElementById('milktea-modal');
+      function closeMilkTeaModal() { if (milkteaModal) milkteaModal.classList.remove('open'); }
+      function openMilkTeaModal() {
+        const listEl = document.getElementById('milktea-list');
+        if (listEl) {
+          listEl.innerHTML = '';
+          MILKTEA_MENU.forEach((m) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'vm-item-btn';
+            b.innerHTML = `<div style="font-weight:700;font-size:13px;color:#fbcfe8;">${m.name}</div><div style="font-size:11px;color:#cbd5e1;line-height:1.4;">${m.desc}</div>`;
+            b.addEventListener('click', () => {
+              closeMilkTeaModal();
+              AudioEngine.playMagicChime();
+              equipHandheldItem('milktea', m.id, { label: m.name, maxUses: 5, actionText: '喝一口' });
+              showToast(`现做【${m.name}】已递到手中！左键或点按钮可喝 5 口！`, 2400);
+            });
+            listEl.appendChild(b);
+          });
+        }
+        if (milkteaModal) milkteaModal.classList.add('open');
+      }
+      document.getElementById('milktea-close-btn').addEventListener('click', closeMilkTeaModal);
+      milkteaModal.addEventListener('click', (e) => { if (e.target === milkteaModal) closeMilkTeaModal(); });
+
+      // --- 24H Vending Machine Points Shop Modal + 3D Spiral Drop Animation ---
+      const vendingModal = document.getElementById('vending-modal');
+      let currentVendingIdx = 0;
+      function closeVendingModal() { if (vendingModal) vendingModal.classList.remove('open'); }
+      function openVendingModal(mIdx) {
+        currentVendingIdx = mIdx || 0;
+        const pts = Math.max(myRoomScore, totalUnlockedScore);
+        const scLbl = document.getElementById('vending-score-label');
+        if (scLbl) scLbl.textContent = `当前可用积分：${pts}`;
+        const listEl = document.getElementById('vending-list');
+        if (listEl) {
+          listEl.innerHTML = '';
+          VENDING_ITEMS.forEach((it, idx) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'vm-item-btn';
+            b.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-weight:700;font-size:13px;color:#7dd3fc;">${it.name}</span><span style="font-size:11px;font-weight:700;color:#fde047;">${it.cost} 积分</span></div><div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${it.desc}</div>`;
+            b.addEventListener('click', () => {
+              const curPts = Math.max(myRoomScore, totalUnlockedScore);
+              if (curPts < it.cost) {
+                showToast(`积分不足（需 ${it.cost} 积分，当前 ${curPts}），打气球/种菜/烧烤可赚取积分！`, 2400);
+                return;
+              }
+              // Deduct points cleanly
+              totalUnlockedScore = Math.max(0, totalUnlockedScore - it.cost);
+              myRoomScore = Math.max(0, myRoomScore - it.cost);
+              try { localStorage.setItem('xmas3d_total_score', String(totalUnlockedScore)); } catch (_) {}
+              updateRoomScore(MP.myId, MP.myNick || '我', myRoomScore, false);
+              closeVendingModal();
+              // Trigger 3D spiral coil spin + item falling animation in the vending machine!
+              const vm = vendingMachines[currentVendingIdx] || vendingMachines[0];
+              if (activeVendingDrop && activeVendingDrop.mesh && activeVendingDrop.parent) {
+                activeVendingDrop.parent.remove(activeVendingDrop.mesh);
+              }
+              const dropMesh = buildVendingItemMesh(it.id, 1.05);
+              dropMesh.position.set(-0.16, 1.72, 0.49);
+              vm.group.add(dropMesh);
+              activeVendingDrop = { vm, parent: vm.group, mesh: dropMesh, item: it, coil: vm.coils[idx % vm.coils.length], t: 0 };
+              AudioEngine.playMagicChime();
+              showToast(`已扣除 ${it.cost} 积分！正在螺旋出货【${it.name}】……`, 1500);
+            });
+            listEl.appendChild(b);
+          });
+        }
+        if (vendingModal) vendingModal.classList.add('open');
+      }
+      document.getElementById('vending-close-btn').addEventListener('click', closeVendingModal);
+      vendingModal.addEventListener('click', (e) => { if (e.target === vendingModal) closeVendingModal(); });
+
+      // --- 24-Crop Selectable Farm Seed Modal ---
+      const farmSeedModal = document.getElementById('farm-seed-modal');
+      let pendingFarmPlot = null;
+      let farmSeedCat = 'veg';
+      function closeFarmSeedModal() { if (farmSeedModal) farmSeedModal.classList.remove('open'); }
+      function renderFarmSeedGrid() {
+        const listEl = document.getElementById('farm-seed-list');
+        const dexLbl = document.getElementById('farm-dex-label');
+        if (dexLbl) dexLbl.textContent = `图鉴已收获 ${unlockedCropSet.size} / ${CROP_TYPES.length}`;
+        document.getElementById('farm-tab-veg').classList.toggle('active', farmSeedCat === 'veg');
+        document.getElementById('farm-tab-fruit').classList.toggle('active', farmSeedCat === 'fruit');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        CROP_TYPES.forEach((ct, idx) => {
+          if (ct.cat !== farmSeedCat) return;
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'vm-item-btn';
+          const hex = '#' + ct.col.toString(16).padStart(6, '0');
+          const doneTag = unlockedCropSet.has(idx) ? '<span style="color:#4ade80;font-size:10px;">已收获</span>' : '<span style="color:#94a3b8;font-size:10px;">+' + ct.pts + '分</span>';
+          b.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px;"><span style="width:10px;height:10px;border-radius:50%;background:${hex};display:inline-block;"></span>${ct.name}</span>${doneTag}</div>`;
+          b.addEventListener('click', () => {
+            if (!pendingFarmPlot) return;
+            const fp = pendingFarmPlot;
+            fp.cropIdx = idx;
+            fp.stage = 1;
+            rebuildFarmPlotVisual(fp);
+            saveFarmState();
+            const wp = new THREE.Vector3();
+            fp.group.getWorldPosition(wp); wp.y += 0.6;
+            AudioEngine.playSnowStep(true, false);
+            spawnSparkBurst(wp, ct.col, 14);
+            closeFarmSeedModal();
+            showToast(`已播下【${ct.name}】种子！再点击菜畦浇水即可成熟！`, 1900);
+          });
+          listEl.appendChild(b);
+        });
+      }
+      function openFarmSeedModal(fp) {
+        pendingFarmPlot = fp;
+        renderFarmSeedGrid();
+        if (farmSeedModal) farmSeedModal.classList.add('open');
+      }
+      document.getElementById('farm-tab-veg').addEventListener('click', () => { farmSeedCat = 'veg'; renderFarmSeedGrid(); });
+      document.getElementById('farm-tab-fruit').addEventListener('click', () => { farmSeedCat = 'fruit'; renderFarmSeedGrid(); });
+      document.getElementById('farm-seed-close-btn').addEventListener('click', closeFarmSeedModal);
+      farmSeedModal.addEventListener('click', (e) => { if (e.target === farmSeedModal) closeFarmSeedModal(); });
 
       // ============================================================
       // 23. THEME, STOCKING MODAL & UI WIRING
@@ -13764,6 +14382,91 @@
           m.life -= dt * 0.85;
           m.tailMat.opacity = Math.max(0, m.life * 0.75);
           if (m.life <= 0) { scene.remove(m.group); meteors.splice(i, 1); }
+        }
+
+        // ---- VENDING MACHINE 3D SPIRAL DROP ANIMATION ----
+        if (activeVendingDrop) {
+          activeVendingDrop.t += dt;
+          const t = activeVendingDrop.t;
+          if (t < 0.42) {
+            if (activeVendingDrop.coil) activeVendingDrop.coil.rotation.z += dt * 14.0;
+            activeVendingDrop.mesh.position.z = 0.49 + (t / 0.42) * 0.14;
+          } else if (t < 0.92) {
+            const p = (t - 0.42) / 0.5;
+            activeVendingDrop.mesh.position.y = 1.72 - p * p * 1.38;
+            activeVendingDrop.mesh.rotation.x = p * Math.PI * 1.4;
+          } else if (t < 1.25) {
+            if (!activeVendingDrop.clunked) {
+              activeVendingDrop.clunked = true;
+              AudioEngine.playBumperCrash();
+              const cwp = new THREE.Vector3(0, 0.4, 0.65);
+              activeVendingDrop.vm.group.localToWorld(cwp);
+              spawnSparkBurst(cwp, activeVendingDrop.item.col, 18);
+            }
+            const p = (t - 0.92) / 0.33;
+            activeVendingDrop.vm.chuteFlap.rotation.x = 0.12 - Math.sin(p * Math.PI) * 0.72;
+            activeVendingDrop.mesh.position.z = 0.63 + p * 0.28;
+          } else {
+            activeVendingDrop.vm.chuteFlap.rotation.x = 0.12;
+            const it = activeVendingDrop.item;
+            activeVendingDrop.parent.remove(activeVendingDrop.mesh);
+            activeVendingDrop = null;
+            equipHandheldItem('vending', it.id, { label: it.name, maxUses: 1, actionText: '使用道具' });
+            showToast(`已拿到【${it.name}】！左键或点右下角按钮使用（使用一次后消失）！`, 2400);
+          }
+        }
+
+        // ---- UNIFIED HANDHELD PROP POSITIONING & 3D ACTION ANIMATIONS ----
+        if (handheldState.type && handheldState.mesh && STATE.viewMode === 'walk' && !hauntedState.active && !photoState.active && !poolState.active) {
+          handheldRoot.visible = true;
+          let animLift = 0, animTiltX = 0, animTiltZ = 0, animSpinY = 0;
+          if (handheldState.animActive) {
+            handheldState.animT += dt;
+            const u = Math.min(1, handheldState.animT / handheldState.animDur);
+            const wave = Math.sin(u * Math.PI);
+            if (handheldState.type === 'vending' && handheldState.subId === 'sparkler') {
+              animLift = wave * 0.14;
+              animTiltZ = Math.sin(u * Math.PI * 5) * 0.55;
+              if (Math.random() < 0.65) {
+                const spW = new THREE.Vector3(); handheldRoot.getWorldPosition(spW);
+                spawnSparkBurst(spW, 0xfde047, 3);
+              }
+            } else if (handheldState.type === 'vending' && handheldState.subId === 'gacha_ball') {
+              animLift = wave * 0.2;
+              animSpinY = u * Math.PI * 6;
+            } else {
+              // Sip / Bite smooth bring-to-mouth tilt!
+              animLift = wave * 0.15;
+              animTiltX = wave * 0.75;
+              animTiltZ = wave * 0.35;
+            }
+            if (u >= 1) {
+              handheldState.animActive = false;
+              if (handheldState.pendingClear) clearHandheldItem();
+            }
+          }
+          if (handheldState.type && handheldState.mesh) {
+            if (STATE.thirdPerson && localFerrisAvatar && localFerrisAvatar.root.visible) {
+              const rHand = new THREE.Vector3(0.32, 0.92 + animLift, 0.36);
+              localFerrisAvatar.root.localToWorld(rHand);
+              handheldRoot.position.copy(rHand);
+              handheldRoot.rotation.set(animTiltX, localFerrisAvatar.root.rotation.y + animSpinY, animTiltZ);
+              handheldRoot.scale.setScalar(0.95);
+            } else {
+              const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+              const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+              const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+              handheldRoot.position.copy(camera.position)
+                .addScaledVector(fwd, 0.62 - animLift * 0.55)
+                .addScaledVector(right, 0.28 - animLift * 0.45)
+                .addScaledVector(up, -0.26 + animLift * 1.15);
+              handheldRoot.quaternion.copy(camera.quaternion);
+              handheldState.mesh.rotation.set(animTiltX, animSpinY, animTiltZ);
+              handheldRoot.scale.setScalar(0.75);
+            }
+          }
+        } else {
+          handheldRoot.visible = false;
         }
 
         renderer.render(scene, camera);

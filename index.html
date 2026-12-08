@@ -1022,6 +1022,47 @@
       background: linear-gradient(90deg, #f59e0b, #fde047);
       transition: width 0.08s linear;
     }
+    #haunted-bat-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: #86efac;
+    }
+    #haunted-bat-bar {
+      width: 44px;
+      height: 7px;
+      border-radius: 3px;
+      border: 1px solid rgba(134, 239, 172, 0.55);
+      background: rgba(15, 23, 42, 0.8);
+      overflow: hidden;
+    }
+    #haunted-bat-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #86efac);
+      transition: width 0.12s linear, background 0.25s ease;
+    }
+    #haunted-bat-fill.low {
+      background: linear-gradient(90deg, #dc2626, #f87171);
+    }
+    #jumpscare-overlay .js-svg { display: none; width: min(92vw, 92vh); height: min(92vw, 92vh); }
+    #jumpscare-overlay.js-theme-0 { background: radial-gradient(circle, rgba(127, 29, 29, 0.85), rgba(5, 0, 2, 0.96)); }
+    #jumpscare-overlay.js-theme-0 #js-svg-0 { display: block; filter: drop-shadow(0 0 42px #ef4444); }
+    #jumpscare-overlay.js-theme-1 { background: radial-gradient(circle, rgba(14, 116, 144, 0.72), rgba(2, 6, 23, 0.96)); }
+    #jumpscare-overlay.js-theme-1 #js-svg-1 { display: block; filter: drop-shadow(0 0 42px #38bdf8); animation: jsStrobeAsylum 0.16s infinite; }
+    #jumpscare-overlay.js-theme-2 { background: radial-gradient(circle, rgba(202, 138, 4, 0.78), rgba(10, 6, 0, 0.96)); }
+    #jumpscare-overlay.js-theme-2 #js-svg-2 { display: block; filter: drop-shadow(0 0 42px #facc15); animation: jsSpinClown 0.28s ease-out infinite; }
+    @keyframes jsStrobeAsylum {
+      0% { transform: translate(-10px, 6px) scale(1.08); filter: invert(0) drop-shadow(0 0 36px #38bdf8); }
+      50% { transform: translate(12px, -8px) scale(1.18); filter: invert(0.18) drop-shadow(0 0 54px #e0f2fe); }
+      100% { transform: translate(-6px, -4px) scale(1.12); filter: invert(0) drop-shadow(0 0 36px #38bdf8); }
+    }
+    @keyframes jsSpinClown {
+      0% { transform: rotate(-14deg) scale(0.95); }
+      50% { transform: rotate(16deg) scale(1.26); }
+      100% { transform: rotate(-10deg) scale(1.06); }
+    }
     #haunted-downed-banner {
       position: fixed;
       bottom: calc(108px + var(--safe-bottom));
@@ -2567,6 +2608,10 @@
       <svg class="haunted-heart" id="hh-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
     </span>
     <div id="haunted-stamina-wrap" title="冲刺体力 (Shift)"><div id="haunted-stamina-fill"></div></div>
+    <span id="haunted-bat-wrap" title="手电电量（沿走廊拾取电池补充）">
+      <div id="haunted-bat-bar"><div id="haunted-bat-fill"></div></div>
+      <span id="haunted-bat-txt">100%</span>
+    </span>
     <span style="opacity:0.4;">|</span>
     <span id="haunted-seals" style="color:#fde047;">封印 0 / 5</span>
     <span style="opacity:0.4;">|</span>
@@ -2649,21 +2694,43 @@
       </div>
     </div>
   </div>
-  <div id="jumpscare-overlay" aria-hidden="true">
-    <svg viewBox="0 0 400 400" style="width:min(92vw,92vh);height:min(92vw,92vh);filter:drop-shadow(0 0 38px #ef4444);">
-      <ellipse cx="200" cy="205" rx="135" ry="165" fill="#e5e7eb" stroke="#111827" stroke-width="8" />
-      <path d="M120 95 L165 150 L140 165 M280 95 L235 150 L260 165" stroke="#450a0a" stroke-width="6" fill="none" />
-      <ellipse cx="145" cy="175" rx="34" ry="44" fill="#030712" />
-      <ellipse cx="255" cy="175" rx="34" ry="44" fill="#030712" />
-      <circle cx="145" cy="178" r="9" fill="#ef4444" />
-      <circle cx="255" cy="178" r="9" fill="#ef4444" />
-      <circle cx="145" cy="178" r="3" fill="#ffffff" />
-      <circle cx="255" cy="178" r="3" fill="#ffffff" />
-      <path d="M145 218 L138 260 M255 218 L264 265" stroke="#991b1b" stroke-width="7" stroke-linecap="round" />
-      <polygon points="200,195 186,232 214,232" fill="#030712" />
-      <ellipse cx="200" cy="296" rx="64" ry="52" fill="#030712" stroke="#7f1d1d" stroke-width="6" />
-      <path d="M148 272 L158 295 L170 270 L182 298 L196 268 L210 298 L224 270 L238 295 L252 272" fill="#f8fafc" />
-      <path d="M155 322 L168 302 L182 325 L198 302 L214 325 L230 302 L245 322" fill="#f8fafc" />
+  <div id="jumpscare-overlay" class="js-theme-0" aria-hidden="true">
+    <!-- Theme 0: Blood Moon Orphanage — Crimson Cracked Nun -->
+    <svg class="js-svg" id="js-svg-0" viewBox="0 0 400 400">
+      <path d="M35 390 Q50 55 200 28 Q350 55 365 390 Z" fill="#180509" stroke="#7f1d1d" stroke-width="8" />
+      <ellipse cx="200" cy="208" rx="122" ry="152" fill="#e5e7eb" stroke="#111827" stroke-width="7" />
+      <path d="M115 98 L162 152 L138 170 M285 98 L238 152 L262 170" stroke="#7f1d1d" stroke-width="6" fill="none" />
+      <ellipse cx="148" cy="176" rx="32" ry="42" fill="#030712" />
+      <ellipse cx="252" cy="176" rx="32" ry="42" fill="#030712" />
+      <circle cx="148" cy="178" r="10" fill="#ef4444" /><circle cx="252" cy="178" r="10" fill="#ef4444" />
+      <circle cx="148" cy="178" r="3" fill="#ffffff" /><circle cx="252" cy="178" r="3" fill="#ffffff" />
+      <path d="M148 218 L140 278 M252 218 L262 282" stroke="#991b1b" stroke-width="9" stroke-linecap="round" />
+      <ellipse cx="200" cy="296" rx="68" ry="50" fill="#030712" stroke="#991b1b" stroke-width="7" />
+      <path d="M144 274 L156 298 L170 270 L185 300 L200 268 L215 300 L230 270 L244 298 L256 274" fill="#f8fafc" />
+    </svg>
+    <!-- Theme 1: Arctic Abandoned Asylum — Bandaged Patient Strobe -->
+    <svg class="js-svg" id="js-svg-1" viewBox="0 0 400 400">
+      <ellipse cx="200" cy="204" rx="132" ry="164" fill="#cbd5e1" stroke="#0f172a" stroke-width="8" />
+      <path d="M72 132 L328 112 M68 175 L332 195 M74 235 L326 218 M88 286 L314 272" stroke="#94a3b8" stroke-width="18" stroke-linecap="round" />
+      <path d="M90 142 L310 124 M85 245 L315 228" stroke="#7f1d1d" stroke-width="6" opacity="0.7" />
+      <ellipse cx="246" cy="174" rx="38" ry="30" fill="#020617" stroke="#38bdf8" stroke-width="4" />
+      <circle cx="246" cy="174" r="14" fill="#ef4444" /><circle cx="246" cy="174" r="5" fill="#ffffff" />
+      <rect x="128" y="268" width="144" height="58" rx="16" fill="#020617" stroke="#64748b" stroke-width="6" />
+      <path d="M142 268 L142 326 M172 268 L172 326 M200 268 L200 326 M228 268 L228 326 M258 268 L258 326" stroke="#e2e8f0" stroke-width="5" />
+    </svg>
+    <!-- Theme 2: Midnight Cursed Toy Factory — Split-Face Wind-up Clown -->
+    <svg class="js-svg" id="js-svg-2" viewBox="0 0 400 400">
+      <polygon points="60,360 110,285 160,350 200,285 240,350 290,285 340,360" fill="#eab308" stroke="#111827" stroke-width="6" />
+      <circle cx="200" cy="196" r="134" fill="#fefce8" stroke="#111827" stroke-width="8" />
+      <path d="M200 62 L192 145 L210 215 L196 330" stroke="#0f172a" stroke-width="9" fill="none" />
+      <circle cx="144" cy="166" r="32" fill="#030712" stroke="#facc15" stroke-width="5" />
+      <circle cx="256" cy="166" r="32" fill="#030712" stroke="#ef4444" stroke-width="5" />
+      <circle cx="144" cy="166" r="16" fill="none" stroke="#facc15" stroke-width="4" />
+      <circle cx="256" cy="166" r="16" fill="none" stroke="#ef4444" stroke-width="4" />
+      <circle cx="144" cy="166" r="6" fill="#ef4444" /><circle cx="256" cy="166" r="6" fill="#facc15" />
+      <circle cx="200" cy="210" r="18" fill="#dc2626" />
+      <path d="M110 245 Q200 342 290 245 Q200 296 110 245 Z" fill="#030712" stroke="#dc2626" stroke-width="7" />
+      <path d="M128 258 L145 288 L164 265 L182 296 L200 268 L218 296 L236 265 L255 288 L272 258" fill="#fef08a" />
     </svg>
   </div>
   <div class="photo-letterbox" id="photo-lb-top"></div>
@@ -8551,13 +8618,27 @@
         downed: false,
         downedLeft: 0,
         remoteDowned: {},
-        nearDownedPeerId: null
+        nearDownedPeerId: null,
+        battery: 100,
+        batteries: [],
+        gears: [],
+        jackBoxes: []
       };
       function syncHauntedHpUI() {
         for (let i = 1; i <= 3; i++) {
           const el = document.getElementById('hh-' + i);
           if (el) el.classList.toggle('lost', i > hauntedState.hp);
         }
+      }
+      function syncHauntedBatteryUI() {
+        const pct = Math.max(0, Math.min(100, Math.round(hauntedState.battery)));
+        const fill = document.getElementById('haunted-bat-fill');
+        const txt = document.getElementById('haunted-bat-txt');
+        if (fill) {
+          fill.style.width = `${pct}%`;
+          fill.classList.toggle('low', pct <= 22);
+        }
+        if (txt) txt.textContent = `${pct}%`;
       }
       function createBloodDecalTex() {
         const c = document.createElement('canvas'); c.width = 128; c.height = 128;
@@ -8597,42 +8678,75 @@
         const s = String(Math.floor(sec % 60)).padStart(2, '0');
         return `${m}:${s}`;
       }
-      function createHorrorWallTex(baseHex) {
+      function createHorrorWallTex(baseHex, scIdx) {
         const c = document.createElement('canvas'); c.width = 256; c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#' + baseHex.toString(16).padStart(6, '0');
-        ctx.fillRect(0, 0, 256, 256);
-        // Weathered gothic brick courses
-        ctx.strokeStyle = 'rgba(0,0,0,0.52)'; ctx.lineWidth = 3;
-        for (let y = 0; y < 256; y += 32) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
-          const off = ((y / 32) % 2) * 32;
-          for (let x = off; x < 256; x += 64) {
-            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 32); ctx.stroke();
+        if (scIdx === 0) {
+          // Theme 0: Victorian Orphanage burgundy wallpaper + dark wood wainscoting
+          ctx.fillStyle = '#2d0c16'; ctx.fillRect(0, 0, 256, 164);
+          ctx.fillStyle = '#1f100b'; ctx.fillRect(0, 164, 256, 92);
+          ctx.fillStyle = '#4a1b26';
+          for (let x = 0; x < 256; x += 24) ctx.fillRect(x, 0, 8, 164);
+          ctx.fillStyle = '#3b1e12'; ctx.fillRect(0, 158, 256, 10);
+          ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 3;
+          for (let x = 16; x < 256; x += 48) ctx.strokeRect(x, 176, 36, 68);
+          ctx.fillStyle = 'rgba(130, 12, 20, 0.42)';
+          for (let d = 0; d < 5; d++) ctx.fillRect(28 + d * 48, 24 + (d % 3) * 20, 5, 85);
+        } else if (scIdx === 1) {
+          // Theme 1: Arctic Abandoned Asylum peeling cold-teal hospital ceramic tiles
+          ctx.fillStyle = '#162832'; ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = 'rgba(7, 15, 22, 0.72)'; ctx.lineWidth = 3;
+          for (let y = 0; y < 256; y += 32) {
+            for (let x = 0; x < 256; x += 32) {
+              ctx.fillStyle = ((x + y) / 32) % 3 === 0 ? '#1d3744' : '#13242d';
+              ctx.fillRect(x + 2, y + 2, 28, 28);
+            }
           }
-        }
-        // Subtle damp grime & dark crimson drip streaks
-        const grime = ctx.createLinearGradient(0, 0, 0, 256);
-        grime.addColorStop(0, 'rgba(0,0,0,0.38)'); grime.addColorStop(0.5, 'rgba(0,0,0,0.06)'); grime.addColorStop(1, 'rgba(0,0,0,0.55)');
-        ctx.fillStyle = grime; ctx.fillRect(0, 0, 256, 256);
-        ctx.fillStyle = 'rgba(110, 12, 18, 0.34)';
-        for (let d = 0; d < 6; d++) {
-          const dx = 22 + d * 41;
-          ctx.fillRect(dx, 20 + (d % 3) * 28, 4 + (d % 2) * 3, 55 + (d % 4) * 26);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
+          for (let fr = 0; fr < 7; fr++) ctx.fillRect(14 + fr * 36, 0, 8, 95 + (fr % 3) * 45);
+        } else {
+          // Theme 2: Midnight Cursed Toy Factory rusted steel corrugated panels + black-yellow hazard stripe
+          ctx.fillStyle = '#231910'; ctx.fillRect(0, 0, 256, 256);
+          for (let x = 0; x < 256; x += 16) {
+            ctx.fillStyle = (x % 32 === 0) ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.28)';
+            ctx.fillRect(x, 0, 8, 256);
+          }
+          // Black & yellow factory hazard band along lower wall
+          ctx.fillStyle = '#ca8a04'; ctx.fillRect(0, 198, 256, 32);
+          ctx.fillStyle = '#09090b';
+          for (let sx = -32; sx < 288; sx += 32) {
+            ctx.beginPath(); ctx.moveTo(sx, 198); ctx.lineTo(sx + 16, 198); ctx.lineTo(sx + 4, 230); ctx.lineTo(sx - 12, 230); ctx.closePath(); ctx.fill();
+          }
         }
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
         return tex;
       }
-      function createHorrorFloorTex(baseHex) {
+      function createHorrorFloorTex(baseHex, scIdx) {
         const c = document.createElement('canvas'); c.width = 256; c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#' + baseHex.toString(16).padStart(6, '0');
-        ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 4;
-        for (let i = 0; i <= 256; i += 64) {
-          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+        if (scIdx === 0) {
+          // Broken black-and-white checkered orphanage floor
+          for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+            ctx.fillStyle = (r + k) % 2 === 0 ? '#2b2428' : '#120d10';
+            ctx.fillRect(k * 64, r * 64, 64, 64);
+          }
+        } else if (scIdx === 1) {
+          // Cracked frost-stained asylum concrete
+          ctx.fillStyle = '#111c24'; ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.16)'; ctx.lineWidth = 2;
+          for (let i = 0; i <= 256; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+          }
+        } else {
+          // Oil-stained industrial steel grate floor
+          ctx.fillStyle = '#17120d'; ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = 'rgba(202, 138, 4, 0.22)'; ctx.lineWidth = 3;
+          for (let i = 0; i <= 256; i += 32) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+          }
         }
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
@@ -8642,29 +8756,35 @@
 
       function triggerHorrorJumpscare(msg) {
         const now = performance.now();
-        if (now - hauntedState.lastJumpscareAt < 5500) return;
+        if (now - hauntedState.lastJumpscareAt < 4500) return;
         hauntedState.lastJumpscareAt = now;
         AudioEngine.playHorrorJumpscare();
         const ov = document.getElementById('jumpscare-overlay');
         if (ov) {
+          ov.classList.remove('js-theme-0', 'js-theme-1', 'js-theme-2');
+          ov.classList.add('js-theme-' + (hauntedState.scenarioIdx || 0));
           ov.classList.add('active');
-          setTimeout(() => ov.classList.remove('active'), 820);
+          setTimeout(() => ov.classList.remove('active'), 860);
         }
-        if (msg) showToast(msg, 2400);
+        if (msg) showToast(msg, 2500);
       }
 
-      function buildHauntedMaze(sc) {
+      function buildHauntedMaze(sc, scIdx) {
+        const themeId = typeof scIdx === 'number' ? scIdx : 0;
         while (hauntedMazeGroup.children.length > 0) hauntedMazeGroup.remove(hauntedMazeGroup.children[0]);
         hauntedState.walls = [];
         hauntedState.seals = [];
         hauntedState.notes = [];
         hauntedState.ghosts = [];
         hauntedState.candles = [];
+        hauntedState.batteries = [];
+        hauntedState.gears = [];
+        hauntedState.jackBoxes = [];
         hauntedState.sealsFound = 0;
 
         const rows = sc.map.length, cols = sc.map[0].length;
-        const wMat = new THREE.MeshStandardMaterial({ map: createHorrorWallTex(sc.wallCol), roughness: 0.92, metalness: 0.08 });
-        const fMat = new THREE.MeshStandardMaterial({ map: createHorrorFloorTex(sc.floorCol), roughness: 0.95 });
+        const wMat = new THREE.MeshStandardMaterial({ map: createHorrorWallTex(sc.wallCol, themeId), roughness: 0.9, metalness: themeId === 2 ? 0.35 : 0.08 });
+        const fMat = new THREE.MeshStandardMaterial({ map: createHorrorFloorTex(sc.floorCol, themeId), roughness: 0.95 });
         const cMat = new THREE.MeshStandardMaterial({ color: 0x050308, roughness: 1.0 });
         const ironBarMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.45 });
         const candleWaxMat = new THREE.MeshStandardMaterial({ color: 0xe2d9c8, roughness: 0.75 });
@@ -8739,58 +8859,132 @@
                   hauntedMazeGroup.add(bar);
                 }
               }
-              // Creepy corridor horror props: bloody handprints on floor/corners & overturned rusted cots/chairs
-              if ((r * 5 + c * 7) % 13 === 0 && ch === '.') {
-                const bloodDecal = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: bloodDecalTex, transparent: true, opacity: 0.72, depthWrite: false }));
-                bloodDecal.rotation.x = -Math.PI / 2; bloodDecal.rotation.z = (r + c) * 0.9;
-                bloodDecal.position.set(wx + 0.65, 0.02, wz - 0.55);
-                hauntedMazeGroup.add(bloodDecal);
-              }
-              if ((r * 11 + c * 2) % 19 === 0 && ch === '.') {
-                // Overturned rusted metal chair / cot prop tucked against corridor corner
-                const propChair = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.46, 0.52), ironBarMat);
-                propChair.position.set(wx - 1.35, 0.28, wz + 1.35);
-                propChair.rotation.set(0.92, 0.65, 0.4);
-                hauntedMazeGroup.add(propChair);
+              // Theme-Specific High-Detail Corridor Props!
+              if (themeId === 0 && ch === '.') {
+                // Orphanage: blood handprints, tilted iron baby cribs, rocking horses
+                if ((r * 5 + c * 7) % 11 === 0) {
+                  const bloodDecal = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshBasicMaterial({ map: bloodDecalTex, transparent: true, opacity: 0.78, depthWrite: false }));
+                  bloodDecal.rotation.x = -Math.PI / 2; bloodDecal.rotation.z = (r + c) * 0.9;
+                  bloodDecal.position.set(wx + 0.55, 0.02, wz - 0.55);
+                  hauntedMazeGroup.add(bloodDecal);
+                }
+                if ((r * 7 + c * 3) % 15 === 0) {
+                  const crib = new THREE.Group();
+                  crib.position.set(wx - 1.25, 0.32, wz + 1.18); crib.rotation.set(0.22, 0.5, 0.14);
+                  const mat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.58), new THREE.MeshStandardMaterial({ color: 0x450a0a, roughness: 0.92 }));
+                  crib.add(mat);
+                  for (let cr = -2; cr <= 2; cr++) {
+                    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.65, 5), ironBarMat);
+                    bar.position.set(cr * 0.2, 0.32, 0.28);
+                    crib.add(bar);
+                  }
+                  hauntedMazeGroup.add(crib);
+                }
+              } else if (themeId === 1 && ch === '.') {
+                // Arctic Asylum: cold-cyan fluorescent ceiling tubes, rusted hospital beds & IV drip stands
+                if ((r * 3 + c * 5) % 9 === 0) {
+                  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.5, 6), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+                  tube.rotation.z = Math.PI / 2; tube.position.set(wx, 3.68, wz);
+                  hauntedMazeGroup.add(tube);
+                }
+                if ((r * 11 + c * 2) % 15 === 0) {
+                  const bed = new THREE.Group();
+                  bed.position.set(wx - 1.2, 0.34, wz + 1.15); bed.rotation.y = 0.45;
+                  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.14, 0.62), ironBarMat);
+                  const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.44), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 }));
+                  pillow.position.set(-0.38, 0.12, 0);
+                  const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 6), ironBarMat);
+                  ivPole.position.set(0.62, 0.6, 0.22);
+                  bed.add(frame, pillow, ivPole);
+                  hauntedMazeGroup.add(bed);
+                }
+              } else if (themeId === 2 && ch === '.') {
+                // Cursed Toy Factory: rotating 3D rusted gears & spring-loaded Jack-in-the-Box trap crates!
+                if ((r * 5 + c * 3) % 11 === 0) {
+                  const gear = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.11, 6, 10), new THREE.MeshStandardMaterial({ color: 0x78350f, metalness: 0.72, roughness: 0.48 }));
+                  gear.position.set(wx - 1.38, 1.95, wz); gear.rotation.y = Math.PI / 2;
+                  hauntedMazeGroup.add(gear);
+                  hauntedState.gears.push(gear);
+                }
+                if ((r * 7 + c * 11) % 17 === 0) {
+                  const jb = new THREE.Group();
+                  jb.position.set(wx + 1.15, 0.32, wz - 1.15);
+                  const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.6 }));
+                  const popHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xef4444, emissiveIntensity: 0.45 }));
+                  popHead.position.y = 0.05; popHead.visible = false;
+                  jb.add(box, popHead);
+                  hauntedMazeGroup.add(jb);
+                  hauntedState.jackBoxes.push({ group: jb, popHead, x: wx + 1.15, z: wz - 1.15, sprung: false });
+                }
               }
             }
           }
         }
         hauntedState.sealsTotal = hauntedState.seals.length;
 
-        // Spawn 2 TERRIFYING 2.55m tall 3D Horror Apparitions (tattered cloak, cracked skull, gaping jagged-tooth maw, long clawed arms, twitching head)!
+        // Spawn 9 Glowing Collectible 3D Flashlight Batteries across open corridors!
+        const batBodyMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.85, roughness: 0.25 });
+        const batCapMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.6, metalness: 0.7, roughness: 0.2 });
+        const batStep = Math.max(2, Math.floor(openCells.length / 9));
+        for (let bi = 1; bi < openCells.length && hauntedState.batteries.length < 9; bi += batStep) {
+          const cell = openCells[bi];
+          if (Math.hypot(cell.x - startX, cell.z - startZ) < 6.0) continue;
+          const bg = new THREE.Group();
+          bg.position.set(cell.x, 0.72, cell.z);
+          const bCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 12), batBodyMat);
+          const bTop = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.06, 10), batCapMat);
+          bTop.position.y = 0.2;
+          const bGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0x4ade80, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false }));
+          bGlow.scale.set(1.25, 1.25, 1);
+          bg.add(bCyl, bTop, bGlow);
+          hauntedMazeGroup.add(bg);
+          hauntedState.batteries.push({ group: bg, x: cell.x, z: cell.z, collected: false });
+        }
+
+        // Spawn 2 Theme-Specific High-Detail 2.55m 3D Horror Apparitions!
         const clawMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.45 });
         const teethMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
         for (let gIdx = 0; gIdx < 2; gIdx++) {
           const gg = new THREE.Group();
-          const robeMat = new THREE.MeshStandardMaterial({ color: gIdx === 0 ? 0x180509 : 0x090d16, roughness: 0.94 });
+          const robeCol = themeId === 0 ? 0x3b0712 : (themeId === 1 ? 0xdbeafe : 0x422006);
+          const robeMat = new THREE.MeshStandardMaterial({ color: robeCol, roughness: 0.92 });
           const robe = new THREE.Mesh(new THREE.ConeGeometry(0.64, 2.48, 14), robeMat);
           robe.position.y = 1.24;
-          const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.76, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0x050208, roughness: 0.96 }));
+          const mantleCol = themeId === 0 ? 0x090206 : (themeId === 1 ? 0x94a3b8 : 0xeab308);
+          const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.76, 0.82, 12), new THREE.MeshStandardMaterial({ color: mantleCol, roughness: 0.88 }));
           mantle.position.y = 1.92;
-          // Separate twitching head pivot!
           const headPivot = new THREE.Group();
           headPivot.position.set(0, 2.48, 0);
-          const skullMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.78 });
+          const skullMat = new THREE.MeshStandardMaterial({ color: themeId === 2 ? 0xfefce8 : 0xd6d3d1, roughness: 0.76 });
           const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), skullMat);
           head.scale.set(0.88, 1.22, 0.96);
           const sockMat = new THREE.MeshBasicMaterial({ color: 0x020617 });
           const sL = new THREE.Mesh(new THREE.SphereGeometry(0.092, 8, 6), sockMat); sL.position.set(-0.11, 0.06, 0.25);
           const sR = sL.clone(); sR.position.x = 0.11;
-          const eL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff1e1e }));
+          const eyeCol = themeId === 1 ? 0x38bdf8 : (themeId === 2 ? 0xfacc15 : 0xff1e1e);
+          const eL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 6, 6), new THREE.MeshBasicMaterial({ color: eyeCol }));
           eL.position.set(-0.11, 0.06, 0.32);
           const eR = eL.clone(); eR.position.x = 0.11;
-          // Gaping black screaming mouth with jagged white fangs
           const maw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), sockMat);
           maw.scale.set(0.95, 1.35, 0.55); maw.position.set(0, -0.18, 0.24);
           headPivot.add(head, sL, sR, eL, eR, maw);
           for (let tf = -2; tf <= 2; tf++) {
             const fang = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.065, 5), teethMat);
-            fang.rotation.x = Math.PI;
-            fang.position.set(tf * 0.042, -0.1, 0.31);
+            fang.rotation.x = Math.PI; fang.position.set(tf * 0.042, -0.1, 0.31);
             headPivot.add(fang);
           }
-          // Elongated crooked arms + 3 sharp bone claws per hand reaching forward
+          let windupKey = null;
+          if (themeId === 2) {
+            // Toy Factory Clown: red nose + spinning oversized golden wind-up key on its back!
+            const cNose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+            cNose.position.set(0, -0.02, 0.33); headPivot.add(cNose);
+            windupKey = new THREE.Group();
+            windupKey.position.set(0, 1.75, -0.58);
+            const kShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.42, 8), fwGoldMat); kShaft.rotation.x = Math.PI / 2;
+            const kLoop = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 16), fwGoldMat); kLoop.position.z = -0.22;
+            windupKey.add(kShaft, kLoop);
+            gg.add(windupKey);
+          }
           const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.032, 1.35, 7), robeMat);
           armL.position.set(-0.48, 1.88, 0.52); armL.rotation.x = Math.PI * 0.46; armL.rotation.z = 0.22;
           const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.032, 1.35, 7), robeMat);
@@ -8798,18 +8992,18 @@
           [-0.56, 0.56].forEach((cx) => {
             for (let cl = -1; cl <= 1; cl++) {
               const claw = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.22, 5), clawMat);
-              claw.rotation.x = Math.PI * 0.48;
-              claw.position.set(cx + cl * 0.04, 1.86, 1.18);
+              claw.rotation.x = Math.PI * 0.48; claw.position.set(cx + cl * 0.04, 1.86, 1.18);
               gg.add(claw);
             }
           });
-          const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xb91c1c, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }));
+          const auraCol = themeId === 1 ? 0x0284c7 : (themeId === 2 ? 0xeab308 : 0xb91c1c);
+          const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: auraCol, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }));
           aura.position.set(0, 1.95, 0); aura.scale.set(2.8, 3.6, 1);
           gg.add(robe, mantle, headPivot, armL, armR, aura);
           const spawnCell = openCells[Math.floor(openCells.length * (0.45 + gIdx * 0.35))] || openCells[0];
           gg.position.set(spawnCell.x, 0, spawnCell.z);
           hauntedMazeGroup.add(gg);
-          hauntedState.ghosts.push({ group: gg, headPivot, x: spawnCell.x, z: spawnCell.z, targetIdx: (gIdx * 9) % openCells.length, openCells });
+          hauntedState.ghosts.push({ group: gg, headPivot, windupKey, x: spawnCell.x, z: spawnCell.z, targetIdx: (gIdx * 9) % openCells.length, openCells });
         }
 
         return { startX, startZ };
@@ -8870,6 +9064,8 @@
         hauntedState.torchOn = true;
         hauntedState.hp = 3;
         hauntedState.stamina = 100;
+        hauntedState.battery = 100;
+        syncHauntedBatteryUI();
         hauntedState.downed = false;
         hauntedState.downedLeft = 0;
         hauntedState.invulnUntil = performance.now() + 2000;
@@ -8895,7 +9091,7 @@
         hauntedState.wasMusicPlaying = !!(typeof MusicPlayer !== 'undefined' && MusicPlayer.playing);
         if (hauntedState.wasMusicPlaying) MusicPlayer.pause(true);
 
-        const { startX, startZ } = buildHauntedMaze(sc);
+        const { startX, startZ } = buildHauntedMaze(sc, scIdx);
         walkCtrl.pos.set(startX, HAUNTED_BASE_Y + walkCtrl.eyeHeight, startZ);
         walkCtrl.yaw = Math.PI;
         walkCtrl.pitch = 0;
@@ -8954,6 +9150,10 @@
       if (hauntedReviveBtn) hauntedReviveBtn.addEventListener('click', tryReviveDownedTeammate);
       document.getElementById('haunted-exit-btn').addEventListener('click', () => exitHauntedMansion(false));
       document.getElementById('haunted-torch-btn').addEventListener('click', (e) => {
+        if (!hauntedState.torchOn && hauntedState.battery <= 0.5) {
+          showToast('手电已没电！快沿走廊寻找绿色发光电池补充！', 2000);
+          return;
+        }
         hauntedState.torchOn = !hauntedState.torchOn;
         e.currentTarget.textContent = hauntedState.torchOn ? '手电: 开' : '手电: 关';
       });
@@ -14231,6 +14431,53 @@
           horrorTorch.position.copy(camera.position);
           horrorTorchTarget.position.copy(camera.position).addScaledVector(lookD, 10);
 
+          // Flashlight battery drain (2.2%/s when ON; pauses when OFF) + 3D Battery Pickups (+45%)
+          if (hauntedState.torchOn && hauntedState.battery > 0) {
+            hauntedState.battery = Math.max(0, hauntedState.battery - dt * 2.2);
+            syncHauntedBatteryUI();
+            if (hauntedState.battery <= 0) {
+              hauntedState.torchOn = false;
+              const tb = document.getElementById('haunted-torch-btn'); if (tb) tb.textContent = '手电: 没电';
+              showToast('手电筒没电熄灭了！快在走廊寻找绿色发光电池！', 2800);
+            }
+          }
+          if (hauntedState.batteries && hauntedState.batteries.length) {
+            for (let bi = 0; bi < hauntedState.batteries.length; bi++) {
+              const bat = hauntedState.batteries[bi];
+              if (bat.collected) continue;
+              bat.group.rotation.y += dt * 2.1;
+              bat.group.position.y = 0.72 + Math.sin(elapsed * 3.0 + bi) * 0.08;
+              if (Math.hypot(walkCtrl.pos.x - bat.x, walkCtrl.pos.z - bat.z) < 1.85) {
+                bat.collected = true;
+                bat.group.visible = false;
+                const wasDead = hauntedState.battery <= 0.5;
+                hauntedState.battery = Math.min(100, hauntedState.battery + 45);
+                if (wasDead) {
+                  hauntedState.torchOn = true;
+                  const tb = document.getElementById('haunted-torch-btn'); if (tb) tb.textContent = '手电: 开';
+                }
+                syncHauntedBatteryUI();
+                AudioEngine.playUnlockChime();
+                showToast(`拾取电池！手电电量恢复至 ${Math.round(hauntedState.battery)}%！`, 1800);
+              }
+            }
+          }
+          // Theme 2 Toy Factory spinning gears & spring-loaded Jack-in-the-Box scare traps!
+          if (hauntedState.gears && hauntedState.gears.length) {
+            for (let gi = 0; gi < hauntedState.gears.length; gi++) hauntedState.gears[gi].rotation.z += dt * (gi % 2 === 0 ? 1.4 : -1.1);
+          }
+          if (hauntedState.jackBoxes && hauntedState.jackBoxes.length) {
+            for (let ji = 0; ji < hauntedState.jackBoxes.length; ji++) {
+              const jb = hauntedState.jackBoxes[ji];
+              if (!jb.sprung && Math.hypot(walkCtrl.pos.x - jb.x, walkCtrl.pos.z - jb.z) < 2.6) {
+                jb.sprung = true;
+                jb.popHead.visible = true;
+                jb.popHead.position.y = 0.78;
+                triggerHorrorJumpscare('惊吓玩具箱突然弹开！发条小丑就在附近！');
+              }
+            }
+          }
+
           // Collect glowing seals on proximity
           hauntedState.seals.forEach((s) => {
             if (s.collected) return;
@@ -14284,6 +14531,7 @@
               g.headPivot.rotation.z = Math.sin(elapsed * 14.0 + g.x) * (chase ? 0.28 : 0.1);
               g.headPivot.rotation.x = chase ? Math.sin(elapsed * 9.0) * 0.15 : 0;
             }
+            if (g.windupKey) g.windupKey.rotation.z += dt * (chase ? 8.5 : 3.2);
             if (dToPlayer < 1.75 && !hauntedState.downed && nowMs > hauntedState.invulnUntil) {
               hauntedState.hp = Math.max(0, hauntedState.hp - 1);
               hauntedState.invulnUntil = nowMs + 2600;
@@ -14361,14 +14609,18 @@
               hauntedState.lastHeartbeatAt = nowMs;
               AudioEngine.playHeartbeat();
             }
-            if (!hauntedState.torchOn || nowMs < hauntedState.blackoutUntil) {
+            const lowBat = hauntedState.battery < 20;
+            const maxBeam = hauntedState.downed ? 1.5 : (lowBat ? 1.75 : 3.4);
+            if (!hauntedState.torchOn || hauntedState.battery <= 0 || nowMs < hauntedState.blackoutUntil) {
               horrorTorch.intensity = 0;
             } else {
-              horrorTorch.intensity = Math.random() < danger * 0.42 ? 0.2 : (hauntedState.downed ? 1.5 : 3.4);
+              horrorTorch.intensity = Math.random() < (danger * 0.42 + (lowBat ? 0.25 : 0)) ? 0.2 : maxBeam;
             }
           } else {
             if (hvEl) hvEl.style.opacity = '0.18';
-            horrorTorch.intensity = hauntedState.torchOn ? 3.4 : 0;
+            const lowBat = hauntedState.battery < 20;
+            if (!hauntedState.torchOn || hauntedState.battery <= 0) horrorTorch.intensity = 0;
+            else horrorTorch.intensity = (lowBat && Math.random() < 0.2) ? 0.35 : (lowBat ? 1.85 : 3.4);
           }
 
           // Check Victory Escape Portal!

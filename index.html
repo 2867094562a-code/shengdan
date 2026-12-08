@@ -7090,23 +7090,41 @@
         }
       }
 
-      const SNOWBALL_COOLDOWN_MS = 750;
+      const SNOWBALL_MAX_BURST = 5;
+      const SNOWBALL_RELOAD_MS = 2500;
+      const SNOWBALL_IDLE_REFILL_MS = 1800;
+      const SNOWBALL_MIN_GAP_MS = 140;
+      let snowballBurstLeft = SNOWBALL_MAX_BURST;
+      let snowballReloadUntil = 0;
       let lastSnowballAt = 0;
+      let lastCdToastAt = 0;
       let snowballCdTimer = null;
 
       function updateSnowballCooldownUI() {
         const btn = document.getElementById('mobile-snowball-btn');
         if (!btn) return;
         const span = btn.querySelector('span');
-        const remain = lastSnowballAt + SNOWBALL_COOLDOWN_MS - performance.now();
-        if (remain > 30) {
+        const now = performance.now();
+        if (now < snowballReloadUntil) {
+          const remain = snowballReloadUntil - now;
           btn.classList.add('cooling');
           if (span) span.textContent = (remain / 1000).toFixed(1) + 's';
-          snowballCdTimer = setTimeout(updateSnowballCooldownUI, 80);
+          snowballCdTimer = setTimeout(updateSnowballCooldownUI, 90);
         } else {
+          if (snowballReloadUntil > 0 && now >= snowballReloadUntil) {
+            snowballReloadUntil = 0;
+            snowballBurstLeft = SNOWBALL_MAX_BURST;
+          }
           btn.classList.remove('cooling');
-          if (span) span.textContent = '雪球';
-          snowballCdTimer = null;
+          if (snowballBurstLeft < SNOWBALL_MAX_BURST && now - lastSnowballAt >= SNOWBALL_IDLE_REFILL_MS) {
+            snowballBurstLeft = SNOWBALL_MAX_BURST;
+          }
+          if (span) span.textContent = snowballBurstLeft < SNOWBALL_MAX_BURST ? `雪球 ${snowballBurstLeft}` : '雪球';
+          if (snowballBurstLeft < SNOWBALL_MAX_BURST) {
+            snowballCdTimer = setTimeout(updateSnowballCooldownUI, 220);
+          } else {
+            snowballCdTimer = null;
+          }
         }
       }
 
@@ -7114,8 +7132,24 @@
         if (poolState.active) return;
         const now = performance.now();
         if (now < STATE.frozenUntil) return;
-        if (now - lastSnowballAt < SNOWBALL_COOLDOWN_MS) return;
+        if (now < snowballReloadUntil) {
+          if (now - lastCdToastAt > 900) {
+            lastCdToastAt = now;
+            const sec = ((snowballReloadUntil - now) / 1000).toFixed(1);
+            showToast(`正在搓新雪球，请稍等 ${sec} 秒...`, 900);
+          }
+          return;
+        }
+        if (now - lastSnowballAt < SNOWBALL_MIN_GAP_MS) return;
+        if (snowballReloadUntil > 0 || now - lastSnowballAt >= SNOWBALL_IDLE_REFILL_MS) {
+          snowballReloadUntil = 0;
+          snowballBurstLeft = SNOWBALL_MAX_BURST;
+        }
         lastSnowballAt = now;
+        snowballBurstLeft = Math.max(0, snowballBurstLeft - 1);
+        if (snowballBurstLeft <= 0) {
+          snowballReloadUntil = now + SNOWBALL_RELOAD_MS;
+        }
         if (snowballCdTimer) clearTimeout(snowballCdTimer);
         updateSnowballCooldownUI();
         const dir = new THREE.Vector3();

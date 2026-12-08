@@ -2486,6 +2486,24 @@
           <button class="chip-btn" data-avatar="treesprite">金星圣诞树精</button>
         </div>
       </div>
+      <div class="panel-row">
+        <span class="panel-label"><svg class="ico"><use href="#ic-spark" /></svg>头饰装扮</span>
+        <div class="chip-group" id="head-acc-group">
+          <button class="chip-btn active" data-head="none" type="button">无</button>
+          <button class="chip-btn" data-head="crown" type="button">鎏金皇冠(150分)</button>
+          <button class="chip-btn" data-head="antlers" type="button">发光鹿角(350分)</button>
+          <button class="chip-btn" data-head="bow" type="button">蝴蝶结光环(600分)</button>
+        </div>
+      </div>
+      <div class="panel-row">
+        <span class="panel-label"><svg class="ico"><use href="#ic-spark" /></svg>背饰装扮</span>
+        <div class="chip-group" id="back-acc-group">
+          <button class="chip-btn active" data-back="none" type="button">无</button>
+          <button class="chip-btn" data-back="wings" type="button">冰晶羽翼(250分)</button>
+          <button class="chip-btn" data-back="cape" type="button">极光披风(500分)</button>
+          <button class="chip-btn" data-back="rocket" type="button">礼盒火箭(800分)</button>
+        </div>
+      </div>
 
       <div id="mp-lobby-controls" style="display:flex; flex-direction:column; gap:10px;">
         <div class="panel-row">
@@ -3417,6 +3435,27 @@
         },
 
         // Verified real online firework audio pack (lift whoosh, deep shell boom, crackle pop)
+        playBalloonPop() {
+          if (!STATE.sfxEnabled) return;
+          try {
+            const a = new Audio('https://assets.mixkit.co/active_storage/sfx/2356/2356-preview.mp3');
+            a.preload = 'auto'; a.playsInline = true; a.volume = 0.78;
+            a.playbackRate = 0.92 + Math.random() * 0.22;
+            const p = a.play();
+            if (p && p.catch) p.catch(() => this.playSnowThud());
+          } catch (_) { this.playSnowThud(); }
+        },
+
+        playUnlockChime() {
+          if (!STATE.sfxEnabled) return;
+          try {
+            const a = new Audio('https://assets.mixkit.co/active_storage/sfx/3108/3108-preview.mp3');
+            a.preload = 'auto'; a.playsInline = true; a.volume = 0.75;
+            const p = a.play();
+            if (p && p.catch) p.catch(() => this.playMagicChime());
+          } catch (_) { this.playMagicChime(); }
+        },
+
         fwAudioUrls: {
           lift: [
             'https://s3-us-west-2.amazonaws.com/s.cdpn.io/329180/lift1.mp3',
@@ -3555,7 +3594,7 @@
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(THEMES.classic.fog, 0.0052);
 
-      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 460);
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 560);
 
       const renderer = new THREE.WebGLRenderer({
         antialias: !isMobile,
@@ -3650,9 +3689,9 @@
       // 3-Layer Sweeping Aurora Curtains scaled for 5x map
       const auroraCurtains = [];
       [
-        { radius: 96, height: 30, y: 34, arc: Math.PI * 1.88, rotY: -Math.PI * 0.75, speed: 0.45, seed: 1.0 },
-        { radius: 118, height: 36, y: 40, arc: Math.PI * 1.96, rotY: -Math.PI * 0.92, speed: 0.32, seed: 2.7 },
-        { radius: 88, height: 26, y: 36, arc: Math.PI * 1.72, rotY: -Math.PI * 0.55, speed: 0.58, seed: 4.9 }
+        { radius: 132, height: 34, y: 38, arc: Math.PI * 1.90, rotY: -Math.PI * 0.75, speed: 0.45, seed: 1.0 },
+        { radius: 156, height: 42, y: 46, arc: Math.PI * 1.98, rotY: -Math.PI * 0.92, speed: 0.32, seed: 2.7 },
+        { radius: 120, height: 30, y: 40, arc: Math.PI * 1.78, rotY: -Math.PI * 0.55, speed: 0.58, seed: 4.9 }
       ].forEach((cfg) => {
         const geo = new THREE.CylinderGeometry(cfg.radius, cfg.radius * 0.92, cfg.height, 72, 14, true, 0, cfg.arc);
         const mat = new THREE.ShaderMaterial({
@@ -3760,7 +3799,7 @@
       renderSkyLyricCanvas(currentSkyLyricMain, currentSkyLyricSub);
 
       // Curved 3D sky banner floating right inside the Aurora Curtains (visible when looking up!)
-      const skyLyricGeo = new THREE.CylinderGeometry(96, 96, 18.5, 48, 1, true, Math.PI * 0.66, Math.PI * 0.68);
+      const skyLyricGeo = new THREE.CylinderGeometry(132, 132, 22.0, 48, 1, true, Math.PI * 0.66, Math.PI * 0.68);
       // Flip UVs horizontally so text reads left-to-right from inside the dome!
       const uvAttr = skyLyricGeo.attributes.uv;
       for (let i = 0; i < uvAttr.count; i++) uvAttr.setX(i, 1 - uvAttr.getX(i));
@@ -3785,12 +3824,23 @@
       // ============================================================
       // 8. 5X-SIZE SNOWY TERRAIN, FENCE PERIMETER & AIR WALLS
       // ============================================================
-      const FENCE_RADIUS = 82.0;
-      const AIR_WALL_RADIUS = 80.0;
+      const FENCE_RADIUS = 118.0;
+      const AIR_WALL_RADIUS = 115.0;
       const FERRIS_X = 40.0;
       const FERRIS_Z = 34.0;
-      const COASTER_X = 48.0;
-      const COASTER_Z = -40.0;
+      const COASTER_X = 62.0;
+      const COASTER_Z = -46.0;
+      // Reserved flat coordinates for Stages 2-4 Grand Wonderland Districts
+      const CAROUSEL_X = 36.0, CAROUSEL_Z = -64.0;
+      const DROP_X = 76.0, DROP_Z = 8.0;
+      const BUMPER_X = -58.0, BUMPER_Z = -32.0;
+      const RINK_X = -56.0, RINK_Z = 38.0;
+      const HAUNTED_X = -6.0, HAUNTED_Z = 72.0;
+      const FARM_X = -44.0, FARM_Z = 72.0;
+      const BBQ_X = -38.0, BBQ_Z = -2.0;
+      const TEA_X = -38.0, TEA_Z = 22.0;
+      const MILKTEA_X = 28.0, MILKTEA_Z = -26.0;
+      const STORE_X = 32.0, STORE_Z = 4.0;
       const TARGET_X = 18.0;
       const TARGET_Z = 16.0;
       const CABIN_X = -17.5;
@@ -3829,13 +3879,24 @@
         const flatCoaster = THREE.MathUtils.smoothstep(distCoaster, 24.0, 32.0);
         const flatTarget = THREE.MathUtils.smoothstep(distTarget, 7.5, 13.0);
         const hill = Math.sin(x * 0.07) * Math.cos(z * 0.07) * 1.4 + Math.sin(x * 0.038 + z * 0.042) * 1.5;
-        const baseH = hill * flatPlaza * flatCabin * flatSpring * flatLake * flatMarket * flatPav * flatPool * flatFerris * flatCoaster * flatTarget - 0.05;
+        const flatCar = THREE.MathUtils.smoothstep(Math.hypot(x - CAROUSEL_X, z - CAROUSEL_Z), 9.5, 16.0);
+        const flatDrop = THREE.MathUtils.smoothstep(Math.hypot(x - DROP_X, z - DROP_Z), 9.0, 15.0);
+        const flatBump = THREE.MathUtils.smoothstep(Math.hypot(x - BUMPER_X, z - BUMPER_Z), 13.0, 20.0);
+        const flatRink = THREE.MathUtils.smoothstep(Math.hypot(x - RINK_X, z - RINK_Z), 15.0, 22.0);
+        const flatHaunt = THREE.MathUtils.smoothstep(Math.hypot(x - HAUNTED_X, z - HAUNTED_Z), 15.0, 22.0);
+        const flatFarm = THREE.MathUtils.smoothstep(Math.hypot(x - FARM_X, z - FARM_Z), 11.0, 17.0);
+        const flatBbq = THREE.MathUtils.smoothstep(Math.hypot(x - BBQ_X, z - BBQ_Z), 8.5, 14.0);
+        const flatTea = THREE.MathUtils.smoothstep(Math.hypot(x - TEA_X, z - TEA_Z), 8.5, 14.0);
+        const flatMilk = THREE.MathUtils.smoothstep(Math.hypot(x - MILKTEA_X, z - MILKTEA_Z), 9.0, 15.0);
+        const flatStore = THREE.MathUtils.smoothstep(Math.hypot(x - STORE_X, z - STORE_Z), 8.5, 14.0);
+        const flatNew = flatCar * flatDrop * flatBump * flatRink * flatHaunt * flatFarm * flatBbq * flatTea * flatMilk * flatStore;
+        const baseH = hill * flatPlaza * flatCabin * flatSpring * flatLake * flatMarket * flatPav * flatPool * flatFerris * flatCoaster * flatTarget * flatNew - 0.05;
         // Real carved-out sunken hot spring basin (0.92m deep!)
         const basin = (1 - THREE.MathUtils.smoothstep(distSpring, 2.2, 4.55)) * 0.92;
         return baseH - basin;
       }
 
-      const groundGeo = new THREE.PlaneGeometry(320, 320, 104, 104);
+      const groundGeo = new THREE.PlaneGeometry(420, 420, 128, 128);
       groundGeo.rotateX(-Math.PI / 2);
       const gPos = groundGeo.attributes.position;
       for (let i = 0; i < gPos.count; i++) {
@@ -5824,8 +5885,39 @@
         power: 0.65,
         charging: false,
         chargeDir: 1,
-        pottedCount: 0
+        pottedCount: 0,
+        players: [], // [{ id, nick }] up to 2 players: index 0 = 先手, index 1 = 后手
+        turnIdx: 0,
+        scores: [0, 0],
+        shotActive: false,
+        shotPotted: 0,
+        shotScratched: false
       };
+
+      function isMyPoolTurn() {
+        if (poolState.players.length < 2) return true;
+        const cur = poolState.players[poolState.turnIdx];
+        return !cur || cur.id === MP.myId;
+      }
+
+      function updatePoolTurnUI() {
+        const scEl = document.getElementById('pool-score-text');
+        const shootBtn = document.getElementById('pool-shoot-btn');
+        const myTurn = isMyPoolTurn();
+        if (shootBtn) {
+          shootBtn.disabled = !myTurn;
+          shootBtn.style.opacity = myTurn ? '1' : '0.45';
+          shootBtn.textContent = myTurn ? '出杆击球' : '对手回合';
+        }
+        if (!scEl) return;
+        if (poolState.players.length >= 2) {
+          const p0 = poolState.players[0], p1 = poolState.players[1];
+          const turnTag = poolState.turnIdx === 0 ? `先手 ${p0.nick}` : `后手 ${p1.nick}`;
+          scEl.textContent = `先手${p0.nick.slice(0,4)}(${poolState.scores[0]}) : 后手${p1.nick.slice(0,4)}(${poolState.scores[1]}) · 轮到 ${turnTag}`;
+        } else {
+          scEl.textContent = `圣诞台球 · 已进袋 ${poolState.pottedCount} / 15`;
+        }
+      }
       const _poolPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(poolY + PT_H + BALL_R));
       const _poolHitPt = new THREE.Vector3();
 
@@ -5847,8 +5939,10 @@
           }
         }
         poolBalls.forEach((b) => b.mesh.position.set(b.x, PT_H + BALL_R, b.z));
-        const scEl = document.getElementById('pool-score-text');
-        if (scEl) scEl.textContent = '圣诞台球 · 已进袋 0 / 15';
+        poolState.scores = [0, 0];
+        poolState.turnIdx = 0;
+        poolState.shotActive = false;
+        updatePoolTurnUI();
         if (!fromRemote) {
           MP.broadcastEvent({ evt: 'pool_reset' });
           AudioEngine.playPoolClack(0.4);
@@ -5864,6 +5958,13 @@
       }
 
       function shootPoolCue(vx, vz, fromRemote) {
+        if (!fromRemote && !isMyPoolTurn()) {
+          showToast('当前是对手回合，请等对方打完这一杆！', 1400);
+          return;
+        }
+        poolState.shotActive = true;
+        poolState.shotPotted = 0;
+        poolState.shotScratched = false;
         const cue = poolBalls[0];
         if (cue.potted) {
           cue.potted = false; cue.mesh.visible = true; cue.x = -1.18; cue.z = 0;
@@ -5898,13 +5999,18 @@
                 if (b.id === 0) {
                   // Cue ball scratch -> reset to left spot
                   b.potted = false; b.x = -1.18; b.z = 0;
+                  poolState.shotScratched = true;
                   AudioEngine.playPoolClack(0.3);
-                  if (poolState.active) showToast('母球落袋，已自动复位开球点！', 1600);
+                  if (poolState.active) showToast('母球犯规落袋，自动复位并交换击球权！', 1600);
                 } else {
                   b.mesh.visible = false;
                   poolState.pottedCount++;
+                  poolState.shotPotted++;
+                  if (poolState.players.length >= 2) {
+                    poolState.scores[poolState.turnIdx] = (poolState.scores[poolState.turnIdx] || 0) + 1;
+                  }
                   AudioEngine.playMagicChime();
-                  document.getElementById('pool-score-text').textContent = `圣诞台球 · 已进袋 ${poolState.pottedCount} / 15`;
+                  updatePoolTurnUI();
                   if (poolState.active) showToast(`漂亮！进袋第 ${poolState.pottedCount} 颗彩球！`, 1500);
                 }
                 break;
@@ -5953,7 +6059,27 @@
 
         // Position aiming cue stick when active & stationary
         const moving = isPoolMoving();
-        cueGroup.visible = poolState.active && !moving;
+        if (poolState.shotActive && !moving) {
+          poolState.shotActive = false;
+          if (poolState.pottedCount >= 15) {
+            launchFirework(POOL_X, POOL_Z, 0xffe066, false);
+            if (poolState.players.length >= 2) {
+              const s0 = poolState.scores[0], s1 = poolState.scores[1];
+              const winMsg = s0 === s1 ? '双方平局！' : `${(s0 > s1 ? poolState.players[0] : poolState.players[1]).nick} 获胜！`;
+              showToast(`台球清台！${winMsg}（${s0} : ${s1}）`, 3200);
+            }
+          } else if (poolState.players.length >= 2) {
+            if (poolState.shotPotted === 0 || poolState.shotScratched) {
+              poolState.turnIdx = poolState.turnIdx === 0 ? 1 : 0;
+              const nxt = poolState.players[poolState.turnIdx];
+              if (poolState.active && nxt) showToast(`换手！现在轮到 ${poolState.turnIdx === 0 ? '先手' : '后手'} ${nxt.nick} 击球`, 1800);
+            } else if (poolState.active) {
+              showToast('进球奖励连击！继续你的回合！', 1500);
+            }
+            updatePoolTurnUI();
+          }
+        }
+        cueGroup.visible = poolState.active && !moving && isMyPoolTurn();
         if (cueGroup.visible) {
           const cue = poolBalls[0];
           cueGroup.position.set(cue.x, PT_H + BALL_R + 0.01, cue.z);
@@ -5963,18 +6089,43 @@
       }
 
       const poolHud = document.getElementById('pool-hud');
+      function registerPoolPlayer(id, nick) {
+        if (!id) return;
+        if (poolState.players.some((p) => p.id === id)) return;
+        if (poolState.players.length < 2) {
+          poolState.players.push({ id, nick: nick || '旅人' });
+          updatePoolTurnUI();
+        }
+      }
+      function removePoolPlayer(id) {
+        const idx = poolState.players.findIndex((p) => p.id === id);
+        if (idx >= 0) {
+          poolState.players.splice(idx, 1);
+          poolState.turnIdx = 0;
+          updatePoolTurnUI();
+        }
+      }
       function enterPoolGame() {
         if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+        if (typeof forceResetAllJoysticks === 'function') forceResetAllJoysticks();
         poolState.active = true;
         document.body.classList.add('pool-mode');
         poolHud.classList.add('open');
-        showToast('进入圣诞台球模式：滑动屏幕瞄准，调好力度点「出杆击球」！', 2400);
+        registerPoolPlayer(MP.myId, MP.myNick);
+        MP.broadcastEvent({ evt: 'pool_join', id: MP.myId, nick: MP.myNick });
+        updatePoolTurnUI();
+        const roleTxt = poolState.players.length >= 2
+          ? (poolState.players[0].id === MP.myId ? '你是先手（玩家1）' : '你是后手（玩家2）')
+          : '单人练球（好友加入后自动开启先/后手对战）';
+        showToast(`进入圣诞台球：${roleTxt}`, 2400);
       }
       function exitPoolGame() {
         poolState.active = false;
         document.body.classList.remove('pool-mode');
         poolHud.classList.remove('open');
         cueGroup.visible = false;
+        removePoolPlayer(MP.myId);
+        MP.broadcastEvent({ evt: 'pool_leave', id: MP.myId });
       }
 
 
@@ -5991,9 +6142,13 @@
 
       const fwSteelRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.48 });
       const fwGoldMat = new THREE.MeshStandardMaterial({ color: 0xf6c453, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.86, roughness: 0.18 });
+      // Dreamy Cherry-Blossom Pink & Pearl-White Ferris Wheel Palette
+      const fwPinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.22, roughness: 0.28, metalness: 0.35 });
+      const fwPearlMat = new THREE.MeshStandardMaterial({ color: 0xfff5f8, emissive: 0xfbcfe8, emissiveIntensity: 0.25, roughness: 0.22, metalness: 0.42 });
+      const fwBlushSeatMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.72, metalness: 0.08 });
       const fwGlassMat = new THREE.MeshStandardMaterial({
-        color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.1,
-        transparent: true, opacity: 0.20, roughness: 0.08, metalness: 0.38,
+        color: 0xffe4f0, emissive: 0xf9a8d4, emissiveIntensity: 0.12,
+        transparent: true, opacity: 0.20, roughness: 0.06, metalness: 0.35,
         side: THREE.DoubleSide, depthWrite: false
       });
       const fwHubY = 16.0;
@@ -6002,20 +6157,20 @@
       // Grand illuminated boarding deck + sturdy A-frame support towers
       const fwDeck = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.55, 7.2), innerFloorMat);
       fwDeck.position.set(0, 0.28, 0);
-      const fwDeckTrim = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.14, 7.4), fwGoldMat);
+      const fwDeckTrim = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.14, 7.4), fwPearlMat);
       fwDeckTrim.position.set(0, 0.56, 0);
       ferrisGroup.add(fwDeck, fwDeckTrim);
 
       [-1.85, 1.85].forEach((tz) => {
         [-1, 1].forEach((side) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 17.6, 10), fwSteelRed);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 17.6, 10), fwPinkMat);
           leg.position.set(side * 3.8, 8.4, tz);
           leg.rotation.z = side * 0.23;
           ferrisGroup.add(leg);
         });
       });
 
-      const fwAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.4, 14), fwGoldMat);
+      const fwAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4.4, 14), fwPearlMat);
       fwAxle.rotation.x = Math.PI / 2; fwAxle.position.y = fwHubY;
       ferrisGroup.add(fwAxle);
 
@@ -6031,18 +6186,18 @@
 
       // Twin luxury glowing rims + 36 festive neon rim bulbs!
       [-1.15, 1.15].forEach((rz) => {
-        const outerRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius, 0.2, 10, 56), fwGoldMat);
+        const outerRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius, 0.2, 10, 56), fwPearlMat);
         outerRim.position.z = rz;
-        const midRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius * 0.7, 0.12, 8, 42), fwSteelRed);
+        const midRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius * 0.7, 0.12, 8, 42), fwPinkMat);
         midRim.position.z = rz;
-        const innerRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius * 0.36, 0.1, 8, 32), fwGoldMat);
+        const innerRim = new THREE.Mesh(new THREE.TorusGeometry(fwRadius * 0.36, 0.1, 8, 32), fwPearlMat);
         innerRim.position.z = rz;
         ferrisWheelPivot.add(outerRim, midRim, innerRim);
       });
 
       const fwBulbPos = new Float32Array(72 * 3);
       const fwBulbCol = new Float32Array(72 * 3);
-      const fwPal = [0xffe066, 0xff4d6d, 0x38bdf8, 0x34d399, 0xc084fc];
+      const fwPal = [0xf472b6, 0xffffff, 0xfbcfe8, 0xf9a8d4, 0xfef08a];
       for (let i = 0; i < 36; i++) {
         const a = (i / 36) * Math.PI * 2;
         const c = new THREE.Color(fwPal[i % fwPal.length]);
@@ -6065,7 +6220,7 @@
       const ferrisCabins = [];
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2;
-        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, fwRadius * 2, 7), fwGoldMat);
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, fwRadius * 2, 7), fwPearlMat);
         spoke.rotation.z = a;
         ferrisWheelPivot.add(spoke);
 
@@ -6073,12 +6228,12 @@
         cabPivot.position.set(Math.cos(a) * fwRadius, Math.sin(a) * fwRadius, 0);
 
         // Suspension arm + golden crown dome roof
-        const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 8), fwGoldMat);
+        const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 8), fwPearlMat);
         hanger.position.y = -0.25;
-        const cabFloor = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.05, 0.16, 8), fwGoldMat);
+        const cabFloor = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.05, 0.16, 8), fwPearlMat);
         cabFloor.position.y = -2.25;
         // Two Face-to-Face Plush Velvet Benches for 2-Player Opposite Seating!
-        const cabSeatA = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.42), stoolCushionMat);
+        const cabSeatA = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.42), fwBlushSeatMat);
         cabSeatA.position.set(0, -2.04, 0.56);
         const cabSeatB = cabSeatA.clone();
         cabSeatB.position.set(0, -2.04, -0.56);
@@ -6093,12 +6248,12 @@
         // 8 slender golden window mullions around the glass cabin
         for (let m = 0; m < 8; m++) {
           const ma = (m / 8) * Math.PI * 2;
-          const mull = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.68, 6), fwGoldMat);
+          const mull = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.68, 6), fwPearlMat);
           mull.position.set(Math.cos(ma) * 1.12, -1.35, Math.sin(ma) * 1.12);
           cabPivot.add(mull);
         }
 
-        const cabRoof = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.55, 8), fwGoldMat);
+        const cabRoof = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.55, 8), fwPearlMat);
         cabRoof.position.y = -0.28;
         const cabGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe8a3, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
         cabGlow.position.y = -0.75; cabGlow.scale.set(2.4, 2.4, 1);
@@ -6348,24 +6503,34 @@
         { z: -0.45, y: 1.85, pts: 20, r: 0.38, speed: 1.4, amp: 1.15, gold: false },
         { z: -1.45, y: 2.45, pts: 50, r: 0.30, speed: 2.35, amp: 1.65, gold: true }
       ];
+      const balloonColors = [0xff4d6d, 0xf472b6, 0x38bdf8, 0x34d399, 0xc084fc, 0xfb923c, 0xfacc15, 0x60a5fa, 0xfbbf24];
+      const balloonStringMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.72 });
+      let bColorIdx = 0;
       rowConfigs.forEach((rc, rIdx) => {
         for (let c = -1; c <= 1; c++) {
           const piv = new THREE.Group();
           const baseX = c * 1.95;
           piv.position.set(baseX, rc.y, rc.z);
-          const disc = new THREE.Mesh(
-            new THREE.CylinderGeometry(rc.r, rc.r, 0.08, 18),
-            new THREE.MeshStandardMaterial({ map: rc.gold ? bullGoldTex : bullRedTex, roughness: 0.35 })
-          );
-          disc.rotation.x = Math.PI / 2;
-          disc.position.y = rc.r;
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 6), beamMat);
-          post.position.y = 0.1;
-          piv.add(disc, post);
+          const bCol = rc.gold ? 0xfbbf24 : balloonColors[bColorIdx % balloonColors.length];
+          bColorIdx++;
+          const bMat = new THREE.MeshStandardMaterial({
+            color: bCol, emissive: bCol, emissiveIntensity: rc.gold ? 0.35 : 0.18,
+            roughness: 0.16, metalness: 0.18
+          });
+          const balloon = new THREE.Mesh(new THREE.SphereGeometry(rc.r, 16, 14), bMat);
+          balloon.scale.set(0.92, 1.18, 0.92);
+          balloon.position.y = rc.r * 1.25;
+          const shine = new THREE.Mesh(new THREE.SphereGeometry(rc.r * 0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 }));
+          shine.position.set(-rc.r * 0.32, rc.r * 1.52, rc.r * 0.56);
+          const knot = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.1, 7), bMat);
+          knot.position.y = rc.r * 0.12;
+          const tether = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 5), balloonStringMat);
+          tether.position.y = -0.18;
+          piv.add(balloon, shine, knot, tether);
           targetGroup.add(piv);
           shootingTargets.push({
-            pivot: piv, baseX, y: rc.y, z: rc.z, r: rc.r,
-            pts: rc.pts, speed: rc.speed, amp: rc.amp,
+            pivot: piv, baseX, y: rc.y, z: rc.z, r: rc.r * 1.08,
+            pts: rc.pts, speed: rc.speed, amp: rc.amp, color: bCol,
             phase: rIdx * 1.7 + c * 1.2,
             down: false, downProg: 0
           });
@@ -6512,7 +6677,9 @@
         scarfStripe.position.set(0, 1.36, 0.5); scarfStripe.rotation.x = Math.PI / 2 - 0.28;
         const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.44, 0.05), scarfMat);
         scarfTail.position.set(0.18, 1.16, 0.62); scarfTail.rotation.z = 0.22;
-        g.add(scarf, scarfStripe, scarfTail);
+        const jingleBell = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), fwGoldMat);
+        jingleBell.position.set(0, 1.24, 0.66);
+        g.add(scarf, scarfStripe, scarfTail, jingleBell);
 
         // Graceful Neck & Sculpted Head Pivot
         const headPivot = new THREE.Group();
@@ -6650,7 +6817,81 @@
       // ============================================================
       // 19. REFINED 3D MULTIPLAYER AVATARS + 8-PLAYER WEBRTC & LOCAL SYNC
       // ============================================================
-      function buildPlayerAvatar(type, nickname) {
+      const HEAD_ACC_UNLOCK = { none: 0, crown: 150, antlers: 350, bow: 600 };
+      const BACK_ACC_UNLOCK = { none: 0, wings: 250, cape: 500, rocket: 800 };
+      const cheekMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.55 });
+      const eyeShineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.55 });
+      const wingIceMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.45, transparent: true, opacity: 0.78, roughness: 0.15, side: THREE.DoubleSide });
+      const capeAuroraMat = new THREE.MeshStandardMaterial({ color: 0x818cf8, emissive: 0xc084fc, emissiveIntensity: 0.35, roughness: 0.5, side: THREE.DoubleSide });
+
+      function buildAccessoryHead(kind) {
+        const g = new THREE.Group();
+        if (kind === 'crown') {
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.18, 0.13, 12, 1, true), fwGoldMat);
+          g.add(band);
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 5), fwGoldMat);
+            spike.position.set(Math.cos(a) * 0.18, 0.11, Math.sin(a) * 0.18);
+            const gem = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf43f5e : 0x38bdf8 }));
+            gem.position.set(Math.cos(a) * 0.19, 0.02, Math.sin(a) * 0.19);
+            g.add(spike, gem);
+          }
+        } else if (kind === 'antlers') {
+          const glowAntMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.7, roughness: 0.25 });
+          [-1, 1].forEach((s) => {
+            const m1 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.44, 7), glowAntMat);
+            m1.position.set(s * 0.16, 0.18, 0); m1.rotation.z = -s * 0.38;
+            const m2 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.24, 6), glowAntMat);
+            m2.position.set(s * 0.28, 0.26, 0.06); m2.rotation.z = -s * 0.85;
+            g.add(m1, m2);
+          });
+        } else if (kind === 'bow') {
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.028, 8, 24), new THREE.MeshBasicMaterial({ color: 0xf9a8d4 }));
+          halo.rotation.x = Math.PI / 2; halo.position.y = 0.24;
+          const bowMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.3, roughness: 0.35 });
+          const bL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), bowMat); bL.scale.set(1.4, 0.75, 0.55); bL.position.set(-0.12, 0.08, 0.12);
+          const bR = bL.clone(); bR.position.x = 0.12;
+          const bC = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), fwGoldMat); bC.position.set(0, 0.08, 0.15);
+          g.add(halo, bL, bR, bC);
+        }
+        return g;
+      }
+
+      function buildAccessoryBack(kind) {
+        const g = new THREE.Group();
+        if (kind === 'wings') {
+          [-1, 1].forEach((s) => {
+            const wUpper = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), wingIceMat);
+            wUpper.scale.set(1.65, 0.75, 0.14);
+            wUpper.position.set(s * 0.44, 0.18, -0.14);
+            wUpper.rotation.z = s * 0.35; wUpper.rotation.y = -s * 0.28;
+            const wLower = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), wingIceMat);
+            wLower.scale.set(1.3, 0.65, 0.12);
+            wLower.position.set(s * 0.34, -0.08, -0.12);
+            wLower.rotation.z = -s * 0.25; wLower.rotation.y = -s * 0.22;
+            g.add(wUpper, wLower);
+          });
+        } else if (kind === 'cape') {
+          const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.46, 0.88, 12, 1, true, Math.PI * 0.68, Math.PI * 0.64), capeAuroraMat);
+          cape.position.set(0, -0.26, -0.05);
+          const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), fwGoldMat);
+          clasp.position.set(0, 0.16, -0.22);
+          g.add(cape, clasp);
+        } else if (kind === 'rocket') {
+          const pack = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.64, 12), fwSteelRed);
+          pack.position.set(0, 0, -0.18);
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.24, 12), fwGoldMat);
+          nose.position.set(0, 0.44, -0.18);
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+          flame.rotation.x = Math.PI; flame.position.set(0, -0.44, -0.18);
+          g.add(pack, nose, flame);
+        }
+        return g;
+      }
+
+      function buildPlayerAvatar(type, nickname, headAcc, backAcc) {
         const root = new THREE.Group();
         const bodyPivot = new THREE.Group();
         root.add(bodyPivot);
@@ -6770,14 +7011,44 @@
           bodyPivot.add(gb);
         }
 
-        // Eyes for snowman/elf/penguin
+        // Refined Sculpted Boots, Expressive Catchlight Eyes, Rosy Cheeks & Accessory Mounts!
+        const leftLeg = new THREE.Group();
+        const rightLeg = new THREE.Group();
+        [-0.14, 0.14].forEach((lx, lIdx) => {
+          const legG = lIdx === 0 ? leftLeg : rightLeg;
+          legG.position.set(lx, 0.26, 0);
+          const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.24, 10), bootMat);
+          boot.position.y = -0.12;
+          const toe = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), bootMat);
+          toe.scale.set(1.0, 0.72, 1.32); toe.position.set(0, -0.20, 0.05);
+          const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.025, 6, 12), icingMat);
+          cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.02;
+          legG.add(boot, toe, cuff);
+        });
+        bodyPivot.add(leftLeg, rightLeg);
+
         if (type !== 'gingerbread' && type !== 'treesprite') {
           const ey = type === 'snowman' ? 1.48 : type === 'elf' ? 1.35 : 1.32;
-          [-0.085, 0.085].forEach((ex) => {
-            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeDarkMat);
-            eye.position.set(ex, ey, 0.22);
-            bodyPivot.add(eye);
+          [-0.088, 0.088].forEach((ex) => {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), eyeDarkMat);
+            eye.position.set(ex, ey, 0.225);
+            const shine = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), eyeShineMat);
+            shine.position.set(ex + 0.012, ey + 0.012, 0.252);
+            const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), cheekMat);
+            cheek.scale.set(1.3, 0.65, 0.45);
+            cheek.position.set(ex * 1.55, ey - 0.065, 0.205);
+            bodyPivot.add(eye, shine, cheek);
           });
+        }
+        if (headAcc && headAcc !== 'none') {
+          const hMount = buildAccessoryHead(headAcc);
+          hMount.position.set(0, type === 'snowman' ? 1.98 : 1.72, 0);
+          bodyPivot.add(hMount);
+        }
+        if (backAcc && backAcc !== 'none') {
+          const bMount = buildAccessoryBack(backAcc);
+          bMount.position.set(0, 0.94, -0.18);
+          bodyPivot.add(bMount);
         }
         bodyPivot.add(leftArm, rightArm);
 
@@ -6803,6 +7074,8 @@
         myId: 'p_' + Math.random().toString(36).slice(2, 9),
         myNick: '圣诞旅人' + Math.floor(10 + Math.random() * 89),
         myAvatar: 'snowman',
+        myHeadAcc: 'none',
+        myBackAcc: 'none',
         roomCode: '',
         isHost: false,
         connected: false,
@@ -6868,7 +7141,7 @@
           let r = this.remotes.get(id);
           if (!r) {
             if (this.remotes.size >= MAX_PLAYERS - 1) return null;
-            const av = buildPlayerAvatar(data.avatar || 'snowman', data.nick || '圣诞好友');
+            const av = buildPlayerAvatar(data.avatar || 'snowman', data.nick || '圣诞好友', data.headAcc || 'none', data.backAcc || 'none');
             av.root.position.set(data.x || 0, getSnowHeight(data.x || 0, data.z || 8), data.z || 8);
             scene.add(av.root);
             r = {
@@ -6882,12 +7155,13 @@
             this.updateUI();
             showToast(`${data.nick || '新好友'} 加入了圣诞雪村！`);
           } else {
-            if (data.avatar && data.avatar !== r.data.avatar) {
+            const accChanged = (data.headAcc !== undefined && data.headAcc !== r.data.headAcc) || (data.backAcc !== undefined && data.backAcc !== r.data.backAcc);
+            if ((data.avatar && data.avatar !== r.data.avatar) || accChanged) {
               if (r.frozenUntil && performance.now() < r.frozenUntil) {
-                r.origAvatarType = data.avatar;
+                if (data.avatar) r.origAvatarType = data.avatar;
               } else {
                 scene.remove(r.avatar.root);
-                r.avatar = buildPlayerAvatar(data.avatar, data.nick || r.data.nick);
+                r.avatar = buildPlayerAvatar(data.avatar || r.data.avatar, data.nick || r.data.nick, data.headAcc !== undefined ? data.headAcc : r.data.headAcc, data.backAcc !== undefined ? data.backAcc : r.data.backAcc);
                 r.avatar.root.position.copy(r.targetPos);
                 scene.add(r.avatar.root);
               }
@@ -6990,6 +7264,10 @@
             applyRemoteSnowFreeze(msg.targetId, msg.byNick);
           } else if (msg.evt === 'score') {
             updateRoomScore(msg.id, msg.nick || '好友', msg.score || 0, true);
+          } else if (msg.evt === 'pool_join') {
+            registerPoolPlayer(msg.id, msg.nick);
+          } else if (msg.evt === 'pool_leave') {
+            removePoolPlayer(msg.id);
           }
         },
 
@@ -7160,6 +7438,8 @@
               id: this.myId,
               nick: this.myNick,
               avatar: this.myAvatar,
+              headAcc: this.myHeadAcc,
+              backAcc: this.myBackAcc,
               x: Number(px.toFixed(2)),
               y: Number(py.toFixed(2)),
               z: Number(pz.toFixed(2)),
@@ -7993,10 +8273,10 @@
       let localFerrisAvatar = null;
       let localFerrisAvatarKey = '';
       function ensureLocalFerrisAvatar() {
-        const key = `${MP.myAvatar || 'snowman'}|${MP.myNick || '我'}`;
+        const key = `${MP.myAvatar || 'snowman'}|${MP.myNick || '我'}|${MP.myHeadAcc || 'none'}|${MP.myBackAcc || 'none'}`;
         if (!localFerrisAvatar || localFerrisAvatarKey !== key) {
           if (localFerrisAvatar) scene.remove(localFerrisAvatar.root);
-          localFerrisAvatar = buildPlayerAvatar(MP.myAvatar || 'snowman', MP.myNick || '我');
+          localFerrisAvatar = buildPlayerAvatar(MP.myAvatar || 'snowman', MP.myNick || '我', MP.myHeadAcc || 'none', MP.myBackAcc || 'none');
           localFerrisAvatar.root.visible = false;
           scene.add(localFerrisAvatar.root);
           localFerrisAvatarKey = key;
@@ -8100,8 +8380,10 @@
         const dist = Math.hypot(dx, dy);
         if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
         joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-        walkCtrl.joyX = dx / maxR;
-        walkCtrl.joyY = dy / maxR;
+        const nx = dx / maxR, ny = dy / maxR;
+        const mag = Math.hypot(nx, ny);
+        if (mag < 0.08) { walkCtrl.joyX = 0; walkCtrl.joyY = 0; }
+        else { walkCtrl.joyX = nx; walkCtrl.joyY = ny; }
       }
 
       joyZone.addEventListener('pointerdown', (e) => {
@@ -8126,8 +8408,31 @@
         walkCtrl.joyY = 0;
         joyKnob.style.transform = 'translate(0px, 0px)';
       }
+      function forceResetAllJoysticks() {
+        joyPointerId = null;
+        walkCtrl.joyX = 0;
+        walkCtrl.joyY = 0;
+        if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+        if (typeof photoState !== 'undefined') {
+          photoState.joyX = 0;
+          photoState.joyY = 0;
+          const pjk = document.getElementById('photo-joy-knob');
+          if (pjk) pjk.style.transform = 'translate(0px, 0px)';
+        }
+      }
       joyZone.addEventListener('pointerup', resetJoystick);
       joyZone.addEventListener('pointercancel', resetJoystick);
+      joyZone.addEventListener('lostpointercapture', () => {
+        if (joyPointerId !== null) forceResetAllJoysticks();
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerId === joyPointerId) forceResetAllJoysticks();
+      });
+      window.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === joyPointerId) forceResetAllJoysticks();
+      });
+      window.addEventListener('blur', forceResetAllJoysticks);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) forceResetAllJoysticks(); });
 
       bindInstantTouchBtn(document.getElementById('mobile-jump-btn'), () => triggerJump(), true);
       bindInstantTouchBtn(document.getElementById('mobile-shake-btn'), () => shakeChristmasTree(false), true);
@@ -9913,6 +10218,8 @@
         };
         photoJoyZone.addEventListener('pointerup', resetPhotoJoy);
         photoJoyZone.addEventListener('pointercancel', resetPhotoJoy);
+        photoJoyZone.addEventListener('lostpointercapture', () => { if (photoJoyPointerId !== null) { photoJoyPointerId = null; forceResetAllJoysticks(); } });
+        window.addEventListener('pointerup', (e) => { if (e.pointerId === photoJoyPointerId) { photoJoyPointerId = null; forceResetAllJoysticks(); } });
       }
 
       // 3) Room Scoreboard (Snowball Fight + Shooting Gallery)
@@ -9950,9 +10257,80 @@
           MP.broadcastEvent({ evt: 'score', score: myRoomScore });
         }
       }
+      let totalUnlockedScore = 0;
+      try {
+        totalUnlockedScore = Math.max(0, Number(localStorage.getItem('xmas3d_total_score') || 0));
+        const sh = localStorage.getItem('xmas3d_head_acc');
+        const sb = localStorage.getItem('xmas3d_back_acc');
+        if (sh && HEAD_ACC_UNLOCK[sh] !== undefined && totalUnlockedScore >= HEAD_ACC_UNLOCK[sh]) MP.myHeadAcc = sh;
+        if (sb && BACK_ACC_UNLOCK[sb] !== undefined && totalUnlockedScore >= BACK_ACC_UNLOCK[sb]) MP.myBackAcc = sb;
+      } catch (_) {}
+
+      function refreshAccessoryUI() {
+        document.querySelectorAll('#head-acc-group .chip-btn').forEach((b) => {
+          const k = b.dataset.head;
+          const req = HEAD_ACC_UNLOCK[k] || 0;
+          const unlocked = totalUnlockedScore >= req;
+          b.style.opacity = unlocked ? '1' : '0.46';
+          b.classList.toggle('active', MP.myHeadAcc === k);
+        });
+        document.querySelectorAll('#back-acc-group .chip-btn').forEach((b) => {
+          const k = b.dataset.back;
+          const req = BACK_ACC_UNLOCK[k] || 0;
+          const unlocked = totalUnlockedScore >= req;
+          b.style.opacity = unlocked ? '1' : '0.46';
+          b.classList.toggle('active', MP.myBackAcc === k);
+        });
+      }
+      refreshAccessoryUI();
+
+      document.querySelectorAll('#head-acc-group .chip-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const k = b.dataset.head;
+          const req = HEAD_ACC_UNLOCK[k] || 0;
+          if (totalUnlockedScore < req) {
+            showToast(`需要累计 ${req} 积分才能解锁（当前 ${totalUnlockedScore} 分，打气球/打雪仗可赚分）！`, 2200);
+            return;
+          }
+          MP.myHeadAcc = k;
+          try { localStorage.setItem('xmas3d_head_acc', k); } catch (_) {}
+          refreshAccessoryUI();
+          showToast(`已穿戴头饰：${b.textContent.replace(/\(.*\)/, '')}`, 1500);
+        });
+      });
+      document.querySelectorAll('#back-acc-group .chip-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const k = b.dataset.back;
+          const req = BACK_ACC_UNLOCK[k] || 0;
+          if (totalUnlockedScore < req) {
+            showToast(`需要累计 ${req} 积分才能解锁（当前 ${totalUnlockedScore} 分，打气球/打雪仗可赚分）！`, 2200);
+            return;
+          }
+          MP.myBackAcc = k;
+          try { localStorage.setItem('xmas3d_back_acc', k); } catch (_) {}
+          refreshAccessoryUI();
+          showToast(`已穿戴背饰：${b.textContent.replace(/\(.*\)/, '')}`, 1500);
+        });
+      });
+
       function addMyRoomScore(delta) {
+        const prevTotal = totalUnlockedScore;
         myRoomScore += delta;
+        totalUnlockedScore += delta;
+        try { localStorage.setItem('xmas3d_total_score', String(totalUnlockedScore)); } catch (_) {}
         updateRoomScore(MP.myId, MP.myNick || '我', myRoomScore, false);
+        const unlocks = [
+          [150, '头饰【鎏金皇冠】'], [250, '背饰【冰晶天使羽翼】'],
+          [350, '头饰【发光麋鹿角】'], [500, '背饰【极光星月披风】'],
+          [600, '头饰【梦幻蝴蝶结光环】'], [800, '背饰【圣诞礼盒小火箭】']
+        ];
+        unlocks.forEach(([pts, label]) => {
+          if (prevTotal < pts && totalUnlockedScore >= pts) {
+            AudioEngine.playUnlockChime();
+            showToast(`恭喜达到 ${pts} 分！已解锁新装扮：${label}（可在联机面板穿戴）！`, 3400);
+          }
+        });
+        refreshAccessoryUI();
       }
 
       // 4) Snowball Frost Vignette & 3-Hit Snowman Freeze (1.5s)
@@ -10776,13 +11154,12 @@
                   try { localStorage.setItem('xmas3d_target_best', String(targetBest)); } catch (e) {}
                 }
                 updateTargetScoreboard();
-                AudioEngine.playMagicChime();
-                spawnSparkBurst(tw, 0xffe066, 16);
-                if (!sb.fromRemote) { addMyRoomScore(tg.pts); showToast(`命中标靶 +${tg.pts} 分！总分 ${targetScore}`, 1500); }
-                // If all 9 targets knocked down -> celebrate with firework & reset wave!
+                AudioEngine.playBalloonPop();
+                spawnSparkBurst(tw, tg.color || 0xffe066, 22);
+                if (!sb.fromRemote) { addMyRoomScore(tg.pts); showToast(`击破气球 +${tg.pts} 分！累计 ${myRoomScore} 分`, 1500); }
                 if (shootingTargets.every((x) => x.down)) {
-                  launchFirework(TARGET_X, TARGET_Z, 0xffe066, false);
-                  showToast('太神了！全清 9 个标靶，庆祝烟花升空，新一轮标靶已刷新！', 2800);
+                  launchFirework(TARGET_X, TARGET_Z, 0xf472b6, false);
+                  showToast('太神了！9 只气球全部击破，新一轮彩色气球已升起！', 2600);
                   setTimeout(() => { shootingTargets.forEach((x) => { x.down = false; }); }, 2200);
                 }
                 break;

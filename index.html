@@ -458,6 +458,74 @@
       display: inline-flex;
     }
 
+    body.show-touch-ui .walk-hint-pill {
+      display: none !important;
+    }
+
+    @media (pointer: coarse), (max-width: 920px) {
+      .walk-hint-pill { display: none !important; }
+    }
+
+    /* Expandable Mobile Magic/Easter-Egg Shortcut Tray */
+    .magic-ctrl-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .magic-tray {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px;
+      border-radius: 16px;
+      background: rgba(10, 18, 34, 0.88);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(8px) scale(0.92);
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+      z-index: 40;
+    }
+
+    .magic-ctrl-wrap.open .magic-tray {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .magic-item-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 240, 200, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fffbeb;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+
+    .magic-item-btn:active, .magic-item-btn.pressed {
+      background: rgba(246, 196, 83, 0.42);
+      transform: scale(0.95);
+    }
+
     .lock-btn {
       border: 1px solid rgba(253, 224, 71, 0.5);
       background: rgba(246, 196, 83, 0.2);
@@ -2020,6 +2088,30 @@
       <svg class="ico ico-lg"><use href="#ic-jump" /></svg>
       <span>跳跃</span>
     </button>
+    <button class="pad-btn free-ctrl" id="mobile-firework-btn" data-key="firework" style="left:76%;top:72%;">
+      <svg class="ico ico-lg"><use href="#ic-firework" /></svg>
+      <span>烟花</span>
+    </button>
+    <div class="free-ctrl magic-ctrl-wrap" id="ctrl-magic" data-key="magic" style="left:76%;top:56%;">
+      <div class="magic-tray" id="mobile-magic-tray">
+        <button class="magic-item-btn" id="mobile-lantern-btn" type="button">
+          <svg class="ico"><use href="#ic-sun" /></svg>
+          <span>许愿天灯</span>
+        </button>
+        <button class="magic-item-btn" id="mobile-santa-btn" type="button">
+          <svg class="ico"><use href="#ic-santa" /></svg>
+          <span>圣诞老人</span>
+        </button>
+        <button class="magic-item-btn" id="mobile-meteor-btn" type="button">
+          <svg class="ico"><use href="#ic-meteor" /></svg>
+          <span>召唤流星</span>
+        </button>
+      </div>
+      <button class="pad-btn" id="mobile-magic-btn" type="button" aria-label="氛围彩蛋菜单">
+        <svg class="ico ico-lg"><use href="#ic-spark" /></svg>
+        <span>彩蛋</span>
+      </button>
+    </div>
   </div>
 
   <!-- Toast -->
@@ -8536,7 +8628,9 @@
         joystick: { x: 16, y: 76 },
         snowball: { x: 88, y: 54 },
         shake:    { x: 88, y: 67 },
-        jump:     { x: 88, y: 80 }
+        jump:     { x: 88, y: 80 },
+        firework: { x: 76, y: 72 },
+        magic:    { x: 76, y: 56 }
       };
       let joyLayout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
       try {
@@ -8764,6 +8858,33 @@
         showToast('三连发圣诞烟花升空绽放！');
       });
       bindInstantTouchBtn(document.getElementById('mobile-snowball-btn'), () => playerThrowSnowball(), true);
+      bindInstantTouchBtn(document.getElementById('mobile-firework-btn'), () => {
+        launchFirework();
+        showToast('巨型圣诞烟花升空绽放！', 1400);
+      }, true);
+
+      const magicCtrlWrap = document.getElementById('ctrl-magic');
+      const closeMagicTray = () => { if (magicCtrlWrap) magicCtrlWrap.classList.remove('open'); };
+      bindInstantTouchBtn(document.getElementById('mobile-magic-btn'), () => {
+        if (magicCtrlWrap) magicCtrlWrap.classList.toggle('open');
+      }, true);
+      bindInstantTouchBtn(document.getElementById('mobile-lantern-btn'), () => {
+        launchSkyLantern();
+        showToast('一盏温暖的圣诞许愿天灯缓缓升空！', 1800);
+        closeMagicTray();
+      }, false);
+      bindInstantTouchBtn(document.getElementById('mobile-santa-btn'), () => {
+        launchSantaSleigh(false);
+        showToast('圣诞老人驯鹿雪橇正掠过极光夜空！', 2000);
+        closeMagicTray();
+      }, false);
+      bindInstantTouchBtn(document.getElementById('mobile-meteor-btn'), () => {
+        spawnMeteor();
+        spawnMeteor();
+        MP.broadcastEvent({ evt: 'meteor' });
+        showToast('极光流星雨划过圣诞夜空！', 1800);
+        closeMagicTray();
+      }, false);
 
       // Mini Player Volume Slider
       document.getElementById('mini-vol-slider').addEventListener('input', (e) => {

@@ -927,6 +927,141 @@
       pointer-events: auto;
       transform: translateX(-50%) translateY(0);
     }
+    body.haunted-mode #carry-stool-btn,
+    body.haunted-mode #deer-action-btn,
+    body.haunted-mode #walk-cam-btn,
+    body.haunted-mode #photo-mode-btn,
+    body.haunted-mode #minimap-box,
+    body.haunted-mode #walk-hud {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #haunted-guide-bar {
+      position: fixed;
+      top: calc(56px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(12, 6, 18, 0.84);
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+    }
+    body.haunted-mode #haunted-guide-bar {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+    #haunted-compass-ring {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(250, 204, 21, 0.72);
+      background: rgba(30, 14, 28, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #haunted-compass-ring.exit-ready {
+      border-color: rgba(52, 211, 153, 0.92);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
+    }
+    #haunted-compass-arrow {
+      width: 14px;
+      height: 14px;
+      color: #fde047;
+      transition: transform 0.08s linear, color 0.25s ease;
+    }
+    #haunted-compass-ring.exit-ready #haunted-compass-arrow {
+      color: #34d399;
+    }
+    #haunted-select-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 68;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 2, 10, 0.78);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    #haunted-select-modal.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .haunted-select-card {
+      width: min(520px, 94vw);
+      max-height: 86vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(22, 10, 28, 0.96), rgba(10, 5, 16, 0.98));
+      border: 1px solid rgba(239, 68, 68, 0.52);
+      border-radius: 18px;
+      padding: 20px;
+      color: #f8fafc;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 32px rgba(185, 28, 28, 0.24);
+    }
+    .haunted-sc-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+    .haunted-sc-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(248, 113, 113, 0.28);
+      background: rgba(30, 14, 34, 0.75);
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.16s ease;
+    }
+    .haunted-sc-btn:hover {
+      border-color: rgba(248, 113, 113, 0.82);
+      background: rgba(58, 18, 36, 0.88);
+      transform: translateY(-1px);
+    }
+    .haunted-sc-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+    .haunted-sc-badge.unplayed {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+    }
 
     #horror-vignette {
       position: fixed;
@@ -2243,6 +2378,29 @@
     <span id="haunted-timer" style="color:#cbd5e1;">00:00</span>
     <button class="chip-btn" id="haunted-torch-btn" type="button" style="padding:3px 9px;font-size:11px;">手电: 开</button>
     <button class="chip-btn danger" id="haunted-exit-btn" type="button" style="padding:3px 9px;font-size:11px;">撤离鬼屋</button>
+  </div>
+  <div id="haunted-guide-bar" aria-live="polite">
+    <div id="haunted-compass-ring">
+      <svg id="haunted-compass-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2L19 20L12 16L5 20L12 2Z" />
+      </svg>
+    </div>
+    <span id="haunted-guide-text">任务目标：循着罗盘搜集 5 枚封印</span>
+  </div>
+  <div id="haunted-select-modal" role="dialog" aria-modal="true" aria-labelledby="haunted-select-title">
+    <div class="haunted-select-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <h3 id="haunted-select-title" style="margin:0;font-size:17px;color:#fca5a5;">哥特大鬼屋 · 选择恐怖副本</h3>
+        <button class="chip-btn" id="haunted-select-close" type="button" style="padding:4px 10px;font-size:11px;">关闭</button>
+      </div>
+      <p style="margin:6px 0 0;font-size:12px;color:#cbd5e1;line-height:1.5;">
+        进入后将自动屏蔽雪村室外干扰并开启罗盘任务指引。搜集全部 5 枚封印即可解锁绿色逃生门。
+      </p>
+      <div class="haunted-sc-list" id="haunted-sc-list"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button class="chip-btn" id="haunted-random-btn" type="button" style="padding:7px 14px;font-size:12px;border-color:rgba(248,113,113,0.65);color:#fecaca;">随机进入一套副本</button>
+      </div>
+    </div>
   </div>
   <div id="jumpscare-overlay" aria-hidden="true">
     <svg viewBox="0 0 400 400" style="width:min(92vw,92vh);height:min(92vw,92vh);filter:drop-shadow(0 0 38px #ef4444);">
@@ -7905,8 +8063,73 @@
         lastJumpscareAt: 0,
         lastHeartbeatAt: 0,
         savedWalkPos: new THREE.Vector3(),
-        savedFog: null
+        savedFog: null,
+        candles: [],
+        wasMusicPlaying: false,
+        scenarioIdx: 0
       };
+
+      function getHauntedRecords() {
+        try { return JSON.parse(localStorage.getItem('xmas3d_haunted_records') || '{}'); } catch (_) { return {}; }
+      }
+      function saveHauntedRecord(scIdx, sec) {
+        const recs = getHauntedRecords();
+        const key = 'sc_' + scIdx;
+        const prev = recs[key];
+        if (!prev || sec < prev.bestSec) {
+          recs[key] = { cleared: true, bestSec: sec };
+        } else {
+          recs[key].cleared = true;
+        }
+        try { localStorage.setItem('xmas3d_haunted_records', JSON.stringify(recs)); } catch (_) {}
+      }
+      function fmtHauntedSec(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(Math.floor(sec % 60)).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+      function createHorrorWallTex(baseHex) {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#' + baseHex.toString(16).padStart(6, '0');
+        ctx.fillRect(0, 0, 256, 256);
+        // Weathered gothic brick courses
+        ctx.strokeStyle = 'rgba(0,0,0,0.52)'; ctx.lineWidth = 3;
+        for (let y = 0; y < 256; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+          const off = ((y / 32) % 2) * 32;
+          for (let x = off; x < 256; x += 64) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 32); ctx.stroke();
+          }
+        }
+        // Subtle damp grime & dark crimson drip streaks
+        const grime = ctx.createLinearGradient(0, 0, 0, 256);
+        grime.addColorStop(0, 'rgba(0,0,0,0.38)'); grime.addColorStop(0.5, 'rgba(0,0,0,0.06)'); grime.addColorStop(1, 'rgba(0,0,0,0.55)');
+        ctx.fillStyle = grime; ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = 'rgba(110, 12, 18, 0.34)';
+        for (let d = 0; d < 6; d++) {
+          const dx = 22 + d * 41;
+          ctx.fillRect(dx, 20 + (d % 3) * 28, 4 + (d % 2) * 3, 55 + (d % 4) * 26);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+      function createHorrorFloorTex(baseHex) {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#' + baseHex.toString(16).padStart(6, '0');
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 4;
+        for (let i = 0; i <= 256; i += 64) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(16, 16);
+        return tex;
+      }
 
       function triggerHorrorJumpscare(msg) {
         const now = performance.now();
@@ -7927,12 +8150,16 @@
         hauntedState.seals = [];
         hauntedState.notes = [];
         hauntedState.ghosts = [];
+        hauntedState.candles = [];
         hauntedState.sealsFound = 0;
 
         const rows = sc.map.length, cols = sc.map[0].length;
-        const wMat = new THREE.MeshStandardMaterial({ color: sc.wallCol, roughness: 0.92 });
-        const fMat = new THREE.MeshStandardMaterial({ color: sc.floorCol, roughness: 0.95 });
+        const wMat = new THREE.MeshStandardMaterial({ map: createHorrorWallTex(sc.wallCol), roughness: 0.92, metalness: 0.08 });
+        const fMat = new THREE.MeshStandardMaterial({ map: createHorrorFloorTex(sc.floorCol), roughness: 0.95 });
         const cMat = new THREE.MeshStandardMaterial({ color: 0x050308, roughness: 1.0 });
+        const ironBarMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.45 });
+        const candleWaxMat = new THREE.MeshStandardMaterial({ color: 0xe2d9c8, roughness: 0.75 });
+        const flameMat = new THREE.MeshBasicMaterial({ color: 0xffa726 });
         const sealMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: sc.lightCol, emissiveIntensity: 0.9, roughness: 0.25 });
         const noteMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0x78350f, emissiveIntensity: 0.35, roughness: 0.85 });
 
@@ -7983,28 +8210,58 @@
                 hauntedState.notes.push({ mesh: nm, x: wx, z: wz, text: sc.lore[noteIdx % sc.lore.length], read: false, scare: ch === 'T' });
                 noteIdx++;
               }
-              // Sparse eerie flickering corridor lamps
+              // Sparse eerie flickering corridor candles & overhead lamps
               if ((r * 3 + c * 5) % 11 === 0) {
-                const pl = new THREE.PointLight(sc.lightCol, 0.85, 11.5);
-                pl.position.set(wx, 3.45, wz);
+                const pl = new THREE.PointLight(sc.lightCol, 0.92, 12.0);
+                pl.position.set(wx, 3.35, wz);
                 hauntedMazeGroup.add(pl);
+                const cBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.26, 8), candleWaxMat);
+                cBase.position.set(wx + 1.15, 0.13, wz + 1.15);
+                const flame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 6), flameMat);
+                flame.position.set(wx + 1.15, 0.33, wz + 1.15);
+                hauntedMazeGroup.add(cBase, flame);
+                hauntedState.candles.push({ light: pl, flame, baseInt: 0.92, phase: r * 1.7 + c * 2.3 });
+              }
+              // Rusty overhead iron transom bars in select corridors for gothic atmosphere
+              if ((r * 7 + c * 3) % 17 === 0) {
+                for (let bi = -1; bi <= 1; bi++) {
+                  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.85, 6), ironBarMat);
+                  bar.position.set(wx + bi * 0.45, 3.35, wz);
+                  hauntedMazeGroup.add(bar);
+                }
               }
             }
           }
         }
         hauntedState.sealsTotal = hauntedState.seals.length;
 
-        // Spawn 2 stalking 3D Horror Apparitions patrolling the labyrinth!
+        // Spawn 2 upgraded stalking 3D Horror Apparitions (tattered cloak, hollow sockets, clawed arms, eerie aura)!
         for (let gIdx = 0; gIdx < 2; gIdx++) {
           const gg = new THREE.Group();
-          const robe = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 10), new THREE.MeshStandardMaterial({ color: gIdx === 0 ? 0x1c080c : 0x0f172a, roughness: 0.9 }));
-          robe.position.y = 1.1;
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.85 }));
-          head.position.y = 2.22;
-          const eL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-          eL.position.set(-0.11, 2.26, 0.28);
+          const robeMat = new THREE.MeshStandardMaterial({ color: gIdx === 0 ? 0x1c080c : 0x0f172a, roughness: 0.92 });
+          const robe = new THREE.Mesh(new THREE.ConeGeometry(0.58, 2.25, 12), robeMat);
+          robe.position.y = 1.12;
+          const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.72, 10), new THREE.MeshStandardMaterial({ color: 0x09050b, roughness: 0.95 }));
+          mantle.position.y = 1.75;
+          const skullMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.8 });
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 12), skullMat);
+          head.scale.set(0.92, 1.12, 0.96); head.position.y = 2.28;
+          const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.22), skullMat);
+          jaw.position.set(0, 2.02, 0.14);
+          const sockMat = new THREE.MeshBasicMaterial({ color: 0x020617 });
+          const sL = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), sockMat); sL.position.set(-0.11, 2.3, 0.25);
+          const sR = sL.clone(); sR.position.x = 0.11;
+          const eL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+          eL.position.set(-0.11, 2.3, 0.31);
           const eR = eL.clone(); eR.position.x = 0.11;
-          gg.add(robe, head, eL, eR);
+          // Outstretched crooked arms reaching forward
+          const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 1.05, 7), robeMat);
+          armL.position.set(-0.44, 1.72, 0.38); armL.rotation.x = Math.PI * 0.44; armL.rotation.z = 0.22;
+          const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 1.05, 7), robeMat);
+          armR.position.set(0.44, 1.72, 0.38); armR.rotation.x = Math.PI * 0.44; armR.rotation.z = -0.22;
+          const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xdc2626, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false }));
+          aura.position.set(0, 1.85, 0); aura.scale.set(2.4, 3.2, 1);
+          gg.add(robe, mantle, head, jaw, sL, sR, eL, eR, armL, armR, aura);
           const spawnCell = openCells[Math.floor(openCells.length * (0.45 + gIdx * 0.35))] || openCells[0];
           gg.position.set(spawnCell.x, 0, spawnCell.z);
           hauntedMazeGroup.add(gg);
@@ -8014,11 +8271,55 @@
         return { startX, startZ };
       }
 
-      function enterHauntedMansion() {
+      const hauntedSelectModal = document.getElementById('haunted-select-modal');
+      function closeHauntedSelectModal() {
+        if (hauntedSelectModal) hauntedSelectModal.classList.remove('open');
+      }
+      function openHauntedSelectModal() {
+        if (!hauntedSelectModal) { enterHauntedMansion(); return; }
+        const listEl = document.getElementById('haunted-sc-list');
+        const recs = getHauntedRecords();
+        if (listEl) {
+          listEl.innerHTML = '';
+          const descs = [
+            '维多利亚血月长廊 · 搜集 5 枚血月封印，警惕走廊红影',
+            '极寒废弃精神病院 · 搜集 5 枚冰霜密钥，远离巡逻白衣幽灵',
+            '午夜诅咒玩具工厂 · 搜集 5 枚诅咒发条，小心暗处突袭陷阱'
+          ];
+          HAUNTED_SCENARIOS.forEach((sc, idx) => {
+            const rec = recs['sc_' + idx];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'haunted-sc-btn';
+            const badgeHtml = rec && rec.cleared
+              ? `<span class="haunted-sc-badge">已通关 · 最快 ${fmtHauntedSec(rec.bestSec)}</span>`
+              : `<span class="haunted-sc-badge unplayed">未通关</span>`;
+            btn.innerHTML = `<div><div style="font-weight:700;font-size:14px;color:#fecaca;">关卡 ${idx + 1} · ${sc.name}</div><div style="font-size:11px;color:#94a3b8;margin-top:3px;">${descs[idx] || ''}</div></div>${badgeHtml}`;
+            btn.addEventListener('click', () => { closeHauntedSelectModal(); enterHauntedMansion(idx); });
+            listEl.appendChild(btn);
+          });
+        }
+        hauntedSelectModal.classList.add('open');
+      }
+      document.getElementById('haunted-select-close').addEventListener('click', closeHauntedSelectModal);
+      document.getElementById('haunted-random-btn').addEventListener('click', () => { closeHauntedSelectModal(); enterHauntedMansion(-1); });
+      hauntedSelectModal.addEventListener('click', (e) => { if (e.target === hauntedSelectModal) closeHauntedSelectModal(); });
+
+      function enterHauntedMansion(forcedIdx) {
         if (STATE.viewMode !== 'walk') setViewMode('walk');
+        if (photoState.active) exitPhotoMode();
+        if (poolState.active) exitPoolGame();
         standUpFromStool();
+        // Complete isolation: drop any carried stool or ridden/hugged reindeer before entering
+        if (STATE.carriedStoolIdx >= 0) toggleCarryStool();
+        if (STATE.ridingDeerIdx >= 0 || STATE.huggingDeerIdx >= 0) dismountOrDropDeer();
         if (typeof forceResetAllJoysticks === 'function') forceResetAllJoysticks();
-        const sc = HAUNTED_SCENARIOS[Math.floor(Math.random() * HAUNTED_SCENARIOS.length)];
+
+        const scIdx = (typeof forcedIdx === 'number' && forcedIdx >= 0 && forcedIdx < HAUNTED_SCENARIOS.length)
+          ? forcedIdx
+          : Math.floor(Math.random() * HAUNTED_SCENARIOS.length);
+        const sc = HAUNTED_SCENARIOS[scIdx];
+        hauntedState.scenarioIdx = scIdx;
         hauntedState.scenario = sc;
         hauntedState.active = true;
         hauntedState.torchOn = true;
@@ -8028,6 +8329,13 @@
         scene.fog = new THREE.FogExp2(0x020105, 0.085);
         hauntedMazeGroup.visible = true;
         document.body.classList.add('haunted-mode');
+        // Hide outdoor snow particles & Santa sleigh; pause village music locally
+        if (typeof snowPointsMesh !== 'undefined') snowPointsMesh.visible = false;
+        if (typeof santaGroup !== 'undefined') santaGroup.visible = false;
+        carryStoolBtn.classList.remove('show');
+        deerActionBtn.classList.remove('show');
+        hauntedState.wasMusicPlaying = !!(typeof MusicPlayer !== 'undefined' && MusicPlayer.playing);
+        if (hauntedState.wasMusicPlaying) MusicPlayer.pause(true);
 
         const { startX, startZ } = buildHauntedMaze(sc);
         walkCtrl.pos.set(startX, HAUNTED_BASE_Y + walkCtrl.eyeHeight, startZ);
@@ -8038,25 +8346,32 @@
         document.getElementById('haunted-seals').textContent = `${sc.sealName} 0 / ${hauntedState.sealsTotal}`;
         document.getElementById('haunted-torch-btn').textContent = '手电: 开';
         AudioEngine.playHeartbeat();
-        showToast(`已随机抽中 ${sc.name}！搜集全部 5 枚${sc.sealName}并躲避恶灵逃出！`, 3600);
+        showToast(`已进入【${sc.name}】！循着罗盘搜集全部 5 枚${sc.sealName}并躲避恶灵逃出！`, 3600);
       }
 
       function exitHauntedMansion(victory) {
         if (!hauntedState.active) return;
+        const clearSec = Math.max(1, Math.floor((performance.now() - hauntedState.startAt) / 1000));
         hauntedState.active = false;
         hauntedMazeGroup.visible = false;
         horrorTorch.intensity = 0;
         if (hauntedState.savedFog) scene.fog = hauntedState.savedFog;
         document.body.classList.remove('haunted-mode');
+        if (typeof snowPointsMesh !== 'undefined') snowPointsMesh.visible = true;
         const hv = document.getElementById('horror-vignette');
         if (hv) hv.style.opacity = '0';
         walkCtrl.pos.set(HAUNTED_X, getSnowHeight(HAUNTED_X, HAUNTED_Z + 11.5) + walkCtrl.eyeHeight, HAUNTED_Z + 11.5);
+        if (hauntedState.wasMusicPlaying && typeof MusicPlayer !== 'undefined') {
+          hauntedState.wasMusicPlaying = false;
+          MusicPlayer.playTrack(MusicPlayer.idx, true, MusicPlayer.getCurrentTime());
+        }
         if (victory) {
+          saveHauntedRecord(hauntedState.scenarioIdx, clearSec);
           addMyRoomScore(150);
           AudioEngine.playUnlockChime();
           launchFirework(HAUNTED_X, HAUNTED_Z, 0x34d399, false);
           launchFirework(HAUNTED_X + 5, HAUNTED_Z, 0xffe066, false);
-          showToast(`恭喜通关【${hauntedState.scenario.name}】！成功逃出大鬼屋，奖励 +150 积分！`, 3800);
+          showToast(`恭喜通关【${hauntedState.scenario.name}】（用时 ${fmtHauntedSec(clearSec)}）！奖励 +150 积分！`, 4000);
         } else {
           showToast('已安全撤离鬼屋，回到温暖的圣诞雪村！', 2200);
         }
@@ -9096,10 +9411,11 @@
       }
       const snowGeo = new THREE.BufferGeometry();
       snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-      scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({
+      const snowPointsMesh = new THREE.Points(snowGeo, new THREE.PointsMaterial({
         size: isMobile ? 0.34 : 0.28, map: snowTex, color: 0xffffff, transparent: true, opacity: 0.88,
         blending: THREE.AdditiveBlending, depthWrite: false
-      })));
+      }));
+      scene.add(snowPointsMesh);
 
       const meteors = [];
       function spawnMeteor(startPos) {
@@ -9196,7 +9512,7 @@
       };
 
       function launchSantaSleigh(fromRemote) {
-        if (santaState.active) return;
+        if (santaState.active || hauntedState.active) return;
         santaState.active = true;
         santaState.t = 0;
         const side = Math.random() < 0.5 ? -1 : 1;
@@ -9526,7 +9842,7 @@
       }
 
       function toggleDeerAction() {
-        if (STATE.viewMode !== 'walk') return;
+        if (STATE.viewMode !== 'walk' || hauntedState.active) return;
         if (STATE.ridingDeerIdx >= 0 || STATE.huggingDeerIdx >= 0) {
           dismountOrDropDeer();
           return;
@@ -9563,7 +9879,7 @@
       }
 
       function toggleCarryStool() {
-        if (STATE.viewMode !== 'walk') return;
+        if (STATE.viewMode !== 'walk' || hauntedState.active) return;
         if (STATE.seatedStoolIdx >= 0) standUpFromStool();
 
         if (STATE.carriedStoolIdx >= 0) {
@@ -9598,6 +9914,7 @@
       carryStoolBtn.addEventListener('click', toggleCarryStool);
 
       function sitOnStool(idx) {
+        if (hauntedState.active) return;
         const s = stools[idx];
         if (!s) return;
         if (STATE.viewMode === 'walk') {
@@ -9774,18 +10091,21 @@
           return;
         }
         if (e.code === 'Space' && STATE.viewMode === 'walk') { e.preventDefault(); triggerJump(); }
-        if (e.code === 'KeyE') shakeChristmasTree(false);
-        if (e.code === 'KeyF') toggleCarryStool();
-        if (e.code === 'KeyR') toggleDeerAction();
-        if (e.code === 'KeyM') toggleMinimap();
-        if (e.code === 'KeyQ') playerThrowSnowball();
-        if (e.code === 'KeyG') { launchFirework(); launchFirework(); showToast('圣诞烟花在极光夜空绽放！', 1800); }
-        if (e.code === 'KeyL') { launchSkyLantern(); showToast('一盏温暖的圣诞许愿天灯缓缓升向极光夜空！', 2200); }
+        if (!hauntedState.active) {
+          if (e.code === 'KeyE') shakeChristmasTree(false);
+          if (e.code === 'KeyF') toggleCarryStool();
+          if (e.code === 'KeyR') toggleDeerAction();
+          if (e.code === 'KeyM') toggleMinimap();
+          if (e.code === 'KeyQ') playerThrowSnowball();
+          if (e.code === 'KeyG') { launchFirework(); launchFirework(); showToast('圣诞烟花在极光夜空绽放！', 1800); }
+          if (e.code === 'KeyL') { launchSkyLantern(); showToast('一盏温暖的圣诞许愿天灯缓缓升向极光夜空！', 2200); }
+        }
         if (e.code === 'KeyV') {
-          if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) toggleThirdPerson();
+          if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active) toggleThirdPerson();
         }
         if (e.code === 'Escape') {
-          if (photoState.active) exitPhotoMode();
+          if (hauntedSelectModal && hauntedSelectModal.classList.contains('open')) closeHauntedSelectModal();
+          else if (photoState.active) exitPhotoMode();
           else if (poolState.active) exitPoolGame();
         }
       });
@@ -10213,7 +10533,7 @@
             if (STATE.viewMode === 'walk' && Math.hypot(HAUNTED_X - walkCtrl.pos.x, (HAUNTED_Z + 7.2) - walkCtrl.pos.z) > 10.5) {
               showToast('请走近鬼屋铁门再推门进入！', 1600); return;
             }
-            enterHauntedMansion();
+            openHauntedSelectModal();
             return;
           }
           if (ud.type === 'bbq_grill') {
@@ -12401,7 +12721,7 @@
         }
 
         // ---- NEARBY / CARRIED STOOL UPDATE ----
-        if (STATE.viewMode === 'walk' && STATE.seatedStoolIdx < 0) {
+        if (STATE.viewMode === 'walk' && STATE.seatedStoolIdx < 0 && !hauntedState.active) {
           if (STATE.carriedStoolIdx >= 0) {
             const s = stools[STATE.carriedStoolIdx];
             const holdDist = 1.45;
@@ -12432,7 +12752,7 @@
           santaState.nextMeteorAt = nowMs + 11000 + Math.random() * 8000;
           spawnMeteor();
         }
-        if (!santaState.active && nowMs > santaState.nextAutoAt) {
+        if (!hauntedState.active && !santaState.active && nowMs > santaState.nextAutoAt) {
           santaState.nextAutoAt = nowMs + 30000 + Math.random() * 14000;
           launchSantaSleigh(false);
         }
@@ -12716,8 +13036,8 @@
         });
 
         // Update Ride / Hug Deer contextual button
-        STATE.nearDeerIdx = nearestDeer;
-        if (STATE.viewMode === 'walk' && STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && STATE.carriedStoolIdx < 0) {
+        STATE.nearDeerIdx = hauntedState.active ? -1 : nearestDeer;
+        if (!hauntedState.active && STATE.viewMode === 'walk' && STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && STATE.carriedStoolIdx < 0) {
           if (STATE.ridingDeerIdx >= 0) {
             deerActionText.textContent = '走下驯鹿 (R)';
             deerActionBtn.classList.add('show');
@@ -12959,6 +13279,45 @@
           const ss = String(secElap % 60).padStart(2, '0');
           const tEl = document.getElementById('haunted-timer');
           if (tEl) tEl.textContent = `${mm}:${ss}`;
+
+          // Flickering gothic corridor candles
+          if (hauntedState.candles && hauntedState.candles.length) {
+            for (let ci = 0; ci < hauntedState.candles.length; ci++) {
+              const cd = hauntedState.candles[ci];
+              const flk = 0.78 + Math.sin(elapsed * 11.5 + cd.phase) * 0.14 + Math.sin(elapsed * 23.0 + cd.phase * 1.7) * 0.08;
+              cd.light.intensity = cd.baseInt * flk;
+              cd.flame.scale.set(1, 0.85 + flk * 0.3, 1);
+            }
+          }
+
+          // Live Task Objective + Directional Compass Arrow toward nearest uncollected seal (or exit portal)
+          let guideTgtX = hauntedState.exitPos.x, guideTgtZ = hauntedState.exitPos.z;
+          let guideExitReady = hauntedState.sealsFound >= hauntedState.sealsTotal;
+          let guideDist = Math.hypot(guideTgtX - walkCtrl.pos.x, guideTgtZ - walkCtrl.pos.z);
+          if (!guideExitReady) {
+            let bestSealDist = 9999;
+            for (let si = 0; si < hauntedState.seals.length; si++) {
+              const s = hauntedState.seals[si];
+              if (s.collected) continue;
+              const d = Math.hypot(s.x - walkCtrl.pos.x, s.z - walkCtrl.pos.z);
+              if (d < bestSealDist) { bestSealDist = d; guideTgtX = s.x; guideTgtZ = s.z; }
+            }
+            guideDist = bestSealDist;
+          }
+          const gRing = document.getElementById('haunted-compass-ring');
+          const gArrow = document.getElementById('haunted-compass-arrow');
+          const gTxt = document.getElementById('haunted-guide-text');
+          if (gRing) gRing.classList.toggle('exit-ready', guideExitReady);
+          if (gArrow) {
+            const worldBearing = Math.atan2(guideTgtX - walkCtrl.pos.x, -(guideTgtZ - walkCtrl.pos.z));
+            const relDeg = ((worldBearing + walkCtrl.yaw) * 180) / Math.PI;
+            gArrow.style.transform = `rotate(${relDeg.toFixed(1)}deg)`;
+          }
+          if (gTxt && hauntedState.scenario) {
+            gTxt.textContent = guideExitReady
+              ? `封印已齐！循着绿色罗盘冲向逃生门撤离 · 距出口 ${Math.max(1, Math.round(guideDist))}m`
+              : `任务目标：循着罗盘寻找【${hauntedState.scenario.sealName}】(${hauntedState.sealsFound}/${hauntedState.sealsTotal}) · 距最近目标 ${Math.max(1, Math.round(guideDist))}m`;
+          }
 
           // Aim handheld flashlight beam along camera look direction
           const lookD = new THREE.Vector3();

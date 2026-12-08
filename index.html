@@ -1318,6 +1318,12 @@
       box-shadow: 0 0 18px rgba(246, 196, 83, 0.48);
     }
 
+    .pad-btn.cooling {
+      opacity: 0.48;
+      border-color: rgba(148, 163, 184, 0.4);
+      filter: saturate(0.45);
+    }
+
     /* Toast */
     #toast {
       position: fixed;
@@ -7084,8 +7090,34 @@
         }
       }
 
+      const SNOWBALL_COOLDOWN_MS = 750;
+      let lastSnowballAt = 0;
+      let snowballCdTimer = null;
+
+      function updateSnowballCooldownUI() {
+        const btn = document.getElementById('mobile-snowball-btn');
+        if (!btn) return;
+        const span = btn.querySelector('span');
+        const remain = lastSnowballAt + SNOWBALL_COOLDOWN_MS - performance.now();
+        if (remain > 30) {
+          btn.classList.add('cooling');
+          if (span) span.textContent = (remain / 1000).toFixed(1) + 's';
+          snowballCdTimer = setTimeout(updateSnowballCooldownUI, 80);
+        } else {
+          btn.classList.remove('cooling');
+          if (span) span.textContent = '雪球';
+          snowballCdTimer = null;
+        }
+      }
+
       function playerThrowSnowball() {
         if (poolState.active) return;
+        const now = performance.now();
+        if (now < STATE.frozenUntil) return;
+        if (now - lastSnowballAt < SNOWBALL_COOLDOWN_MS) return;
+        lastSnowballAt = now;
+        if (snowballCdTimer) clearTimeout(snowballCdTimer);
+        updateSnowballCooldownUI();
         const dir = new THREE.Vector3();
         camera.getWorldDirection(dir);
         const start = camera.position.clone().addScaledVector(dir, 0.75);
@@ -9216,9 +9248,18 @@
         transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.35, depthWrite: false
       });
 
+      let freezeImmuneUntil = 0;
       function handleLocalSnowballHit(fromId, fromNick) {
         const now = performance.now();
         AudioEngine.playSnowThud();
+        if (now < freezeImmuneUntil) {
+          if (frostVignetteEl && now >= STATE.frozenUntil) {
+            frostVignetteEl.classList.add('hit');
+            if (frostTimer) clearTimeout(frostTimer);
+            frostTimer = setTimeout(() => { if (frostVignetteEl) frostVignetteEl.classList.remove('hit'); }, 700);
+          }
+          return;
+        }
         if (now - STATE.lastSnowHitAt > 8000) STATE.snowHitStack = 0;
         STATE.lastSnowHitAt = now;
         STATE.snowHitStack += 1;
@@ -9227,6 +9268,7 @@
         if (STATE.snowHitStack >= 3) {
           STATE.snowHitStack = 0;
           STATE.frozenUntil = now + 1500;
+          freezeImmuneUntil = now + 4500; // 1.5s frozen + 3.0s thaw protection
           if (frostVignetteEl) {
             frostVignetteEl.classList.remove('hit');
             frostVignetteEl.classList.add('frozen');

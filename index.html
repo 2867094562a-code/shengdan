@@ -620,6 +620,213 @@
       background: radial-gradient(circle at center, rgba(186, 230, 253, 0.08) 32%, rgba(125, 211, 252, 0.48) 100%);
     }
 
+    /* Pro Group-Photo Camera Mode (8mm - 85mm) */
+    body.photo-mode .top-hud,
+    body.photo-mode .bottom-dock,
+    body.photo-mode .mini-player,
+    body.photo-mode .chat-panel,
+    body.photo-mode .mobile-walk-controls,
+    body.photo-mode #score-board,
+    body.photo-mode #stand-up-btn,
+    body.photo-mode #ride-view-btn,
+    body.photo-mode #ferris-seat-btn,
+    body.photo-mode #coaster-hud,
+    body.photo-mode .walk-hint-pill,
+    body.photo-mode #crosshair,
+    body.photo-mode #exit-pure-btn {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    #photo-viewfinder {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    body.photo-mode #photo-viewfinder {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #photo-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      background-image:
+        linear-gradient(to right, transparent 33.2%, rgba(255, 255, 255, 0.26) 33.3%, transparent 33.4%, transparent 66.5%, rgba(255, 255, 255, 0.26) 66.6%, transparent 66.7%),
+        linear-gradient(to bottom, transparent 33.2%, rgba(255, 255, 255, 0.26) 33.3%, transparent 33.4%, transparent 66.5%, rgba(255, 255, 255, 0.26) 66.6%, transparent 66.7%);
+    }
+
+    #photo-grid.show { opacity: 1; }
+
+    .photo-letterbox {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 0;
+      background: rgba(2, 6, 14, 0.94);
+      pointer-events: none;
+      z-index: 47;
+      transition: height 0.25s ease;
+    }
+    #photo-lb-top { top: 0; }
+    #photo-lb-bot { bottom: 0; }
+
+    #photo-countdown {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      font-size: 96px;
+      font-weight: 800;
+      color: #fef08a;
+      text-shadow: 0 8px 36px rgba(0, 0, 0, 0.72), 0 0 28px rgba(246, 196, 83, 0.75);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #photo-countdown.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    .photo-top-bar {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(8, 14, 28, 0.78);
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      pointer-events: auto;
+      max-width: calc(100vw - 20px);
+      overflow-x: auto;
+      scrollbar-width: none;
+      z-index: 50;
+    }
+    .photo-top-bar::-webkit-scrollbar { display: none; }
+
+    .photo-readout {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fef08a;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    .photo-bottom-panel {
+      position: fixed;
+      bottom: calc(10px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(640px, calc(100vw - 18px));
+      padding: 10px 14px;
+      border-radius: 20px;
+      background: rgba(8, 14, 28, 0.82);
+      border: 1px solid rgba(255, 240, 200, 0.22);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 50;
+    }
+
+    .photo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .photo-row::-webkit-scrollbar { display: none; }
+
+    .photo-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 240, 200, 0.22);
+      background: rgba(255, 255, 255, 0.07);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .photo-chip.active {
+      background: rgba(246, 196, 83, 0.34);
+      border-color: rgba(253, 224, 71, 0.82);
+      color: #fffbeb;
+    }
+
+    .photo-shutter-btn {
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 3px solid #fef08a;
+      background: radial-gradient(circle, #ffffff 0%, #fde047 100%);
+      box-shadow: 0 0 20px rgba(253, 224, 71, 0.55);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.16s ease;
+    }
+
+    .photo-shutter-btn:active {
+      transform: scale(0.88);
+      box-shadow: 0 0 8px rgba(253, 224, 71, 0.3);
+    }
+
+    .photo-elev-group {
+      position: fixed;
+      right: calc(14px + var(--safe-right));
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+      z-index: 50;
+    }
+
+    .photo-elev-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 240, 200, 0.3);
+      background: rgba(8, 14, 28, 0.72);
+      color: #fef08a;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    @media (max-height: 500px) {
+      .photo-top-bar { top: calc(6px + var(--safe-top)); padding: 4px 10px; gap: 5px; }
+      .photo-bottom-panel { bottom: calc(6px + var(--safe-bottom)); padding: 6px 10px; gap: 4px; border-radius: 16px; }
+      .photo-chip { padding: 3px 7px; font-size: 10px; }
+      .photo-shutter-btn { width: 38px; height: 38px; }
+    }
+
     /* Camera Shutter Flash */
     #photo-flash {
       position: fixed;
@@ -1884,6 +2091,63 @@
   <div id="warm-vignette"></div>
   <div id="frost-vignette"></div>
   <div id="photo-flash"></div>
+  <div class="photo-letterbox" id="photo-lb-top"></div>
+  <div class="photo-letterbox" id="photo-lb-bot"></div>
+  <div id="photo-countdown">3</div>
+
+  <!-- Pro Group-Photo Camera Mode Viewfinder (8mm - 85mm) -->
+  <div id="photo-viewfinder">
+    <div id="photo-grid"></div>
+    <div class="photo-top-bar">
+      <span class="photo-readout" id="photo-focal-readout">24 mm</span>
+      <span class="photo-readout" id="photo-ev-readout" style="color:#6ee7b7;">EV 0.0</span>
+      <button class="photo-chip active" id="photo-grid-btn" type="button">九宫格</button>
+      <button class="photo-chip active" id="photo-wm-btn" type="button">参数水印</button>
+      <button class="photo-chip" id="photo-aspect-btn" type="button">画幅: 全屏</button>
+      <button class="photo-chip" id="photo-pose-btn" type="button">摆个姿势</button>
+      <button class="photo-chip" id="photo-exit-btn" type="button" style="border-color:rgba(248,113,113,0.65);color:#fca5a5;">退出</button>
+    </div>
+
+    <div class="photo-elev-group">
+      <button class="photo-elev-btn" id="photo-up-btn" type="button" title="升高机位">升</button>
+      <button class="photo-elev-btn" id="photo-down-btn" type="button" title="降低机位">降</button>
+    </div>
+
+    <div class="photo-bottom-panel">
+      <div class="photo-row">
+        <div style="display:flex;align-items:center;gap:5px;flex:1;min-width:150px;">
+          <span style="font-size:11px;color:#fde68a;white-space:nowrap;">焦段</span>
+          <input type="range" id="photo-focal-slider" min="8" max="85" step="1" value="24" style="flex:1;accent-color:#f6c453;" />
+        </div>
+        <div style="display:flex;gap:4px;" id="photo-focal-presets">
+          <button class="photo-chip" data-mm="8" type="button">8mm</button>
+          <button class="photo-chip" data-mm="16" type="button">16mm</button>
+          <button class="photo-chip active" data-mm="24" type="button">24mm</button>
+          <button class="photo-chip" data-mm="35" type="button">35mm</button>
+          <button class="photo-chip" data-mm="50" type="button">50mm</button>
+          <button class="photo-chip" data-mm="85" type="button">85mm</button>
+        </div>
+      </div>
+
+      <div class="photo-row">
+        <div style="display:flex;align-items:center;gap:5px;min-width:128px;">
+          <span style="font-size:11px;color:#6ee7b7;white-space:nowrap;">曝光</span>
+          <input type="range" id="photo-ev-slider" min="-15" max="15" step="1" value="0" style="width:76px;accent-color:#34d399;" />
+        </div>
+        <div style="display:flex;gap:4px;" id="photo-filter-chips">
+          <button class="photo-chip active" data-filter="none" type="button">原片</button>
+          <button class="photo-chip" data-filter="warm" type="button">暖金胶片</button>
+          <button class="photo-chip" data-filter="ice" type="button">冰雪青橙</button>
+          <button class="photo-chip" data-filter="dream" type="button">极光柔梦</button>
+          <button class="photo-chip" data-filter="bw" type="button">黑白</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <button class="photo-chip active" id="photo-timer-btn" type="button">即拍</button>
+          <button class="photo-shutter-btn" id="photo-shutter-btn" type="button" aria-label="按下快门拍照"></button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="score-board">
     <div class="sb-head"><span>雪仗与标靶排行</span><span id="sb-total-tag"></span></div>
     <div id="sb-list"></div>
@@ -1950,9 +2214,13 @@
     </div>
 
     <div class="hud-right">
-      <button class="icon-btn" id="photo-snap-btn" title="雪村合影拍照">
+      <button class="icon-btn" id="walk-cam-btn" title="切换漫步第一/第三人称视角 (V)" style="display:none;">
+        <svg class="ico"><use href="#ic-eye" /></svg>
+        <span class="btn-text" id="walk-cam-text">第三视角</span>
+      </button>
+      <button class="icon-btn" id="photo-snap-btn" title="进入大合照相机模式 (8mm-85mm)">
         <svg class="ico"><use href="#ic-camera" /></svg>
-        <span class="btn-text">拍照</span>
+        <span class="btn-text">相机</span>
       </button>
       <button class="icon-btn" id="fullscreen-btn" title="全屏 / 退出全屏">
         <svg class="ico" id="fullscreen-ico"><use href="#ic-expand" /></svg>
@@ -2272,6 +2540,13 @@
         </div>
       </div>
       <div class="panel-row">
+        <span class="panel-label"><svg class="ico"><use href="#ic-eye" /></svg>第三视角距</span>
+        <div class="slider-wrap">
+          <input type="range" id="walk-cam-dist-slider" min="26" max="75" value="46" />
+          <span class="slider-val" id="walk-cam-dist-val">4.6m</span>
+        </div>
+      </div>
+      <div class="panel-row">
         <span class="panel-label"><svg class="ico"><use href="#ic-walk" /></svg>漫步速度</span>
         <div class="slider-wrap">
           <input type="range" id="walk-speed-slider" min="50" max="180" value="100" />
@@ -2458,6 +2733,8 @@
         inFerris: false,
         ferrisSeatSide: 0,
         ferrisThirdPerson: false,
+        walkThirdPerson: false,
+        walkCamDist: 4.6,
         qualityTier: isMobile ? 'low' : 'mid',
         qualitySnowScale: isMobile ? 0.65 : 1.0,
         frozenUntil: 0,
@@ -7620,10 +7897,14 @@
         if (e.code === 'KeyQ') playerThrowSnowball();
         if (e.code === 'KeyG') { launchFirework(); launchFirework(); showToast('圣诞烟花在极光夜空绽放！', 1800); }
         if (e.code === 'KeyL') { launchSkyLantern(); showToast('一盏温暖的圣诞许愿天灯缓缓升向极光夜空！', 2200); }
-        if (e.code === 'KeyV' && (STATE.inFerris || STATE.inCoaster)) {
-          toggleRideView();
+        if (e.code === 'KeyV') {
+          if (STATE.inFerris || STATE.inCoaster) toggleRideView();
+          else if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) toggleWalkThirdPerson();
         }
-        if (e.code === 'Escape' && poolState.active) exitPoolGame();
+        if (e.code === 'Escape') {
+          if (photoState.active) exitPhotoMode();
+          else if (poolState.active) exitPoolGame();
+        }
       });
       window.addEventListener('keyup', (e) => {
         walkCtrl.keys[e.code] = false;
@@ -7815,7 +8096,7 @@
           lastSinglePos = { x: e.clientX, y: e.clientY };
           pointerDownTime = performance.now();
           isDragging = false;
-        } else if (activePointers.size === 2 && STATE.viewMode === 'orbit') {
+        } else if (activePointers.size === 2 && (STATE.viewMode === 'orbit' || photoState.active)) {
           isDragging = true;
           const pts = Array.from(activePointers.values());
           prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -7852,6 +8133,10 @@
           if (isDragging) {
             if (poolState.active) {
               poolState.aimAngle += dx * 0.0085;
+            } else if (photoState.active) {
+              const zoomSens = THREE.MathUtils.clamp(28 / photoState.focalMm, 0.32, 1.3);
+              photoState.yaw -= dx * 0.0045 * zoomSens;
+              photoState.pitch = THREE.MathUtils.clamp(photoState.pitch - dy * 0.0042 * zoomSens, -1.35, 1.35);
             } else if (STATE.viewMode === 'orbit') {
               camCtrl.desiredTheta -= dx * 0.0065;
               camCtrl.desiredPhi = THREE.MathUtils.clamp(camCtrl.desiredPhi - dy * 0.0055, camCtrl.minPhi, camCtrl.maxPhi);
@@ -7861,10 +8146,16 @@
             }
           }
           lastSinglePos = { x: e.clientX, y: e.clientY };
-        } else if (activePointers.size === 2 && STATE.viewMode === 'orbit') {
+        } else if (activePointers.size === 2 && (STATE.viewMode === 'orbit' || photoState.active)) {
           const pts = Array.from(activePointers.values());
           const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          if (prevPinchDist > 0) camCtrl.desiredRadius = THREE.MathUtils.clamp(camCtrl.desiredRadius + (prevPinchDist - dist) * 0.038, camCtrl.minRadius, camCtrl.maxRadius);
+          if (prevPinchDist > 0) {
+            if (photoState.active) {
+              setPhotoFocal(photoState.focalMm + (dist - prevPinchDist) * 0.16);
+            } else {
+              camCtrl.desiredRadius = THREE.MathUtils.clamp(camCtrl.desiredRadius + (prevPinchDist - dist) * 0.038, camCtrl.minRadius, camCtrl.maxRadius);
+            }
+          }
           prevPinchDist = dist;
         }
       });
@@ -7892,6 +8183,11 @@
       domEl.addEventListener('pointerup', onPointerEnd);
       domEl.addEventListener('pointercancel', onPointerEnd);
       domEl.addEventListener('wheel', (e) => {
+        if (photoState.active) {
+          e.preventDefault();
+          setPhotoFocal(photoState.focalMm - Math.sign(e.deltaY) * 2);
+          return;
+        }
         if (STATE.viewMode !== 'orbit') return;
         e.preventDefault();
         camCtrl.desiredRadius = THREE.MathUtils.clamp(camCtrl.desiredRadius + e.deltaY * 0.015, camCtrl.minRadius, camCtrl.maxRadius);
@@ -9210,29 +9506,301 @@
         });
       });
 
-      // 2) One-Tap Christmas Village Photo Snapshot (Clean 3D PNG)
+      // 2) Walk 3rd-Person View + Pro Group-Photo Camera Mode (8mm - 85mm Full-Frame!)
       const photoFlashEl = document.getElementById('photo-flash');
-      document.getElementById('photo-snap-btn').addEventListener('click', () => {
+      const walkCamBtn = document.getElementById('walk-cam-btn');
+      const walkCamText = document.getElementById('walk-cam-text');
+
+      function syncWalkCamUI() {
+        if (!walkCamBtn) return;
+        walkCamBtn.style.display = STATE.viewMode === 'walk' ? 'inline-flex' : 'none';
+        walkCamBtn.classList.toggle('active', STATE.walkThirdPerson);
+        if (walkCamText) walkCamText.textContent = STATE.walkThirdPerson ? '第一视角' : '第三视角';
+      }
+
+      function toggleWalkThirdPerson() {
+        STATE.walkThirdPerson = !STATE.walkThirdPerson;
+        syncWalkCamUI();
+        showToast(STATE.walkThirdPerson ? '已切换为漫步第三人称视角（按 V 或点按钮切回）' : '已切换为漫步第一人称视角', 1800);
+      }
+
+      if (walkCamBtn) walkCamBtn.addEventListener('click', toggleWalkThirdPerson);
+      const walkDistSlider = document.getElementById('walk-cam-dist-slider');
+      const walkDistVal = document.getElementById('walk-cam-dist-val');
+      if (walkDistSlider) {
+        walkDistSlider.addEventListener('input', (e) => {
+          STATE.walkCamDist = Number(e.target.value) / 10;
+          if (walkDistVal) walkDistVal.textContent = STATE.walkCamDist.toFixed(1) + 'm';
+        });
+      }
+
+      const PHOTO_FILTERS = {
+        none:  { css: 'none', name: '原片' },
+        warm:  { css: 'contrast(1.06) saturate(1.18) sepia(0.18) brightness(1.03)', name: '暖金胶片' },
+        ice:   { css: 'contrast(1.1) saturate(1.15) hue-rotate(-10deg) brightness(1.02)', name: '冰雪青橙' },
+        dream: { css: 'contrast(0.96) saturate(1.28) brightness(1.08)', name: '极光柔梦' },
+        bw:    { css: 'grayscale(1) contrast(1.18) brightness(1.04)', name: '黑白经典' }
+      };
+      const PHOTO_ASPECTS = [
+        { key: 'full', label: '画幅: 全屏', ratio: 0 },
+        { key: '16:9', label: '画幅: 16:9', ratio: 16 / 9 },
+        { key: '2.35:1', label: '画幅: 2.35:1', ratio: 2.35 }
+      ];
+      const PHOTO_TIMERS = [0, 3, 5];
+
+      const photoState = {
+        active: false,
+        focalMm: 24,
+        ev: 0,
+        filter: 'none',
+        grid: true,
+        watermark: true,
+        aspectIdx: 0,
+        timerIdx: 0,
+        pos: new THREE.Vector3(0, 3, 12),
+        yaw: 0,
+        pitch: 0,
+        elevDir: 0,
+        countdownActive: false,
+        poseUntil: 0,
+        poseKind: ''
+      };
+
+      // Exact 35mm full-frame vertical FOV (24mm sensor height): 8mm (~112.6°) to 85mm (~16.1°)
+      function focalToFov(mm) {
+        const clamped = THREE.MathUtils.clamp(mm, 8, 85);
+        return (2 * Math.atan(12 / clamped) * 180) / Math.PI;
+      }
+
+      function setPhotoFocal(mm) {
+        photoState.focalMm = Math.round(THREE.MathUtils.clamp(mm, 8, 85));
+        const slider = document.getElementById('photo-focal-slider');
+        const readout = document.getElementById('photo-focal-readout');
+        if (slider) slider.value = String(photoState.focalMm);
+        if (readout) readout.textContent = `${photoState.focalMm} mm`;
+        document.querySelectorAll('#photo-focal-presets .photo-chip').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.mm) === photoState.focalMm);
+        });
+      }
+
+      function applyPhotoLetterbox() {
+        const topEl = document.getElementById('photo-lb-top');
+        const botEl = document.getElementById('photo-lb-bot');
+        if (!topEl || !botEl) return;
+        const asp = PHOTO_ASPECTS[photoState.aspectIdx];
+        if (!photoState.active || !asp || !asp.ratio) {
+          topEl.style.height = '0px';
+          botEl.style.height = '0px';
+          return;
+        }
+        const curRatio = window.innerWidth / window.innerHeight;
+        if (curRatio < asp.ratio) {
+          const targetH = window.innerWidth / asp.ratio;
+          const barH = Math.max(0, Math.floor((window.innerHeight - targetH) / 2));
+          topEl.style.height = barH + 'px';
+          botEl.style.height = barH + 'px';
+        } else {
+          topEl.style.height = '0px';
+          botEl.style.height = '0px';
+        }
+      }
+
+      function applyPhotoVisuals() {
+        const fCfg = PHOTO_FILTERS[photoState.filter] || PHOTO_FILTERS.none;
+        renderer.domElement.style.filter = photoState.active ? fCfg.css : '';
+        renderer.toneMappingExposure = photoState.active ? (1.18 * Math.pow(2, photoState.ev * 0.45)) : 1.18;
+        const gridEl = document.getElementById('photo-grid');
+        if (gridEl) gridEl.classList.toggle('show', photoState.active && photoState.grid);
+        applyPhotoLetterbox();
+      }
+
+      function enterPhotoMode() {
+        if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) {} }
+        if (poolState.active) exitPoolGame();
+        photoState.active = true;
+        document.body.classList.add('photo-mode');
+
+        // Place camera slightly in front of player facing back so you & friends are immediately framed for a group photo!
+        if (STATE.viewMode === 'walk') {
+          const fwdX = -Math.sin(walkCtrl.yaw), fwdZ = -Math.cos(walkCtrl.yaw);
+          const camX = walkCtrl.pos.x + fwdX * 5.2;
+          const camZ = walkCtrl.pos.z + fwdZ * 5.2;
+          const camY = Math.max(getSnowHeight(camX, camZ) + 1.5, walkCtrl.pos.y + 0.35);
+          photoState.pos.set(camX, camY, camZ);
+          photoState.yaw = walkCtrl.yaw + Math.PI;
+          photoState.pitch = -0.05;
+        } else {
+          photoState.pos.copy(camera.position);
+          const lookDir = new THREE.Vector3();
+          camera.getWorldDirection(lookDir);
+          photoState.yaw = Math.atan2(-lookDir.x, -lookDir.z);
+          photoState.pitch = Math.asin(THREE.MathUtils.clamp(lookDir.y, -0.95, 0.95));
+        }
+
+        setPhotoFocal(photoState.focalMm);
+        applyPhotoVisuals();
+        showToast('已进入大合照相机模式：滑动取景 · 捏合/滑条调 8-85mm 焦段 · WASD/升降移机位', 2800);
+      }
+
+      function exitPhotoMode() {
+        photoState.active = false;
+        photoState.elevDir = 0;
+        photoState.countdownActive = false;
+        document.body.classList.remove('photo-mode');
+        const cdEl = document.getElementById('photo-countdown');
+        if (cdEl) cdEl.classList.remove('show');
+        applyPhotoVisuals();
+      }
+
+      function capturePhotoNow() {
         try {
           renderer.render(scene, camera);
-          const dataUrl = renderer.domElement.toDataURL('image/png');
+          const srcCanvas = renderer.domElement;
+          const asp = PHOTO_ASPECTS[photoState.aspectIdx];
+          let sx = 0, sy = 0, sw = srcCanvas.width, sh = srcCanvas.height;
+          if (asp && asp.ratio > 0) {
+            const curR = sw / sh;
+            if (curR > asp.ratio) {
+              const newW = Math.round(sh * asp.ratio);
+              sx = Math.round((sw - newW) / 2);
+              sw = newW;
+            } else {
+              const newH = Math.round(sw / asp.ratio);
+              sy = Math.round((sh - newH) / 2);
+              sh = newH;
+            }
+          }
+          const wmBar = photoState.watermark ? Math.max(38, Math.round(sh * 0.058)) : 0;
+          const out = document.createElement('canvas');
+          out.width = sw;
+          out.height = sh + wmBar;
+          const ctx = out.getContext('2d');
+          const fCfg = PHOTO_FILTERS[photoState.filter] || PHOTO_FILTERS.none;
+          if (fCfg.css && fCfg.css !== 'none') ctx.filter = fCfg.css;
+          ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+          ctx.filter = 'none';
+
+          if (photoState.watermark && wmBar > 0) {
+            ctx.fillStyle = '#090f1c';
+            ctx.fillRect(0, sh, sw, wmBar);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = `700 ${Math.max(14, Math.round(wmBar * 0.42))}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+            ctx.fillText('CHRISTMAS VILLAGE 3D', Math.round(sw * 0.028), sh + wmBar * 0.52);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = `600 ${Math.max(12, Math.round(wmBar * 0.36))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.textAlign = 'right';
+            const evStr = (photoState.ev >= 0 ? '+' : '') + photoState.ev.toFixed(1);
+            ctx.fillText(`${photoState.focalMm}mm  ·  EV ${evStr}  ·  ${fCfg.name}`, sw - Math.round(sw * 0.028), sh + wmBar * 0.52);
+          }
+
           if (photoFlashEl) {
             photoFlashEl.classList.add('flash');
-            setTimeout(() => photoFlashEl.classList.remove('flash'), 90);
+            setTimeout(() => photoFlashEl.classList.remove('flash'), 100);
           }
           AudioEngine.playMagicChime();
           const a = document.createElement('a');
           const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-          a.href = dataUrl;
-          a.download = `christmas_village_${ts}.png`;
+          a.href = out.toDataURL('image/png');
+          a.download = `christmas_village_${photoState.focalMm}mm_${ts}.png`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          showToast('雪村合影已保存为高清图片！', 2200);
+          showToast(`合影已保存（${photoState.focalMm}mm · ${fCfg.name}）！`, 2200);
         } catch (err) {
           showToast('拍照导出失败，请稍后重试', 2000);
         }
+      }
+
+      function triggerPhotoShutter() {
+        if (photoState.countdownActive) return;
+        const sec = PHOTO_TIMERS[photoState.timerIdx] || 0;
+        if (sec <= 0) {
+          capturePhotoNow();
+          return;
+        }
+        photoState.countdownActive = true;
+        const cdEl = document.getElementById('photo-countdown');
+        let left = sec;
+        const step = () => {
+          if (!photoState.active) { photoState.countdownActive = false; return; }
+          if (left <= 0) {
+            if (cdEl) cdEl.classList.remove('show');
+            photoState.countdownActive = false;
+            capturePhotoNow();
+            return;
+          }
+          if (cdEl) {
+            cdEl.textContent = String(left);
+            cdEl.classList.add('show');
+          }
+          AudioEngine.playMagicChime();
+          left -= 1;
+          setTimeout(step, 1000);
+        };
+        step();
+      }
+
+      document.getElementById('photo-snap-btn').addEventListener('click', enterPhotoMode);
+      document.getElementById('photo-exit-btn').addEventListener('click', exitPhotoMode);
+      document.getElementById('photo-shutter-btn').addEventListener('click', triggerPhotoShutter);
+      document.getElementById('photo-focal-slider').addEventListener('input', (e) => setPhotoFocal(Number(e.target.value)));
+      document.querySelectorAll('#photo-focal-presets .photo-chip').forEach((b) => {
+        b.addEventListener('click', () => setPhotoFocal(Number(b.dataset.mm)));
       });
+      document.getElementById('photo-ev-slider').addEventListener('input', (e) => {
+        photoState.ev = Number(e.target.value) / 10;
+        const evEl = document.getElementById('photo-ev-readout');
+        if (evEl) evEl.textContent = `EV ${photoState.ev >= 0 ? '+' : ''}${photoState.ev.toFixed(1)}`;
+        applyPhotoVisuals();
+      });
+      document.querySelectorAll('#photo-filter-chips .photo-chip').forEach((b) => {
+        b.addEventListener('click', () => {
+          photoState.filter = b.dataset.filter || 'none';
+          document.querySelectorAll('#photo-filter-chips .photo-chip').forEach((x) => x.classList.toggle('active', x === b));
+          applyPhotoVisuals();
+        });
+      });
+      document.getElementById('photo-grid-btn').addEventListener('click', (e) => {
+        photoState.grid = !photoState.grid;
+        e.currentTarget.classList.toggle('active', photoState.grid);
+        applyPhotoVisuals();
+      });
+      document.getElementById('photo-wm-btn').addEventListener('click', (e) => {
+        photoState.watermark = !photoState.watermark;
+        e.currentTarget.classList.toggle('active', photoState.watermark);
+      });
+      document.getElementById('photo-aspect-btn').addEventListener('click', (e) => {
+        photoState.aspectIdx = (photoState.aspectIdx + 1) % PHOTO_ASPECTS.length;
+        e.currentTarget.textContent = PHOTO_ASPECTS[photoState.aspectIdx].label;
+        applyPhotoLetterbox();
+      });
+      document.getElementById('photo-timer-btn').addEventListener('click', (e) => {
+        photoState.timerIdx = (photoState.timerIdx + 1) % PHOTO_TIMERS.length;
+        const s = PHOTO_TIMERS[photoState.timerIdx];
+        e.currentTarget.textContent = s === 0 ? '即拍' : `${s}秒`;
+      });
+      document.getElementById('photo-pose-btn').addEventListener('click', () => {
+        const kinds = ['wave', 'cheer', 'clap'];
+        const picked = kinds[Math.floor(Math.random() * kinds.length)];
+        photoState.poseKind = picked;
+        photoState.poseUntil = performance.now() + 3800;
+        MP.broadcastEvent({ evt: 'emote', kind: picked });
+        showToast('已摆好合影姿势，抓紧按快门！', 1600);
+      });
+
+      const bindHoldElev = (id, dir) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); photoState.elevDir = dir; });
+        const stop = () => { if (photoState.elevDir === dir) photoState.elevDir = 0; };
+        el.addEventListener('pointerup', stop);
+        el.addEventListener('pointercancel', stop);
+        el.addEventListener('pointerleave', stop);
+      };
+      bindHoldElev('photo-up-btn', 1);
+      bindHoldElev('photo-down-btn', -1);
 
       // 3) Room Scoreboard (Snowball Fight + Shooting Gallery)
       const roomScores = new Map();
@@ -9447,8 +10015,57 @@
         // ---- BILLIARDS PHYSICS & OVERHEAD CAMERA ----
         stepPoolPhysics(dt);
 
-        // ---- CAMERA (POOL vs ORBIT vs FIRST-PERSON WALK) ----
-        if (poolState.active) {
+        // ---- CAMERA (PHOTO MODE vs POOL vs ORBIT vs WALK 1ST/3RD-PERSON) ----
+        syncWalkCamUI();
+        if (photoState.active) {
+          // Free-move Group Photo Camera (WASD + Elevation buttons + Drag Look + 8mm-85mm Zoom!)
+          let pmF = 0, pmR = 0, pmU = photoState.elevDir;
+          if (walkCtrl.keys['KeyW'] || walkCtrl.keys['ArrowUp']) pmF += 1;
+          if (walkCtrl.keys['KeyS'] || walkCtrl.keys['ArrowDown']) pmF -= 1;
+          if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) pmR += 1;
+          if (walkCtrl.keys['KeyA'] || walkCtrl.keys['ArrowLeft']) pmR -= 1;
+          if (walkCtrl.keys['Space']) pmU += 1;
+          if (walkCtrl.keys['ShiftLeft'] || walkCtrl.keys['ShiftRight']) pmU -= 1;
+          const pSpd = 8.5 * dt;
+          const sinY = Math.sin(photoState.yaw), cosY = Math.cos(photoState.yaw);
+          photoState.pos.x += (-sinY * pmF + cosY * pmR) * pSpd;
+          photoState.pos.z += (-cosY * pmF - sinY * pmR) * pSpd;
+          photoState.pos.y += pmU * 5.2 * dt;
+          const minCamY = getSnowHeight(photoState.pos.x, photoState.pos.z) + 0.55;
+          photoState.pos.y = THREE.MathUtils.clamp(photoState.pos.y, minCamY, 48);
+          camera.position.copy(photoState.pos);
+          eulerWalk.set(photoState.pitch, photoState.yaw, 0, 'YXZ');
+          camera.quaternion.setFromEuler(eulerWalk);
+
+          // Keep your own 3D avatar standing/posing in the scene so you appear in the group photo!
+          if (STATE.viewMode === 'walk' && !STATE.inFerris && !STATE.inCoaster) {
+            const selfAv = ensureLocalFerrisAvatar();
+            const feetY = walkCtrl.pos.y - walkCtrl.eyeHeight;
+            selfAv.root.position.set(walkCtrl.pos.x, feetY, walkCtrl.pos.z);
+            selfAv.root.scale.setScalar(1);
+            selfAv.root.rotation.y = walkCtrl.yaw + Math.PI;
+            selfAv.bodyPivot.position.y = (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh) ? -0.06 : 0;
+            if (photoState.poseKind && nowMs < photoState.poseUntil) {
+              const ep = nowMs * 0.012;
+              if (photoState.poseKind === 'wave') {
+                selfAv.rightArm.rotation.x = -2.35;
+                selfAv.rightArm.rotation.z = Math.sin(ep * 1.8) * 0.45 - 0.35;
+                selfAv.leftArm.rotation.x = 0; selfAv.leftArm.rotation.z = 0;
+              } else if (photoState.poseKind === 'cheer') {
+                selfAv.leftArm.rotation.x = -2.6; selfAv.rightArm.rotation.x = -2.6;
+                selfAv.bodyPivot.position.y = Math.abs(Math.sin(ep * 1.4)) * 0.25;
+              } else {
+                selfAv.leftArm.rotation.x = -1.2; selfAv.rightArm.rotation.x = -1.2;
+                selfAv.leftArm.rotation.z = 0.25 + Math.sin(ep * 2.4) * 0.25;
+                selfAv.rightArm.rotation.z = -0.25 - Math.sin(ep * 2.4) * 0.25;
+              }
+            } else {
+              selfAv.leftArm.rotation.set(0, 0, 0);
+              selfAv.rightArm.rotation.set(0, 0, 0);
+            }
+            selfAv.root.visible = true;
+          }
+        } else if (poolState.active) {
           if (walkCtrl.keys['KeyA'] || walkCtrl.keys['ArrowLeft']) poolState.aimAngle -= dt * 1.1;
           if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) poolState.aimAngle += dt * 1.1;
           if (poolState.charging) {
@@ -9554,10 +10171,46 @@
           }
 
           if (!(STATE.inFerris && STATE.ferrisThirdPerson)) {
-            const bobOffset = (STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && inputMag > 0.08 && walkCtrl.grounded) ? Math.sin(walkCtrl.bobPhase) * 0.055 : 0;
-            camera.position.set(walkCtrl.pos.x, walkCtrl.pos.y + bobOffset, walkCtrl.pos.z);
-            eulerWalk.set(walkCtrl.pitch, walkCtrl.yaw, 0, 'YXZ');
-            camera.quaternion.setFromEuler(eulerWalk);
+            if (STATE.walkThirdPerson && !STATE.inFerris && !STATE.inCoaster) {
+              const selfAv = ensureLocalFerrisAvatar();
+              const feetY = walkCtrl.pos.y - walkCtrl.eyeHeight;
+              selfAv.root.position.set(walkCtrl.pos.x, feetY, walkCtrl.pos.z);
+              selfAv.root.scale.setScalar(1);
+              selfAv.root.rotation.y = walkCtrl.yaw + Math.PI;
+              const isSeatedWalk = (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh);
+              if (isSeatedWalk) {
+                selfAv.bodyPivot.position.y = -0.06;
+                selfAv.leftArm.rotation.set(-0.35, 0, 0);
+                selfAv.rightArm.rotation.set(-0.35, 0, 0);
+              } else if (inputMag > 0.08) {
+                selfAv.bodyPivot.position.y = Math.abs(Math.sin(walkCtrl.bobPhase)) * 0.08;
+                selfAv.leftArm.rotation.set(Math.sin(walkCtrl.bobPhase) * 0.55, 0, 0);
+                selfAv.rightArm.rotation.set(-Math.sin(walkCtrl.bobPhase) * 0.55, 0, 0);
+              } else {
+                selfAv.bodyPivot.position.y = 0;
+                selfAv.leftArm.rotation.x *= 0.85;
+                selfAv.rightArm.rotation.x *= 0.85;
+                selfAv.leftArm.rotation.z = 0;
+                selfAv.rightArm.rotation.z = 0;
+              }
+              selfAv.root.visible = true;
+
+              const dist = STATE.walkCamDist || 4.6;
+              const pClamp = THREE.MathUtils.clamp(walkCtrl.pitch, -0.75, 0.72);
+              const cosP = Math.cos(pClamp);
+              const cx = walkCtrl.pos.x + Math.sin(walkCtrl.yaw) * cosP * dist;
+              const cz = walkCtrl.pos.z + Math.cos(walkCtrl.yaw) * cosP * dist;
+              const rawCy = walkCtrl.pos.y + 0.55 - Math.sin(pClamp) * dist;
+              const cy = Math.max(getSnowHeight(cx, cz) + 0.45, rawCy);
+              camera.position.set(cx, cy, cz);
+              camera.lookAt(walkCtrl.pos.x, walkCtrl.pos.y - 0.15, walkCtrl.pos.z);
+            } else {
+              if (localFerrisAvatar && !STATE.inFerris && !photoState.active) localFerrisAvatar.root.visible = false;
+              const bobOffset = (STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && inputMag > 0.08 && walkCtrl.grounded) ? Math.sin(walkCtrl.bobPhase) * 0.055 : 0;
+              camera.position.set(walkCtrl.pos.x, walkCtrl.pos.y + bobOffset, walkCtrl.pos.z);
+              eulerWalk.set(walkCtrl.pitch, walkCtrl.yaw, 0, 'YXZ');
+              camera.quaternion.setFromEuler(eulerWalk);
+            }
           }
         }
 
@@ -10148,7 +10801,7 @@
             ferrisCabins[0].localToWorld(cabPos);
             walkCtrl.pos.copy(cabPos);
           }
-        } else if (localFerrisAvatar && localFerrisAvatar.root.visible) {
+        } else if (localFerrisAvatar && localFerrisAvatar.root.visible && !(STATE.walkThirdPerson && STATE.viewMode === 'walk') && !photoState.active) {
           localFerrisAvatar.root.visible = false;
         }
 
@@ -10177,7 +10830,7 @@
         if (ferrisSeatBtnEl) {
           ferrisSeatBtnEl.classList.toggle('show', STATE.inFerris && STATE.viewMode === 'walk');
         }
-        const targetFov = STATE.inCoaster ? (48 + Math.max(0, (25 - leadPt.y) * 0.92)) : 48;
+        const targetFov = photoState.active ? focalToFov(photoState.focalMm) : (STATE.inCoaster ? (48 + Math.max(0, (25 - leadPt.y) * 0.92)) : 48);
         if (Math.abs(camera.fov - targetFov) > 0.15) {
           camera.fov += (targetFov - camera.fov) * 0.08;
           camera.updateProjectionMatrix();

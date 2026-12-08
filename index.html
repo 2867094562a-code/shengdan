@@ -7388,6 +7388,7 @@
       interactables.push(teaHit);
       addBoxCollider(TEA_X, TEA_Z, 3.6, 3.6);
 
+      const roofSnowMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.8 });
       // --- C. MILK TEA BOUTIQUE & REALISTIC 3D BOBA CUPS (28, -26) [HIGH-DETAIL RENOVATION] ---
       const milkY = getSnowHeight(MILKTEA_X, MILKTEA_Z);
       const milkGroup = new THREE.Group();
@@ -7529,7 +7530,7 @@
       mkMenuBoard.position.set(-1.6, 2.38, 0.03);
       // Scalloped roof + snow cap + warm hanging pendant lamps
       const mkRoof = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.34, 4.2), fwPinkMat); mkRoof.position.set(-1.6, 3.62, -1.45);
-      const mkRoofSnow = new THREE.Mesh(new THREE.BoxGeometry(6.95, 0.18, 4.35), snowMat); mkRoofSnow.position.set(-1.6, 3.86, -1.45);
+      const mkRoofSnow = new THREE.Mesh(new THREE.BoxGeometry(6.95, 0.18, 4.35), roofSnowMat); mkRoofSnow.position.set(-1.6, 3.86, -1.45);
       const mkAwning = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.14, 1.35), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.55 }));
       mkAwning.position.set(-1.6, 3.32, 0.95); mkAwning.rotation.x = 0.26;
       [-3.3, -1.6, 0.1].forEach((lx) => {
@@ -7601,9 +7602,9 @@
       stSlopeL.position.set(-1.62, 4.02, -0.1); stSlopeL.rotation.z = 0.44;
       const stSlopeR = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.22, 4.95), stRoofMat);
       stSlopeR.position.set(1.62, 4.02, -0.1); stSlopeR.rotation.z = -0.44;
-      const stSnowL = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.16, 5.05), snowMat);
+      const stSnowL = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.16, 5.05), roofSnowMat);
       stSnowL.position.set(-1.66, 4.18, -0.1); stSnowL.rotation.z = 0.44;
-      const stSnowR = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.16, 5.05), snowMat);
+      const stSnowR = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.16, 5.05), roofSnowMat);
       stSnowR.position.set(1.66, 4.18, -0.1); stSnowR.rotation.z = -0.44;
       const stGable = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.48, 4), wallMat);
       stGable.rotation.y = Math.PI / 4; stGable.scale.set(1.38, 1.0, 0.94); stGable.position.set(0, 4.04, -0.1);
@@ -7690,7 +7691,7 @@
         vg.rotation.y = rotY;
         // Main metallic chassis + dark recessed display interior + illuminated 24H marquee
         const body = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.48, 1.02), fwSteelRed); body.position.y = 1.24;
-        const snowCap = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.1, 1.06), snowMat); snowCap.position.y = 2.52;
+        const snowCap = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.1, 1.06), roofSnowMat); snowCap.position.y = 2.52;
         const marquee = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 0.28), new THREE.MeshBasicMaterial({ map: vendHeaderTex }));
         marquee.position.set(0, 2.28, 0.52);
         const interior = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.44, 0.12), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e3a5f, emissiveIntensity: 0.72, roughness: 0.5 }));

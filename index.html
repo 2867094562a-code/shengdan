@@ -530,6 +530,149 @@
     }
 
     /* Warm Drink / Hot Spring Cozy Vignette Overlay */
+    /* Snowball Hit Frost Vignette & Freeze Overlay */
+    #frost-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 42;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: inset 0 0 95px rgba(125, 211, 252, 0.72), inset 0 0 28px rgba(240, 249, 255, 0.85);
+      background: radial-gradient(circle at center, rgba(186, 230, 253, 0) 48%, rgba(186, 230, 253, 0.28) 100%);
+      transition: opacity 0.22s ease;
+    }
+
+    #frost-vignette.hit {
+      opacity: 0.78;
+    }
+
+    #frost-vignette.frozen {
+      opacity: 1;
+      box-shadow: inset 0 0 140px rgba(56, 189, 248, 0.92), inset 0 0 46px rgba(255, 255, 255, 0.95);
+      background: radial-gradient(circle at center, rgba(186, 230, 253, 0.08) 32%, rgba(125, 211, 252, 0.48) 100%);
+    }
+
+    /* Camera Shutter Flash */
+    #photo-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      background: #ffffff;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #photo-flash.flash {
+      opacity: 0.88;
+      transition: opacity 0.04s ease;
+    }
+
+    /* Emote Quick-Action Row inside Chat Panel */
+    .emote-row {
+      display: flex;
+      gap: 4px;
+      padding: 4px 8px 2px;
+      border-top: 1px solid rgba(255, 240, 200, 0.1);
+    }
+
+    .chat-panel.collapsed .emote-row {
+      display: none;
+    }
+
+    .emote-btn {
+      flex: 1;
+      padding: 4px 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 240, 200, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: background 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+    }
+
+    .emote-btn:hover {
+      background: rgba(246, 196, 83, 0.24);
+      border-color: rgba(246, 196, 83, 0.55);
+    }
+
+    .emote-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Compact Room Scoreboard Pill (Snowball Fight + Shooting Gallery) */
+    #score-board {
+      position: fixed;
+      top: calc(58px + var(--safe-top));
+      left: 14px;
+      z-index: 20;
+      min-width: 152px;
+      max-width: 210px;
+      padding: 7px 11px;
+      border-radius: 14px;
+      background: rgba(8, 14, 28, 0.44);
+      border: 1px solid rgba(110, 231, 183, 0.26);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #e2e8f0;
+      font-size: 11px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-6px);
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+    }
+
+    #score-board.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .hud-hidden #score-board,
+    body.pool-mode #score-board,
+    body.riding-mode #score-board {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    .sb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      color: #6ee7b7;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+
+    .sb-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 1.5px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sb-pts {
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    @media (max-height: 500px) {
+      #score-board { top: calc(46px + var(--safe-top)); left: calc(10px + var(--safe-left)); padding: 5px 9px; font-size: 10px; }
+    }
+
     #warm-vignette {
       position: fixed;
       inset: 0;
@@ -1665,6 +1808,12 @@
 
   <div id="canvas-container"></div>
   <div id="warm-vignette"></div>
+  <div id="frost-vignette"></div>
+  <div id="photo-flash"></div>
+  <div id="score-board">
+    <div class="sb-head"><span>雪仗与标靶排行</span><span id="sb-total-tag"></span></div>
+    <div id="sb-list"></div>
+  </div>
 
   <!-- 3D Sky Lyrics rendered directly inside the Three.js Aurora Sky! -->
 
@@ -1727,6 +1876,10 @@
     </div>
 
     <div class="hud-right">
+      <button class="icon-btn" id="photo-snap-btn" title="雪村合影拍照">
+        <svg class="ico"><use href="#ic-camera" /></svg>
+        <span class="btn-text">拍照</span>
+      </button>
       <button class="icon-btn" id="fullscreen-btn" title="全屏 / 退出全屏">
         <svg class="ico" id="fullscreen-ico"><use href="#ic-expand" /></svg>
         <span class="btn-text" id="fullscreen-text">全屏</span>
@@ -1786,6 +1939,12 @@
     </button>
     <div class="chat-log" id="chat-log">
       <div class="chat-line sys">欢迎来到圣诞雪村！按回车或下方输入即可公屏发言，对应人物头顶也会同步弹出气泡。</div>
+    </div>
+    <div class="emote-row" id="emote-row">
+      <button class="emote-btn" data-emote="wave" type="button">挥手</button>
+      <button class="emote-btn" data-emote="cheer" type="button">欢呼</button>
+      <button class="emote-btn" data-emote="clap" type="button">鼓掌</button>
+      <button class="emote-btn" data-emote="spark" type="button">烟花</button>
     </div>
     <div class="chat-input-row">
       <input type="text" id="public-chat-input" maxlength="40" placeholder="说点什么（回车发送）..." />
@@ -1983,6 +2142,14 @@
         <div class="slider-wrap">
           <input type="range" id="snow-slider" min="0" max="100" value="65" />
           <span class="slider-val" id="snow-val">大雪</span>
+        </div>
+      </div>
+      <div class="panel-row">
+        <span class="panel-label"><svg class="ico"><use href="#ic-sliders" /></svg>画质档位</span>
+        <div class="chip-group" id="quality-chips">
+          <button class="chip-btn" data-quality="low" type="button">流畅</button>
+          <button class="chip-btn active" data-quality="mid" type="button">标准</button>
+          <button class="chip-btn" data-quality="high" type="button">极致</button>
         </div>
       </div>
       <div class="panel-row">
@@ -2193,6 +2360,11 @@
         inFerris: false,
         ferrisSeatSide: 0,
         ferrisThirdPerson: false,
+        qualityTier: isMobile ? 'low' : 'mid',
+        qualitySnowScale: isMobile ? 0.65 : 1.0,
+        frozenUntil: 0,
+        snowHitStack: 0,
+        lastSnowHitAt: 0,
         inCoaster: false,
         coasterCarIdx: 0,
         coasterThirdPerson: false,
@@ -5586,6 +5758,30 @@
       let coasterT = 0;
       let coasterClickAccum = 0;
       let coasterSparkAccum = 0;
+      // Precompute physics-integrated global-clock LUT so all multiplayer clients stay 100% phase-locked!
+      const COASTER_LUT_N = 512;
+      const coasterClockLut = new Float32Array(COASTER_LUT_N + 1);
+      const coasterSpdLut = new Float32Array(COASTER_LUT_N + 1);
+      let coasterLoopSec = 0;
+      {
+        const dtStep = 0.04;
+        let tSim = 0;
+        const samples = [];
+        while (tSim < 1.0 && samples.length < 4000) {
+          const p0 = coasterCurve.getPointAt(tSim % 1);
+          const p1 = coasterCurve.getPointAt((tSim + 0.015) % 1);
+          const climb = p1.y > p0.y + 0.12;
+          const spd = climb ? 0.030 : (0.045 + Math.max(0, (30.5 - p0.y) * 0.0048));
+          samples.push({ t: tSim, spd });
+          tSim += dtStep * spd;
+        }
+        coasterLoopSec = Math.max(10, samples.length * dtStep);
+        for (let k = 0; k <= COASTER_LUT_N; k++) {
+          const sIdx = Math.min(samples.length - 1, Math.floor((k / COASTER_LUT_N) * samples.length));
+          coasterClockLut[k] = samples[sIdx].t;
+          coasterSpdLut[k] = samples[sIdx].spd;
+        }
+      }
 
       // --- 3. SNOWBALL SHOOTING TARGET GALLERY (SOUTH-EAST PLAZA) ---
       const targetY = getSnowHeight(TARGET_X, TARGET_Z);
@@ -6184,10 +6380,14 @@
             showToast(`${data.nick || '新好友'} 加入了圣诞雪村！`);
           } else {
             if (data.avatar && data.avatar !== r.data.avatar) {
-              scene.remove(r.avatar.root);
-              r.avatar = buildPlayerAvatar(data.avatar, data.nick || r.data.nick);
-              r.avatar.root.position.copy(r.targetPos);
-              scene.add(r.avatar.root);
+              if (r.frozenUntil && performance.now() < r.frozenUntil) {
+                r.origAvatarType = data.avatar;
+              } else {
+                scene.remove(r.avatar.root);
+                r.avatar = buildPlayerAvatar(data.avatar, data.nick || r.data.nick);
+                r.avatar.root.position.copy(r.targetPos);
+                scene.add(r.avatar.root);
+              }
             } else if (data.nick && data.nick !== r.data.nick) {
               r.avatar.nameSprite.material.map = createLabelTexture(data.nick);
               r.avatar.nameSprite.material.needsUpdate = true;
@@ -6277,6 +6477,16 @@
               r.avatar.chatUntil = performance.now() + 6500;
             }
             if (safe) appendPublicChat(msg.nick || '好友', safe, false);
+          } else if (msg.evt === 'emote') {
+            applyRemoteEmote(msg.id, msg.kind, msg.nick);
+          } else if (msg.evt === 'snow_hit') {
+            if (msg.targetId === this.myId) {
+              handleLocalSnowballHit(msg.fromId, msg.fromNick);
+            }
+          } else if (msg.evt === 'snow_freeze') {
+            applyRemoteSnowFreeze(msg.targetId, msg.byNick);
+          } else if (msg.evt === 'score') {
+            updateRoomScore(msg.id, msg.nick || '好友', msg.score || 0, true);
           }
         },
 
@@ -6523,6 +6733,37 @@
               }
             }
 
+            }
+
+            // Remote Snowman Freeze (1.5s) auto-thaw & ice shimmer!
+            if (r.frozenUntil && nowMs >= r.frozenUntil) {
+              thawRemotePlayer(r);
+            } else if (r.frozenUntil && nowMs < r.frozenUntil) {
+              r.avatar.bodyPivot.position.y = 0;
+              r.avatar.leftArm.rotation.x = 0;
+              r.avatar.rightArm.rotation.x = 0;
+            }
+
+            // Remote Quick-Emote body/arm animations
+            if (r.emoteKind && nowMs < (r.emoteUntil || 0)) {
+              const ep = (nowMs - (r.emoteStart || nowMs)) * 0.012;
+              if (r.emoteKind === 'wave') {
+                r.avatar.rightArm.rotation.x = -2.35;
+                r.avatar.rightArm.rotation.z = Math.sin(ep * 1.8) * 0.45 - 0.35;
+              } else if (r.emoteKind === 'cheer') {
+                r.avatar.leftArm.rotation.x = -2.6;
+                r.avatar.rightArm.rotation.x = -2.6;
+                r.avatar.bodyPivot.position.y = Math.abs(Math.sin(ep * 1.4)) * 0.32;
+              } else if (r.emoteKind === 'clap') {
+                r.avatar.leftArm.rotation.x = -1.2;
+                r.avatar.rightArm.rotation.x = -1.2;
+                r.avatar.leftArm.rotation.z = 0.25 + Math.sin(ep * 2.4) * 0.28;
+                r.avatar.rightArm.rotation.z = -0.25 - Math.sin(ep * 2.4) * 0.28;
+              }
+            } else if (r.emoteKind) {
+              r.emoteKind = '';
+              r.avatar.leftArm.rotation.z = 0;
+              r.avatar.rightArm.rotation.z = 0;
             }
 
             if (r.avatar.chatSprite.visible && nowMs > r.avatar.chatUntil) {
@@ -7042,6 +7283,7 @@
       }
 
       function triggerJump() {
+        if (performance.now() < STATE.frozenUntil) return;
         if (STATE.seatedStoolIdx >= 0) { standUpFromStool(); return; }
         if (STATE.viewMode === 'walk' && walkCtrl.grounded) {
           walkCtrl.velY = 5.6;
@@ -8589,6 +8831,223 @@
         const v = Number(e.target.value); STATE.snowLevel = v / 100;
         document.getElementById('snow-val').textContent = v === 0 ? '停雪' : v < 35 ? '小雪' : v < 75 ? '大雪' : '暴雪';
       });
+      // ============================================================
+      // 25B. QUALITY TIERS, PHOTO SNAP, EMOTES, SNOWMAN FREEZE & SCOREBOARD
+      // ============================================================
+      // 1) 3-Tier Quality & Dynamic Pixel Ratio
+      function applyQualityTier(tier, savePref = true) {
+        const valid = (tier === 'low' || tier === 'mid' || tier === 'high') ? tier : 'mid';
+        STATE.qualityTier = valid;
+        const dpr = window.devicePixelRatio || 1;
+        if (valid === 'low') {
+          renderer.setPixelRatio(Math.min(dpr, 1.0));
+          STATE.qualitySnowScale = 0.52;
+        } else if (valid === 'mid') {
+          renderer.setPixelRatio(Math.min(dpr, 1.5));
+          STATE.qualitySnowScale = 0.85;
+        } else {
+          renderer.setPixelRatio(Math.min(dpr, 2.0));
+          STATE.qualitySnowScale = 1.0;
+        }
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.querySelectorAll('#quality-chips .chip-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.quality === valid);
+        });
+        if (savePref) {
+          try { localStorage.setItem('xmas3d_quality', valid); } catch (_) {}
+        }
+      }
+      try {
+        const savedQ = localStorage.getItem('xmas3d_quality');
+        if (savedQ) STATE.qualityTier = savedQ;
+      } catch (_) {}
+      applyQualityTier(STATE.qualityTier, false);
+      document.querySelectorAll('#quality-chips .chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyQualityTier(btn.dataset.quality, true);
+          const names = { low: '流畅省电', mid: '标准清晰', high: '极致画质' };
+          showToast(`已切换为：${names[btn.dataset.quality] || '标准'}`, 1600);
+        });
+      });
+
+      // 2) One-Tap Christmas Village Photo Snapshot (Clean 3D PNG)
+      const photoFlashEl = document.getElementById('photo-flash');
+      document.getElementById('photo-snap-btn').addEventListener('click', () => {
+        try {
+          renderer.render(scene, camera);
+          const dataUrl = renderer.domElement.toDataURL('image/png');
+          if (photoFlashEl) {
+            photoFlashEl.classList.add('flash');
+            setTimeout(() => photoFlashEl.classList.remove('flash'), 90);
+          }
+          AudioEngine.playMagicChime();
+          const a = document.createElement('a');
+          const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+          a.href = dataUrl;
+          a.download = `christmas_village_${ts}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('雪村合影已保存为高清图片！', 2200);
+        } catch (err) {
+          showToast('拍照导出失败，请稍后重试', 2000);
+        }
+      });
+
+      // 3) Room Scoreboard (Snowball Fight + Shooting Gallery)
+      const roomScores = new Map();
+      let myRoomScore = 0;
+      function renderRoomScoreboard() {
+        const board = document.getElementById('score-board');
+        const listEl = document.getElementById('sb-list');
+        if (!board || !listEl) return;
+        const entries = Array.from(roomScores.values()).filter((e) => e.score > 0).sort((a, b) => b.score - a.score).slice(0, 5);
+        if (entries.length === 0) {
+          board.classList.remove('show');
+          return;
+        }
+        board.classList.add('show');
+        listEl.innerHTML = '';
+        entries.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'sb-row';
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = `${idx + 1}. ${item.nick}`;
+          const ptsSpan = document.createElement('span');
+          ptsSpan.className = 'sb-pts';
+          ptsSpan.textContent = `${item.score}`;
+          row.appendChild(nameSpan);
+          row.appendChild(ptsSpan);
+          listEl.appendChild(row);
+        });
+      }
+      function updateRoomScore(id, nick, score, fromRemote) {
+        if (!id) return;
+        roomScores.set(id, { id, nick: nick || '好友', score: Math.max(0, Number(score) || 0) });
+        renderRoomScoreboard();
+        if (!fromRemote) {
+          MP.broadcastEvent({ evt: 'score', score: myRoomScore });
+        }
+      }
+      function addMyRoomScore(delta) {
+        myRoomScore += delta;
+        updateRoomScore(MP.myId, MP.myNick || '我', myRoomScore, false);
+      }
+
+      // 4) Snowball Frost Vignette & 3-Hit Snowman Freeze (1.5s)
+      const frostVignetteEl = document.getElementById('frost-vignette');
+      let frostTimer = null;
+      const iceShellMat = new THREE.MeshStandardMaterial({
+        color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.25,
+        transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.35, depthWrite: false
+      });
+
+      function handleLocalSnowballHit(fromId, fromNick) {
+        const now = performance.now();
+        AudioEngine.playSnowThud();
+        if (now - STATE.lastSnowHitAt > 8000) STATE.snowHitStack = 0;
+        STATE.lastSnowHitAt = now;
+        STATE.snowHitStack += 1;
+
+        if (frostTimer) clearTimeout(frostTimer);
+        if (STATE.snowHitStack >= 3) {
+          STATE.snowHitStack = 0;
+          STATE.frozenUntil = now + 1500;
+          if (frostVignetteEl) {
+            frostVignetteEl.classList.remove('hit');
+            frostVignetteEl.classList.add('frozen');
+          }
+          frostTimer = setTimeout(() => {
+            if (frostVignetteEl) frostVignetteEl.classList.remove('frozen', 'hit');
+          }, 1500);
+          MP.broadcastEvent({ evt: 'snow_freeze', targetId: MP.myId, byId: fromId, byNick: fromNick || '好友' });
+          showToast(`连中 3 颗雪球！被 ${fromNick || '好友'} 冻成雪人了（1.5 秒后解冻）！`, 2000);
+        } else {
+          if (frostVignetteEl) {
+            frostVignetteEl.classList.remove('frozen');
+            frostVignetteEl.classList.add('hit');
+          }
+          frostTimer = setTimeout(() => {
+            if (frostVignetteEl && performance.now() >= STATE.frozenUntil) frostVignetteEl.classList.remove('hit');
+          }, 1350);
+          showToast(`被 ${fromNick || '好友'} 的雪球砸中了（${STATE.snowHitStack}/3）！`, 1500);
+        }
+      }
+
+      function applyRemoteSnowFreeze(targetId, byNick) {
+        const r = MP.remotes.get(targetId);
+        if (!r) return;
+        const now = performance.now();
+        if (!r.frozenUntil || now >= r.frozenUntil) {
+          r.origAvatarType = r.data.avatar || 'snowman';
+          const oldPos = r.avatar.root.position.clone();
+          const oldRot = r.avatar.root.rotation.y;
+          scene.remove(r.avatar.root);
+          r.avatar = buildPlayerAvatar('snowman', r.data.nick || '雪人好友');
+          const iceCrystal = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 2.05, 8), iceShellMat);
+          iceCrystal.position.y = 1.02;
+          iceCrystal.renderOrder = 6;
+          r.avatar.root.add(iceCrystal);
+          r.avatar.root.position.copy(oldPos);
+          r.avatar.root.rotation.y = oldRot;
+          scene.add(r.avatar.root);
+          spawnSparkBurst(oldPos.clone().add(new THREE.Vector3(0, 1.0, 0)), 0x7dd3fc, 22);
+        }
+        r.frozenUntil = now + 1500;
+        r.avatar.chatSprite.material.map = createLabelTexture('冻成雪人啦!', 'rgba(14, 116, 144, 0.92)', '#e0f2fe');
+        r.avatar.chatSprite.material.needsUpdate = true;
+        r.avatar.chatSprite.visible = true;
+        r.avatar.chatUntil = now + 1600;
+      }
+
+      function thawRemotePlayer(r) {
+        r.frozenUntil = 0;
+        const restoreType = r.origAvatarType || r.data.avatar || 'snowman';
+        const oldPos = r.avatar.root.position.clone();
+        const oldRot = r.avatar.root.rotation.y;
+        scene.remove(r.avatar.root);
+        r.avatar = buildPlayerAvatar(restoreType, r.data.nick || '圣诞好友');
+        r.avatar.root.position.copy(oldPos);
+        r.avatar.root.rotation.y = oldRot;
+        scene.add(r.avatar.root);
+        spawnSparkBurst(oldPos.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xeef7ff, 14);
+      }
+
+      // 5) Quick Emotes (Wave / Cheer / Clap / Firework)
+      const EMOTE_TEXTS = { wave: '挥手打招呼', cheer: '开心欢呼!', clap: '拍手鼓掌', spark: '放烟花啦!' };
+      function applyRemoteEmote(id, kind, nick) {
+        const r = MP.remotes.get(id);
+        const label = EMOTE_TEXTS[kind] || '圣诞快乐';
+        if (r) {
+          r.emoteKind = kind;
+          r.emoteStart = performance.now();
+          r.emoteUntil = performance.now() + 2600;
+          r.avatar.chatSprite.material.map = createLabelTexture(label, 'rgba(180, 83, 9, 0.92)', '#fef9c3');
+          r.avatar.chatSprite.material.needsUpdate = true;
+          r.avatar.chatSprite.visible = true;
+          r.avatar.chatUntil = performance.now() + 2800;
+          if (kind === 'spark') {
+            spawnSparkBurst(r.avatar.root.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 0xffe066, 20);
+          }
+        }
+        appendPublicChat(nick || '好友', `[动作] ${label}`, false);
+      }
+
+      document.querySelectorAll('#emote-row .emote-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const kind = btn.dataset.emote;
+          if (!kind) return;
+          if (kind === 'spark') {
+            launchFirework();
+          } else if (kind === 'cheer' && STATE.viewMode === 'walk') {
+            triggerJump();
+          }
+          AudioEngine.playMagicChime();
+          MP.broadcastEvent({ evt: 'emote', kind });
+          appendPublicChat(`${MP.myNick}(我)`, `[动作] ${EMOTE_TEXTS[kind] || ''}`, false);
+        });
+      });
+
       document.getElementById('aurora-slider').addEventListener('input', (e) => {
         const v = Number(e.target.value); STATE.auroraLevel = v / 100;
         document.getElementById('aurora-val').textContent = `${v}%`;
@@ -8670,12 +9129,14 @@
           camera.lookAt(camCtrl.target);
         } else {
           let moveF = 0, moveR = 0;
-          if (walkCtrl.keys['KeyW'] || walkCtrl.keys['ArrowUp']) moveF += 1;
-          if (walkCtrl.keys['KeyS'] || walkCtrl.keys['ArrowDown']) moveF -= 1;
-          if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) moveR += 1;
-          if (walkCtrl.keys['KeyA'] || walkCtrl.keys['ArrowLeft']) moveR -= 1;
-          moveF -= walkCtrl.joyY;
-          moveR += walkCtrl.joyX;
+          if (nowMs >= STATE.frozenUntil) {
+            if (walkCtrl.keys['KeyW'] || walkCtrl.keys['ArrowUp']) moveF += 1;
+            if (walkCtrl.keys['KeyS'] || walkCtrl.keys['ArrowDown']) moveF -= 1;
+            if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) moveR += 1;
+            if (walkCtrl.keys['KeyA'] || walkCtrl.keys['ArrowLeft']) moveR -= 1;
+            moveF -= walkCtrl.joyY;
+            moveR += walkCtrl.joyX;
+          }
 
           const inputMag = Math.hypot(moveF, moveR);
           if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster)) {
@@ -9129,7 +9590,7 @@
         }
 
         // ---- SNOW ----
-        const activeSnow = Math.floor(maxSnowCount * STATE.snowLevel);
+        const activeSnow = Math.floor(maxSnowCount * STATE.snowLevel * (STATE.qualitySnowScale || 1));
         snowGeo.setDrawRange(0, activeSnow);
         if (activeSnow > 0) {
           const sAttr = snowGeo.attributes.position;
@@ -9155,13 +9616,30 @@
           const gY = getSnowHeight(sb.mesh.position.x, sb.mesh.position.z) + 0.08;
           if (sb.mesh.position.y <= gY) hit = true;
 
-          // Check hit on remote multiplayer friends!
+          // Check hit on remote multiplayer friends! (3 hits -> Snowman Freeze 1.5s!)
           if (!hit) {
-            MP.remotes.forEach((r) => {
+            MP.remotes.forEach((r, rid) => {
+              if (hit) return;
               const rp = r.avatar.root.position;
-              if (Math.hypot(sb.mesh.position.x - rp.x, sb.mesh.position.z - rp.z) < 0.7 && Math.abs(sb.mesh.position.y - (rp.y + 1.0)) < 1.1) {
+              if (Math.hypot(sb.mesh.position.x - rp.x, sb.mesh.position.z - rp.z) < 0.78 && Math.abs(sb.mesh.position.y - (rp.y + 1.0)) < 1.15) {
                 hit = true;
-                if (!sb.fromRemote) showToast(`雪球精准砸中了 ${r.data.nick || '好友'}！`, 1800);
+                if (!sb.fromRemote) {
+                  addMyRoomScore(10);
+                  MP.broadcastEvent({ evt: 'snow_hit', targetId: rid, fromId: MP.myId, fromNick: MP.myNick });
+                  // Also track local hit count on this remote so freeze feedback works reliably
+                  const nowH = performance.now();
+                  if (!r.localHitAt || nowH - r.localHitAt > 8000) r.localHitCount = 0;
+                  r.localHitAt = nowH;
+                  r.localHitCount = (r.localHitCount || 0) + 1;
+                  if (r.localHitCount >= 3) {
+                    r.localHitCount = 0;
+                    addMyRoomScore(25);
+                    applyRemoteSnowFreeze(rid, MP.myNick);
+                    showToast(`连中 3 球！已把 ${r.data.nick || '好友'} 冻成雪人 1.5 秒（+35分）！`, 2000);
+                  } else {
+                    showToast(`雪球砸中 ${r.data.nick || '好友'}（${r.localHitCount}/3，+10分）！`, 1500);
+                  }
+                }
               }
             });
           }
@@ -9184,7 +9662,7 @@
                 updateTargetScoreboard();
                 AudioEngine.playMagicChime();
                 spawnSparkBurst(tw, 0xffe066, 16);
-                if (!sb.fromRemote) showToast(`命中标靶 +${tg.pts} 分！总分 ${targetScore}`, 1500);
+                if (!sb.fromRemote) { addMyRoomScore(tg.pts); showToast(`命中标靶 +${tg.pts} 分！总分 ${targetScore}`, 1500); }
                 // If all 9 targets knocked down -> celebrate with firework & reset wave!
                 if (shootingTargets.every((x) => x.down)) {
                   launchFirework(TARGET_X, TARGET_Z, 0xffe066, false);
@@ -9316,7 +9794,13 @@
           camera.fov += (targetFov - camera.fov) * 0.08;
           camera.updateProjectionMatrix();
         }
-        coasterT = (coasterT + dt * coasterSpd) % 1;
+        const cPhase = ((Date.now() * 0.001) % coasterLoopSec) / coasterLoopSec;
+        const cIdxF = cPhase * COASTER_LUT_N;
+        const cIdx0 = Math.floor(cIdxF) % COASTER_LUT_N;
+        const cFrac = cIdxF - Math.floor(cIdxF);
+        const tA = coasterClockLut[cIdx0];
+        const tB = coasterClockLut[cIdx0 + 1] < tA ? coasterClockLut[cIdx0 + 1] + 1 : coasterClockLut[cIdx0 + 1];
+        coasterT = (tA + (tB - tA) * cFrac) % 1;
         coasterCars.forEach((car, idx) => {
           const ct = (coasterT - idx * 0.0145 + 1) % 1;
           const p = coasterCurve.getPointAt(ct);

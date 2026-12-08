@@ -240,11 +240,12 @@
     }
 
     .hud-hidden .mini-player {
-      opacity: 0.28;
+      opacity: 0.34;
+      top: calc(56px + var(--safe-top)) !important;
     }
 
     .hud-hidden .mini-player:hover {
-      opacity: 0.85;
+      opacity: 0.88;
     }
 
     .mp-header {
@@ -689,10 +690,21 @@
     }
 
     /* Dedicated Thumb-Friendly Mobile/Ride View Switch Button */
+    /* Context-aware auto-hide: zero UI overlap during Pool or Rides! */
+    body.pool-mode .mobile-walk-controls,
+    body.pool-mode .chat-panel,
+    body.pool-mode #ride-view-btn,
+    body.pool-mode #ferris-seat-btn,
+    body.riding-mode .mobile-walk-controls {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
     .ride-view-btn {
       position: fixed;
       right: calc(16px + var(--safe-right));
-      bottom: calc(156px + var(--safe-bottom));
+      bottom: calc(78px + var(--safe-bottom));
       z-index: 36;
       display: inline-flex;
       align-items: center;
@@ -730,6 +742,42 @@
       background: rgba(246, 196, 83, 0.36);
       color: #ffffff;
       transform: translateY(0) scale(0.94);
+    }
+
+    #ferris-seat-btn {
+      bottom: calc(130px + var(--safe-bottom));
+      border-color: rgba(110, 231, 183, 0.7);
+      color: #a7f3d0;
+    }
+
+    /* Mobile & Landscape Compact Polish: Pool HUD, Pure Mode & Rides */
+    @media (max-width: 920px), (max-height: 540px) {
+      .pool-hud {
+        bottom: calc(8px + var(--safe-bottom));
+        width: min(560px, calc(100vw - 18px));
+        padding: 6px 12px;
+        border-radius: 999px;
+        gap: 6px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+      }
+      .pool-hud .pool-hint-pc { display: none !important; }
+      .pool-hud .pool-row { flex-wrap: nowrap; gap: 6px; }
+      .pool-hud .pool-score { font-size: 11px; white-space: nowrap; }
+      .pool-hud .slider-wrap { gap: 5px; }
+      .pool-hud input[type="range"] { width: 78px; }
+      .pool-hud .chip-btn { padding: 5px 9px; font-size: 11px; white-space: nowrap; }
+    }
+
+    @media (max-height: 500px) {
+      #exit-pure-btn { top: calc(8px + var(--safe-top)); right: calc(10px + var(--safe-right)); padding: 6px 11px; font-size: 11px; }
+      .hud-hidden .mini-player { top: calc(48px + var(--safe-top)) !important; right: calc(10px + var(--safe-right)); }
+      #stand-up-btn { bottom: calc(14px + var(--safe-bottom)) !important; padding: 8px 18px; font-size: 12px; }
+      #coaster-hud { top: calc(8px + var(--safe-top)); padding: 5px 11px; font-size: 11px; }
+      .ride-view-btn { padding: 8px 13px; font-size: 12px; bottom: calc(16px + var(--safe-bottom)); right: calc(14px + var(--safe-right)); }
+      #ferris-seat-btn { bottom: calc(62px + var(--safe-bottom)); right: calc(14px + var(--safe-right)); }
     }
 
     @media (max-width: 640px) {
@@ -1716,7 +1764,7 @@
   <div class="pool-hud" id="pool-hud">
     <div class="pool-row">
       <span class="pool-score" id="pool-score-text">圣诞台球 · 已进袋 0 / 15</span>
-      <span style="font-size:11px;color:var(--text-sub);">鼠标指向瞄准 (A/D微调) · 按住空格或点出杆击球</span>
+      <span class="pool-hint-pc" style="font-size:11px;color:var(--text-sub);">鼠标指向瞄准 (A/D微调) · 按住空格或点出杆击球</span>
     </div>
     <div class="pool-row">
       <div class="slider-wrap">
@@ -1757,10 +1805,14 @@
     </button>
   </div>
 
-  <!-- Dedicated Floating Ride View-Switch Button (Mobile & Desktop) -->
+  <!-- Dedicated Floating Ride View-Switch & Ferris Seat-Swap Buttons -->
+  <button class="ride-view-btn" id="ferris-seat-btn" type="button" aria-label="切换摩天轮对面座位">
+    <svg class="ico"><use href="#ic-users" /></svg>
+    <span id="ferris-seat-btn-label">换对面 B 座</span>
+  </button>
   <button class="ride-view-btn" id="ride-view-btn" type="button" aria-label="切换乘坐视角">
     <svg class="ico ico-lg"><use href="#ic-camera" /></svg>
-    <span id="ride-view-btn-label">切换视角</span>
+    <span id="ride-view-btn-label">第三视角</span>
   </button>
 
   <!-- Press-M Interactive Snow Village Minimap -->
@@ -2140,6 +2192,7 @@
         inSleigh: false,
         inFerris: false,
         ferrisSeatSide: 0,
+        ferrisThirdPerson: false,
         inCoaster: false,
         coasterCarIdx: 0,
         coasterThirdPerson: false,
@@ -2827,7 +2880,7 @@
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(THEMES.classic.fog, 0.0052);
 
-      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 320);
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 460);
 
       const renderer = new THREE.WebGLRenderer({
         antialias: !isMobile,
@@ -2922,9 +2975,9 @@
       // 3-Layer Sweeping Aurora Curtains scaled for 5x map
       const auroraCurtains = [];
       [
-        { radius: 66, height: 24, y: 27, arc: Math.PI * 1.55, rotY: -Math.PI * 0.75, speed: 0.45, seed: 1.0 },
-        { radius: 82, height: 28, y: 33, arc: Math.PI * 1.85, rotY: -Math.PI * 0.92, speed: 0.32, seed: 2.7 },
-        { radius: 54, height: 20, y: 30, arc: Math.PI * 1.25, rotY: -Math.PI * 0.55, speed: 0.58, seed: 4.9 }
+        { radius: 96, height: 30, y: 34, arc: Math.PI * 1.88, rotY: -Math.PI * 0.75, speed: 0.45, seed: 1.0 },
+        { radius: 118, height: 36, y: 40, arc: Math.PI * 1.96, rotY: -Math.PI * 0.92, speed: 0.32, seed: 2.7 },
+        { radius: 88, height: 26, y: 36, arc: Math.PI * 1.72, rotY: -Math.PI * 0.55, speed: 0.58, seed: 4.9 }
       ].forEach((cfg) => {
         const geo = new THREE.CylinderGeometry(cfg.radius, cfg.radius * 0.92, cfg.height, 72, 14, true, 0, cfg.arc);
         const mat = new THREE.ShaderMaterial({
@@ -2967,6 +3020,7 @@
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.y = cfg.y;
         mesh.rotation.y = cfg.rotY;
+        mesh.renderOrder = 1;
         scene.add(mesh);
         auroraCurtains.push({ mesh, mat, speed: cfg.speed });
       });
@@ -3031,23 +3085,26 @@
       renderSkyLyricCanvas(currentSkyLyricMain, currentSkyLyricSub);
 
       // Curved 3D sky banner floating right inside the Aurora Curtains (visible when looking up!)
-      const skyLyricGeo = new THREE.CylinderGeometry(50, 50, 12.5, 40, 1, true, Math.PI * 0.68, Math.PI * 0.64);
+      const skyLyricGeo = new THREE.CylinderGeometry(96, 96, 18.5, 48, 1, true, Math.PI * 0.66, Math.PI * 0.68);
       // Flip UVs horizontally so text reads left-to-right from inside the dome!
       const uvAttr = skyLyricGeo.attributes.uv;
       for (let i = 0; i < uvAttr.count; i++) uvAttr.setX(i, 1 - uvAttr.getX(i));
       const skyLyricMat = new THREE.MeshBasicMaterial({
         map: skyLyricTex,
         transparent: true,
-        opacity: 0.88,
-        side: THREE.BackSide,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
-        depthWrite: false
+        depthWrite: false,
+        fog: false
       });
       const skyLyricMesh = new THREE.Mesh(skyLyricGeo, skyLyricMat);
-      skyLyricMesh.position.set(0, 27.5, 0);
+      skyLyricMesh.position.set(0, 35.5, 0);
+      skyLyricMesh.renderOrder = 2;
       const skyLyricMeshSouth = new THREE.Mesh(skyLyricGeo, skyLyricMat);
-      skyLyricMeshSouth.position.set(0, 27.5, 0);
+      skyLyricMeshSouth.position.set(0, 35.5, 0);
       skyLyricMeshSouth.rotation.y = Math.PI;
+      skyLyricMeshSouth.renderOrder = 2;
       scene.add(skyLyricMesh, skyLyricMeshSouth);
 
       // ============================================================
@@ -5234,11 +5291,13 @@
       function enterPoolGame() {
         if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
         poolState.active = true;
+        document.body.classList.add('pool-mode');
         poolHud.classList.add('open');
-        showToast('进入圣诞台球模式：拖动屏幕瞄准方向，点击「出杆击球」！', 2600);
+        showToast('进入圣诞台球模式：滑动屏幕瞄准，调好力度点「出杆击球」！', 2400);
       }
       function exitPoolGame() {
         poolState.active = false;
+        document.body.classList.remove('pool-mode');
         poolHud.classList.remove('open');
         cueGroup.visible = false;
       }
@@ -5258,8 +5317,9 @@
       const fwSteelRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.32, metalness: 0.48 });
       const fwGoldMat = new THREE.MeshStandardMaterial({ color: 0xf6c453, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.86, roughness: 0.18 });
       const fwGlassMat = new THREE.MeshStandardMaterial({
-        color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.12,
-        transparent: true, opacity: 0.28, roughness: 0.06, metalness: 0.45, side: THREE.DoubleSide
+        color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.1,
+        transparent: true, opacity: 0.20, roughness: 0.08, metalness: 0.38,
+        side: THREE.DoubleSide, depthWrite: false
       });
       const fwHubY = 16.0;
       const fwRadius = 13.0;
@@ -5353,6 +5413,7 @@
         // 360-degree Fully Enclosed Transparent Panoramic Glass Shell!
         const glassShell = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 1.65, 8, 1, false), fwGlassMat);
         glassShell.position.y = -1.35;
+        glassShell.renderOrder = 5;
 
         // 8 slender golden window mullions around the glass cabin
         for (let m = 0; m < 8; m++) {
@@ -6887,7 +6948,9 @@
         STATE.inHotSpring = false;
         STATE.inSleigh = false;
         STATE.inFerris = false;
+        STATE.ferrisThirdPerson = false;
         STATE.inCoaster = false;
+        if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
         standUpText.textContent = '起身继续漫步';
         standUpBtn.classList.remove('show');
         walkCtrl.pos.y = getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z) + walkCtrl.eyeHeight;
@@ -7030,25 +7093,58 @@
         document.getElementById('pointer-lock-btn').textContent = locked ? '按 Esc 退出锁定' : '锁定鼠标视角';
       });
 
-      // Shared Ride View / Seat Switcher (Keyboard V + Mobile/HUD Buttons)
+      // Local player's own 3D avatar displayed inside the Ferris glass cabin during 3rd-person view
+      let localFerrisAvatar = null;
+      let localFerrisAvatarKey = '';
+      function ensureLocalFerrisAvatar() {
+        const key = `${MP.myAvatar || 'snowman'}|${MP.myNick || '我'}`;
+        if (!localFerrisAvatar || localFerrisAvatarKey !== key) {
+          if (localFerrisAvatar) scene.remove(localFerrisAvatar.root);
+          localFerrisAvatar = buildPlayerAvatar(MP.myAvatar || 'snowman', MP.myNick || '我');
+          localFerrisAvatar.root.visible = false;
+          scene.add(localFerrisAvatar.root);
+          localFerrisAvatarKey = key;
+        }
+        return localFerrisAvatar;
+      }
+
+      // Shared Ride View / Seat Switcher (Keyboard V/C + Mobile/HUD Buttons)
       function syncRideViewLabels() {
         const camLbl = document.getElementById('coaster-cam-label');
         const rideBtnLbl = document.getElementById('ride-view-btn-label');
+        const seatBtnLbl = document.getElementById('ferris-seat-btn-label');
         if (STATE.inCoaster) {
           const txt = STATE.coasterThirdPerson ? '切第一人称' : '切航拍视角';
           if (camLbl) camLbl.textContent = txt;
           if (rideBtnLbl) rideBtnLbl.textContent = txt;
         } else if (STATE.inFerris) {
-          if (rideBtnLbl) rideBtnLbl.textContent = STATE.ferrisSeatSide === 0 ? '换对面 B 座' : '换对面 A 座';
+          if (rideBtnLbl) rideBtnLbl.textContent = STATE.ferrisThirdPerson ? '舱内第一视角' : '舱外第三视角';
+          if (seatBtnLbl) seatBtnLbl.textContent = STATE.ferrisSeatSide === 0 ? '换对面 B 座' : '换对面 A 座';
         }
+      }
+
+      function swapFerrisSeat() {
+        if (!STATE.inFerris) return;
+        STATE.ferrisSeatSide = STATE.ferrisSeatSide === 0 ? 1 : 0;
+        if (!STATE.ferrisThirdPerson) {
+          walkCtrl.yaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 0 ? 0 : Math.PI);
+        }
+        syncRideViewLabels();
+        showToast(STATE.ferrisSeatSide === 0 ? '已切换到摩天轮 A 座' : '已切换到摩天轮对面 B 座', 1500);
       }
 
       function toggleRideView() {
         if (STATE.inFerris) {
-          STATE.ferrisSeatSide = STATE.ferrisSeatSide === 0 ? 1 : 0;
-          walkCtrl.yaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 0 ? 0 : Math.PI);
+          STATE.ferrisThirdPerson = !STATE.ferrisThirdPerson;
+          if (STATE.ferrisThirdPerson) {
+            walkCtrl.pitch = -0.18;
+          } else {
+            walkCtrl.yaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 0 ? 0 : Math.PI);
+            walkCtrl.pitch = 0.08;
+            if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
+          }
           syncRideViewLabels();
-          showToast(STATE.ferrisSeatSide === 0 ? '已切换到摩天轮 A 座' : '已切换到摩天轮对面 B 座', 1500);
+          showToast(STATE.ferrisThirdPerson ? '摩天轮第三视角：滑动屏幕可 360° 环绕欣赏座舱与极光！' : '已切回摩天轮舱内第一视角', 2000);
         } else if (STATE.inCoaster) {
           STATE.coasterThirdPerson = !STATE.coasterThirdPerson;
           syncRideViewLabels();
@@ -7141,6 +7237,7 @@
       bindInstantTouchBtn(document.getElementById('mobile-shake-btn'), () => shakeChristmasTree(false), true);
       bindInstantTouchBtn(document.getElementById('coaster-cam-btn'), () => toggleRideView(), false);
       bindInstantTouchBtn(document.getElementById('ride-view-btn'), () => toggleRideView(), false);
+      bindInstantTouchBtn(document.getElementById('ferris-seat-btn'), () => swapFerrisSeat(), false);
 
       // Pointer & Touch Orbit/Look/Tap
       const activePointers = new Map();
@@ -7704,11 +7801,46 @@
             if (saved) this.lyricLeadMap = JSON.parse(saved);
           } catch (e) {}
           this.audioEl.preload = 'auto';
-          this.audioEl.crossOrigin = 'anonymous';
+          this.audioEl.playsInline = true;
           this.audioEl.volume = 0.82;
+          this.prefetchEl = new Audio();
+          this.prefetchEl.preload = 'auto';
+          this.prefetchEl.muted = true;
+          this.lastProgAt = 0;
+          this.lastProgPct = -1;
+          this.domProgress = document.getElementById('mini-progress');
+          this.domLyricCurr = document.getElementById('mini-lyric-curr');
+          this.domLyricNext = document.getElementById('mini-lyric-next');
+          this.buffering = false;
           this.audioEl.addEventListener('ended', () => this.next(false));
           this.audioEl.addEventListener('timeupdate', () => this.tick());
           this.audioEl.addEventListener('seeked', () => { this.lastLyricIdx = -1; this.tick(); });
+          this.audioEl.addEventListener('waiting', () => {
+            if (!this.playing || this.usingSynthFallback) return;
+            this.buffering = true;
+            if (this.domLyricNext) this.domLyricNext.textContent = '音频缓冲中...';
+          });
+          this.audioEl.addEventListener('playing', () => {
+            this.buffering = false;
+            // Warm up next track in background after current track starts smoothly
+            const nextTr = USER_PLAYLIST[(this.idx + 1) % USER_PLAYLIST.length];
+            if (nextTr && nextTr.url && this.prefetchEl.dataset.src !== nextTr.url) {
+              this.prefetchEl.dataset.src = nextTr.url;
+              setTimeout(() => {
+                if (this.prefetchEl.dataset.src === nextTr.url) {
+                  this.prefetchEl.src = nextTr.url;
+                  try { this.prefetchEl.load(); } catch (_) {}
+                }
+              }, 2600);
+            }
+          });
+          this.audioEl.addEventListener('canplay', () => {
+            if (this.buffering && this.playing && this.audioEl.paused && !this.usingSynthFallback) {
+              this.buffering = false;
+              const rp = this.audioEl.play();
+              if (rp && rp.catch) rp.catch(() => {});
+            }
+          });
           this.updateOffsetLabel();
           this.audioEl.addEventListener('error', () => {
             if (!this.playing) return;
@@ -7734,7 +7866,12 @@
             appendPublicChat('系统', '房间音乐已同步暂停', true);
             return;
           }
-          this.playTrack(safeIdx, true, Number(timeSec) || 0);
+          const targetT = Number(timeSec) || 0;
+          // Anti-stutter: if already playing the same track within 2.2s, avoid forced AAC re-seek!
+          if (safeIdx === this.idx && this.playing && !this.usingSynthFallback && Math.abs(this.getCurrentTime() - targetT) < 2.2) {
+            return;
+          }
+          this.playTrack(safeIdx, true, targetT);
           const tr = USER_PLAYLIST[safeIdx];
           appendPublicChat('系统', `房间同步播放：${tr ? tr.title : '圣诞歌曲'}`, true);
         },
@@ -7848,8 +7985,13 @@
             if (curTime > dur) { this.synthStartAt = performance.now(); curTime = 0; }
           }
 
+          const nowTick = performance.now();
           const pct = Math.min(100, (curTime / dur) * 100);
-          document.getElementById('mini-progress').style.width = pct.toFixed(1) + '%';
+          if (this.domProgress && (nowTick - this.lastProgAt > 200 || Math.abs(pct - this.lastProgPct) >= 0.4)) {
+            this.lastProgAt = nowTick;
+            this.lastProgPct = pct;
+            this.domProgress.style.width = pct.toFixed(1) + '%';
+          }
 
           const lrc = tr.parsedLrc;
           if (lrc && lrc.length > 0) {
@@ -7863,14 +8005,14 @@
               this.lastLyricIdx = activeIdx;
               const currLine = lrc[activeIdx].text;
               const nextLine = lrc[activeIdx + 1] ? lrc[activeIdx + 1].text : '';
-              document.getElementById('mini-lyric-curr').textContent = currLine;
-              document.getElementById('mini-lyric-next').textContent = nextLine;
+              if (this.domLyricCurr) this.domLyricCurr.textContent = currLine;
+              if (this.domLyricNext && !this.buffering) this.domLyricNext.textContent = nextLine;
               renderSkyLyricCanvas(currLine, nextLine || `${tr.title} · ${tr.artist}`);
             }
           } else if (this.lastLyricIdx !== -2) {
             this.lastLyricIdx = -2;
-            document.getElementById('mini-lyric-curr').textContent = tr.title;
-            document.getElementById('mini-lyric-next').textContent = tr.artist;
+            if (this.domLyricCurr) this.domLyricCurr.textContent = tr.title;
+            if (this.domLyricNext && !this.buffering) this.domLyricNext.textContent = tr.artist;
             renderSkyLyricCanvas(tr.title, tr.artist);
           }
         }
@@ -8508,8 +8650,12 @@
             document.getElementById('pool-power-slider').value = pct;
             document.getElementById('pool-power-val').textContent = `${pct}%`;
           }
-          camera.position.lerp(new THREE.Vector3(POOL_X, poolY + 6.35, POOL_Z + 2.45), 0.12);
-          camera.lookAt(POOL_X, poolY + PT_H, POOL_Z);
+          const compactPool = isMobile || window.innerHeight < 560;
+          const pCamY = poolY + (compactPool ? 7.55 : 6.35);
+          const pCamZ = POOL_Z + (compactPool ? 2.15 : 2.45);
+          const pLookZ = POOL_Z + (compactPool ? 0.44 : 0);
+          camera.position.lerp(new THREE.Vector3(POOL_X, pCamY, pCamZ), 0.12);
+          camera.lookAt(POOL_X, poolY + PT_H, pLookZ);
         } else if (STATE.viewMode === 'orbit') {
           if (STATE.autoOrbit && activePointers.size === 0) camCtrl.desiredTheta += dt * 0.14;
           camCtrl.theta += (camCtrl.desiredTheta - camCtrl.theta) * 0.08;
@@ -8596,10 +8742,12 @@
             }
           }
 
-          const bobOffset = (STATE.seatedStoolIdx < 0 && inputMag > 0.08 && walkCtrl.grounded) ? Math.sin(walkCtrl.bobPhase) * 0.055 : 0;
-          camera.position.set(walkCtrl.pos.x, walkCtrl.pos.y + bobOffset, walkCtrl.pos.z);
-          eulerWalk.set(walkCtrl.pitch, walkCtrl.yaw, 0, 'YXZ');
-          camera.quaternion.setFromEuler(eulerWalk);
+          if (!(STATE.inFerris && STATE.ferrisThirdPerson)) {
+            const bobOffset = (STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && inputMag > 0.08 && walkCtrl.grounded) ? Math.sin(walkCtrl.bobPhase) * 0.055 : 0;
+            camera.position.set(walkCtrl.pos.x, walkCtrl.pos.y + bobOffset, walkCtrl.pos.z);
+            eulerWalk.set(walkCtrl.pitch, walkCtrl.yaw, 0, 'YXZ');
+            camera.quaternion.setFromEuler(eulerWalk);
+          }
         }
 
         // ---- NEARBY / CARRIED STOOL UPDATE ----
@@ -9104,9 +9252,38 @@
         ferrisCabins.forEach((cab) => { cab.rotation.z = -ferrisWheelPivot.rotation.z; });
         if (STATE.inFerris && STATE.viewMode === 'walk') {
           const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;
-          const cabPos = new THREE.Vector3(0, -1.34, seatZ);
-          ferrisCabins[0].localToWorld(cabPos);
-          walkCtrl.pos.copy(cabPos);
+          if (STATE.ferrisThirdPerson) {
+            const selfAv = ensureLocalFerrisAvatar();
+            const avPos = new THREE.Vector3(0, -2.06, seatZ);
+            ferrisCabins[0].localToWorld(avPos);
+            selfAv.root.position.copy(avPos);
+            selfAv.root.scale.setScalar(0.78);
+            selfAv.root.rotation.y = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 1 ? 0 : Math.PI);
+            selfAv.bodyPivot.position.y = 0;
+            selfAv.leftArm.rotation.x = -0.32;
+            selfAv.rightArm.rotation.x = -0.32;
+            selfAv.root.visible = true;
+
+            const cabCenter = new THREE.Vector3(0, -1.35, 0);
+            ferrisCabins[0].localToWorld(cabCenter);
+            const orbitR = 6.2;
+            const cPitch = THREE.MathUtils.clamp(walkCtrl.pitch, -0.72, 0.82);
+            const cosP = Math.cos(cPitch);
+            walkCtrl.pos.set(
+              cabCenter.x + Math.sin(walkCtrl.yaw) * cosP * orbitR,
+              cabCenter.y - Math.sin(cPitch) * orbitR + 0.45,
+              cabCenter.z + Math.cos(walkCtrl.yaw) * cosP * orbitR
+            );
+            camera.position.copy(walkCtrl.pos);
+            camera.lookAt(cabCenter);
+          } else {
+            if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
+            const cabPos = new THREE.Vector3(0, -1.34, seatZ);
+            ferrisCabins[0].localToWorld(cabPos);
+            walkCtrl.pos.copy(cabPos);
+          }
+        } else if (localFerrisAvatar && localFerrisAvatar.root.visible) {
+          localFerrisAvatar.root.visible = false;
         }
 
         // Deluxe Coaster Physics: Chain-Lift Clicks, Extreme Plunge Speed, Stardust Trail & 1st/3rd-Person Cam!
@@ -9123,11 +9300,16 @@
             document.getElementById('coaster-alt-val').textContent = `海拔 ${Math.max(1, Math.round(leadPt.y))} m`;
           }
         }
+        const showRideBtn = (STATE.inCoaster || STATE.inFerris) && STATE.viewMode === 'walk';
+        document.body.classList.toggle('riding-mode', showRideBtn);
         const rideViewBtnEl = document.getElementById('ride-view-btn');
         if (rideViewBtnEl) {
-          const showRideBtn = (STATE.inCoaster || STATE.inFerris) && STATE.viewMode === 'walk';
           rideViewBtnEl.classList.toggle('show', showRideBtn);
           if (showRideBtn) syncRideViewLabels();
+        }
+        const ferrisSeatBtnEl = document.getElementById('ferris-seat-btn');
+        if (ferrisSeatBtnEl) {
+          ferrisSeatBtnEl.classList.toggle('show', STATE.inFerris && STATE.viewMode === 'walk');
         }
         const targetFov = STATE.inCoaster ? (48 + Math.max(0, (25 - leadPt.y) * 0.92)) : 48;
         if (Math.abs(camera.fov - targetFov) > 0.15) {

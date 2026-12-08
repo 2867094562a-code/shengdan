@@ -6140,6 +6140,7 @@
         hit.userData = { type: 'gift', index: idx };
         interactables.push(hit);
         g.add(base, rib1, rib2, lidPivot, hit);
+        loadGlbIntoGroup('models/gift_hero.glb', g, { scale: size, hideFallback: [base, rib1, rib2] });
         return { group: g, lidPivot, opened: false, openProgress: 0, color: colors.ribbon, isChest: false };
       }
 
@@ -6393,6 +6394,7 @@
         const sBoard = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.52, 0.08), new THREE.MeshStandardMaterial({ map: createSignTexture(title, 'CHRISTMAS MARKET'), roughness: 0.7 }));
         sBoard.position.set(0, 2.95, 0.7);
         mg.add(counter, topBoard, awning, lantern, sBoard);
+        loadGlbIntoGroup('models/market_stall.glb', mg, { hideFallback: [counter, topBoard, awning] });
 
         addConsumable(mg, new THREE.Vector3(-0.9, 1.15, 0.15), 'waffle', '集市现烤华夫饼');
         addConsumable(mg, new THREE.Vector3(0.0, 1.15, 0.15), 'pancake', '集市焦糖松饼');
@@ -6474,6 +6476,7 @@
       const pavStep1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.65), beamMat); pavStep1.position.set(3.2, 0.18, -2.5); pavStep1.rotation.y = -0.68;
       const pavStep2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 0.65), beamMat); pavStep2.position.set(3.65, 0.06, -2.85); pavStep2.rotation.y = -0.68;
       pavGroup.add(pavBase, pavDeck, pavRoof, pavTrim, pavLantern, pavLight, pavStep1, pavStep2);
+      loadGlbIntoGroup('models/pavilion_gazebo.glb', pavGroup, { hideFallback: [pavBase, pavDeck, pavRoof, pavTrim] });
 
       const pavCols = [];
       for (let i = 0; i < 6; i++) {
@@ -6578,6 +6581,7 @@
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe49e, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false }));
         halo.position.y = 1.02; halo.scale.set(1.8, 1.8, 1);
         lg.add(base, box, cap, halo);
+        loadGlbIntoGroup('models/hotspring_lantern.glb', lg, { hideFallback: [base, box, cap] });
         springGroup.add(lg);
       });
 
@@ -7689,6 +7693,7 @@
       });
       const tgLight = new THREE.PointLight(0xffe6a3, 2.0, 14, 1.5); tgLight.position.set(0, 3.1, 0.8);
       targetGroup.add(tgCounter, tgBack, tgRoof, tgLight);
+      loadGlbIntoGroup('models/target_booth.glb', targetGroup, { hideFallback: [tgCounter, tgBack, tgRoof] });
 
       // Live 3D Scoreboard Canvas
       const tgScoreCanvas = document.createElement('canvas'); tgScoreCanvas.width = 512; tgScoreCanvas.height = 112;
@@ -7893,6 +7898,8 @@
         bar.rotation.y = -sa + Math.PI / 2;
         dropCarriage.add(seat, bar);
       }
+      const dropFallback = dropCarriage.children.slice();
+      loadGlbIntoGroup('models/drop_carriage.glb', dropCarriage, { hideFallback: dropFallback });
       dropGroup.add(dropCarriage);
       const dtSign = createGroundedSign('38米极光跳楼机', '点击登塔 · 高空失重坠落', 3.6, 0.82, 2.35);
       dtSign.position.set(0, 0, 5.9);
@@ -8754,6 +8761,7 @@
       stFootRail.rotation.z = Math.PI / 2; stFootRail.position.set(-0.74, 0.36, 2.58);
       const stReg = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 }));
       stReg.position.set(0.85, 1.43, 2.12);
+      loadGlbIntoGroup('models/store_register.glb', storeGroup, { pos: [0.85, 1.26, 2.12], hideFallback: [stReg] });
       const stCandyJar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.28, 12), new THREE.MeshStandardMaterial({ color: 0xfef08a, transparent: true, opacity: 0.65, roughness: 0.15 }));
       stCandyJar.position.set(-0.35, 1.4, 2.15);
       const stLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 10), fwSteelRed);
@@ -9259,6 +9267,7 @@
       const hmHit = new THREE.Mesh(new THREE.BoxGeometry(6.2, 5.2, 3.2), new THREE.MeshBasicMaterial({ visible: false }));
       hmHit.position.set(0, 2.6, 7.2); hmHit.userData = { type: 'haunted_mansion' };
       hauntedExtGroup.add(hmDoor, hmSign, hmHit);
+      loadGlbIntoGroup('models/haunted_arch.glb', hauntedExtGroup, { pos: [0, 0, 6.75] });
       interactables.push(hmHit);
       addBoxCollider(HAUNTED_X, HAUNTED_Z, 18.0, 12.8);
 
@@ -9962,6 +9971,16 @@
       const emberBed = new THREE.Mesh(new THREE.CircleGeometry(0.62, 16), new THREE.MeshBasicMaterial({ color: 0xff5400 }));
       emberBed.rotation.x = -Math.PI / 2; emberBed.position.y = 0.06;
       campfireGroup.add(emberBed);
+      const cfFallback = campfireGroup.children.slice();
+      loadGlbIntoGroup('models/campfire_pit.glb', campfireGroup, { hideFallback: cfFallback });
+      // 2 Sculpted Welcome Snowmen (Plaza & Hot Spring)
+      [[-5.2, 8.8, 0.45], [HOTSPRING_X + 6.2, HOTSPRING_Z + 2.8, -0.8]].forEach(([sx, sz, sry]) => {
+        const smG = new THREE.Group();
+        smG.position.set(sx, getSnowHeight(sx, sz), sz);
+        smG.rotation.y = sry;
+        scene.add(smG);
+        loadGlbIntoGroup('models/snow_snowman_npc.glb', smG);
+      });
 
       const flames = [];
       [
@@ -12437,7 +12456,7 @@
           return;
         }
         // Left-click sky no longer spawns meteors (use K key or Settings button instead).
-        if (hauntedState.active && !isTouch && document.pointerLockElement !== domEl) {
+        if (hauntedState.active && !isTouchDevice && document.pointerLockElement !== domEl) {
           requestWalkPointerLock();
         }
       }

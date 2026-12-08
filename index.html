@@ -793,6 +793,61 @@
       box-shadow: 0 0 8px rgba(253, 224, 71, 0.3);
     }
 
+    /* Mobile Photo-Mode Camera Position Joystick (Left Side) */
+    .photo-joy-wrap {
+      position: fixed;
+      left: calc(18px + var(--safe-left));
+      bottom: calc(122px + var(--safe-bottom));
+      z-index: 50;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .photo-joy-zone {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(8, 14, 28, 0.56);
+      border: 1.5px solid rgba(253, 224, 71, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .photo-joy-knob {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #d97706);
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      transition: transform 0.05s linear;
+    }
+
+    .photo-joy-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(254, 240, 138, 0.86);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+
+    @media (max-height: 500px) {
+      .photo-joy-wrap { left: calc(14px + var(--safe-left)); bottom: calc(96px + var(--safe-bottom)); }
+      .photo-joy-zone { width: 80px; height: 80px; }
+      .photo-joy-knob { width: 32px; height: 32px; }
+    }
+
     .photo-elev-group {
       position: fixed;
       right: calc(14px + var(--safe-right));
@@ -2106,6 +2161,13 @@
       <button class="photo-chip" id="photo-aspect-btn" type="button">画幅: 全屏</button>
       <button class="photo-chip" id="photo-pose-btn" type="button">摆个姿势</button>
       <button class="photo-chip" id="photo-exit-btn" type="button" style="border-color:rgba(248,113,113,0.65);color:#fca5a5;">退出</button>
+    </div>
+
+    <div class="photo-joy-wrap" id="photo-joy-wrap">
+      <div class="photo-joy-zone" id="photo-joy-zone" aria-label="相机机位移动摇杆">
+        <div class="photo-joy-knob" id="photo-joy-knob"></div>
+      </div>
+      <span class="photo-joy-label">移动机位</span>
     </div>
 
     <div class="photo-elev-group">
@@ -3643,8 +3705,8 @@
       // 7B. 3D SKY-FLOATING AURORA LYRICS (LOOK UP INTO THE AURORA!)
       // ============================================================
       const skyLyricCanvas = document.createElement('canvas');
-      skyLyricCanvas.width = 1600;
-      skyLyricCanvas.height = 360;
+      skyLyricCanvas.width = 1024;
+      skyLyricCanvas.height = 256;
       const skyLyricTex = new THREE.CanvasTexture(skyLyricCanvas);
       skyLyricTex.minFilter = THREE.LinearFilter;
 
@@ -3655,10 +3717,10 @@
         currentSkyLyricMain = mainLine || currentSkyLyricMain;
         currentSkyLyricSub = subLine !== undefined ? subLine : currentSkyLyricSub;
         const ctx = skyLyricCanvas.getContext('2d');
-        ctx.clearRect(0, 0, 1600, 360);
+        ctx.clearRect(0, 0, 1024, 256);
 
         // Theme-adaptive translucent aurora gradient for 3D sky text!
-        const grad = ctx.createLinearGradient(220, 40, 1380, 260);
+        const grad = ctx.createLinearGradient(140, 28, 884, 185);
         let glowCol = 'rgba(246, 196, 83, 0.72)';
         let subCol = 'rgba(255, 245, 210, 0.48)';
         if (STATE.theme === 'aurora') {
@@ -3682,16 +3744,16 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.shadowColor = glowCol;
-        ctx.shadowBlur = 28;
+        ctx.shadowBlur = 18;
         ctx.fillStyle = grad;
-        ctx.font = 'bold 78px "PingFang SC", "Microsoft YaHei", sans-serif';
-        ctx.fillText(currentSkyLyricMain.slice(0, 28), 800, 148);
+        ctx.font = 'bold 52px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(currentSkyLyricMain.slice(0, 28), 512, 106);
 
         if (currentSkyLyricSub) {
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = 10;
           ctx.fillStyle = subCol;
-          ctx.font = '500 38px "PingFang SC", "Microsoft YaHei", sans-serif';
-          ctx.fillText(currentSkyLyricSub.slice(0, 38), 800, 248);
+          ctx.font = '500 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(currentSkyLyricSub.slice(0, 38), 512, 178);
         }
         skyLyricTex.needsUpdate = true;
       }
@@ -8652,36 +8714,38 @@
           this.audioEl.preload = 'auto';
           this.audioEl.playsInline = true;
           this.audioEl.volume = 0.82;
-          this.prefetchEl = new Audio();
-          this.prefetchEl.preload = 'auto';
-          this.prefetchEl.muted = true;
+          this.blobFetching = new Set();
           this.lastProgAt = 0;
           this.lastProgPct = -1;
           this.domProgress = document.getElementById('mini-progress');
           this.domLyricCurr = document.getElementById('mini-lyric-curr');
           this.domLyricNext = document.getElementById('mini-lyric-next');
           this.buffering = false;
+          this.cacheTrackToBlob = (tr) => {
+            if (!tr || !tr.url || tr.blobUrl || this.blobFetching.has(tr.url)) return;
+            this.blobFetching.add(tr.url);
+            fetch(tr.url).then((res) => (res.ok ? res.blob() : null)).then((blob) => {
+              if (blob && blob.size > 50000) tr.blobUrl = URL.createObjectURL(blob);
+            }).catch(() => {}).finally(() => { this.blobFetching.delete(tr.url); });
+          };
           this.audioEl.addEventListener('ended', () => this.next(false));
           this.audioEl.addEventListener('timeupdate', () => this.tick());
           this.audioEl.addEventListener('seeked', () => { this.lastLyricIdx = -1; this.tick(); });
           this.audioEl.addEventListener('waiting', () => {
             if (!this.playing || this.usingSynthFallback) return;
             this.buffering = true;
-            if (this.domLyricNext) this.domLyricNext.textContent = '音频缓冲中...';
+            if (this.domLyricNext) this.domLyricNext.textContent = '缓冲中，即将续播...';
           });
           this.audioEl.addEventListener('playing', () => {
             this.buffering = false;
-            // Warm up next track in background after current track starts smoothly
+          });
+          // Only cache next track into RAM Blob AFTER current track is fully buffered (zero bandwidth contention!)
+          this.audioEl.addEventListener('canplaythrough', () => {
+            this.buffering = false;
+            const curTr = USER_PLAYLIST[this.idx];
             const nextTr = USER_PLAYLIST[(this.idx + 1) % USER_PLAYLIST.length];
-            if (nextTr && nextTr.url && this.prefetchEl.dataset.src !== nextTr.url) {
-              this.prefetchEl.dataset.src = nextTr.url;
-              setTimeout(() => {
-                if (this.prefetchEl.dataset.src === nextTr.url) {
-                  this.prefetchEl.src = nextTr.url;
-                  try { this.prefetchEl.load(); } catch (_) {}
-                }
-              }, 2600);
-            }
+            if (curTr && !curTr.blobUrl) this.cacheTrackToBlob(curTr);
+            if (nextTr && !nextTr.blobUrl) this.cacheTrackToBlob(nextTr);
           });
           this.audioEl.addEventListener('canplay', () => {
             if (this.buffering && this.playing && this.audioEl.paused && !this.usingSynthFallback) {
@@ -8881,7 +8945,7 @@
         if (!MusicPlayer.usingSynthFallback && MusicPlayer.audioEl.duration > 0) {
           MusicPlayer.audioEl.currentTime = frac * MusicPlayer.audioEl.duration;
           MusicPlayer.lastLyricIdx = -1;
-          MusicPlayer.tick();
+          if (MusicPlayer.usingSynthFallback) MusicPlayer.tick();
           MP.broadcastEvent({ evt: 'music', action: 'play', idx: MusicPlayer.idx, time: Number(MusicPlayer.audioEl.currentTime.toFixed(1)) });
         }
       });
@@ -9561,6 +9625,8 @@
         yaw: 0,
         pitch: 0,
         elevDir: 0,
+        joyX: 0,
+        joyY: 0,
         countdownActive: false,
         poseUntil: 0,
         poseKind: ''
@@ -9645,6 +9711,10 @@
       function exitPhotoMode() {
         photoState.active = false;
         photoState.elevDir = 0;
+        photoState.joyX = 0;
+        photoState.joyY = 0;
+        const pjk = document.getElementById('photo-joy-knob');
+        if (pjk) pjk.style.transform = 'translate(0px, 0px)';
         photoState.countdownActive = false;
         document.body.classList.remove('photo-mode');
         const cdEl = document.getElementById('photo-countdown');
@@ -9801,6 +9871,49 @@
       };
       bindHoldElev('photo-up-btn', 1);
       bindHoldElev('photo-down-btn', -1);
+
+      // Photo-Mode Multi-Touch Position Joystick (Left Thumb moves camera while Right Thumb aims!)
+      const photoJoyZone = document.getElementById('photo-joy-zone');
+      const photoJoyKnob = document.getElementById('photo-joy-knob');
+      let photoJoyPointerId = null;
+      function updatePhotoJoy(cx, cy) {
+        if (!photoJoyZone || !photoJoyKnob) return;
+        const rect = photoJoyZone.getBoundingClientRect();
+        const ox = rect.left + rect.width / 2, oy = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.36;
+        let dx = cx - ox, dy = cy - oy;
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        photoJoyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        photoState.joyX = dx / maxR;
+        photoState.joyY = dy / maxR;
+      }
+      if (photoJoyZone) {
+        photoJoyZone.addEventListener('pointerdown', (e) => {
+          if (photoJoyPointerId !== null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          try { photoJoyZone.setPointerCapture(e.pointerId); } catch (_) {}
+          photoJoyPointerId = e.pointerId;
+          updatePhotoJoy(e.clientX, e.clientY);
+        });
+        photoJoyZone.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== photoJoyPointerId) return;
+          e.preventDefault();
+          e.stopPropagation();
+          updatePhotoJoy(e.clientX, e.clientY);
+        });
+        const resetPhotoJoy = (e) => {
+          if (e.pointerId !== photoJoyPointerId) return;
+          e.stopPropagation();
+          photoJoyPointerId = null;
+          photoState.joyX = 0;
+          photoState.joyY = 0;
+          if (photoJoyKnob) photoJoyKnob.style.transform = 'translate(0px, 0px)';
+        };
+        photoJoyZone.addEventListener('pointerup', resetPhotoJoy);
+        photoJoyZone.addEventListener('pointercancel', resetPhotoJoy);
+      }
 
       // 3) Room Scoreboard (Snowball Fight + Shooting Gallery)
       const roomScores = new Map();
@@ -10019,7 +10132,7 @@
         syncWalkCamUI();
         if (photoState.active) {
           // Free-move Group Photo Camera (WASD + Elevation buttons + Drag Look + 8mm-85mm Zoom!)
-          let pmF = 0, pmR = 0, pmU = photoState.elevDir;
+          let pmF = -photoState.joyY, pmR = photoState.joyX, pmU = photoState.elevDir;
           if (walkCtrl.keys['KeyW'] || walkCtrl.keys['ArrowUp']) pmF += 1;
           if (walkCtrl.keys['KeyS'] || walkCtrl.keys['ArrowDown']) pmF -= 1;
           if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) pmR += 1;

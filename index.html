@@ -4996,6 +4996,12 @@
         BOX_COLLIDERS.push(col);
         return col;
       }
+      const SEGMENT_COLLIDERS = [];
+      function addSegmentCollider(x1, z1, x2, z2, r) {
+        const col = { x1, z1, x2, z2, r: r || 0.16, disabled: false };
+        SEGMENT_COLLIDERS.push(col);
+        return col;
+      }
       const interactables = [];
 
       // Snow-Dusted Wooden Fence Perimeter at R = 31m
@@ -6589,9 +6595,7 @@
         midRail.position.set(mx, 0.78, mz); midRail.rotation.y = ang;
         pavGroup.add(topRail, midRail);
         pavFallback.push(topRail, midRail);
-        [0.25, 0.5, 0.75].forEach((t) => {
-          COLLIDERS.push({ x: PAVILION_X + x1 + (x2 - x1) * t, z: PAVILION_Z + z1 + (z2 - z1) * t, r: 0.16, exact: true });
-        });
+        addSegmentCollider(PAVILION_X + x1, PAVILION_Z + z1, PAVILION_X + x2, PAVILION_Z + z2, 0.18);
       }
       loadGlbIntoGroup('models/pavilion_gazebo.glb', pavGroup, { hideFallback: pavFallback });
       scene.add(pavGroup);
@@ -8251,7 +8255,19 @@
         const sparkTip = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
         sparkTip.position.set(0, 4.58, -0.75);
         cg.add(ring, hull, seat, pole, hlL, hlR, wheel, sparkTip);
-        loadGlbIntoGroup('models/bumper_car.glb', cg, { hideFallback: [ring, hull, seat, pole, hlL, hlR, wheel, sparkTip] });
+        loadGlbIntoGroup('models/bumper_car.glb', cg, {
+          hideFallback: [ring, hull, seat, pole, hlL, hlR, wheel, sparkTip],
+          onReady: (clone) => {
+            clone.traverse((child) => {
+              if (child.isMesh && child.material && child.material.name === 'BumpBody') {
+                const m = child.material.clone();
+                m.color.setHex(col);
+                if (m.emissive) { m.emissive.setHex(col); m.emissiveIntensity = 0.22; }
+                child.material = m;
+              }
+            });
+          }
+        });
         const sx = ((i % 4) - 1.5) * 6.2, sz = (i < 4 ? -4.8 : 4.8);
         cg.position.set(sx, 0.32, sz);
         bumperGroup.add(cg);
@@ -8279,7 +8295,7 @@
       );
       iceSurface.position.y = 0.12;
       rinkGroup.add(iceSurface);
-      // Perimeter low wooden rink boards with wide 6m entrance gap on +X side + exact AABB colliders
+      // Perimeter low wooden rink boards with wide 6m entrance gap on +X side + thick anti-tunneling AABB colliders
       const rinkEastSeg = (RINK_D - 6.0) * 0.5;
       [
         [0, -RINK_D / 2, RINK_W + 0.4, 0.4],
@@ -8291,7 +8307,7 @@
         const board = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.9, bd), wallMat);
         board.position.set(bx, 0.46, bz);
         rinkGroup.add(board);
-        addBoxCollider(RINK_X + bx, RINK_Z + bz, bw + 0.12, bd + 0.12);
+        addBoxCollider(RINK_X + bx, RINK_Z + bz, Math.max(bw + 0.18, 0.64), Math.max(bd + 0.18, 0.64));
       });
       // Glowing Ice-Crystal Tree centerpiece in middle of rink
       const iceTreeMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.45, roughness: 0.12, transparent: true, opacity: 0.82 });
@@ -14821,24 +14837,8 @@
           if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum)) {
             standUpFromStool();
           }
-          const onIceRinkNow = (Math.abs(walkCtrl.pos.x - RINK_X) < (RINK_W * 0.5 - 0.6) && Math.abs(walkCtrl.pos.z - RINK_Z) < (RINK_D * 0.5 - 0.6));
+          const onIceRinkNow = !hauntedState.active && (Math.abs(walkCtrl.pos.x - RINK_X) < (RINK_W * 0.5 - 0.35) && Math.abs(walkCtrl.pos.z - RINK_Z) < (RINK_D * 0.5 - 0.35));
           if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar) {
-            if (onIceRinkNow) {
-              // Smooth low-friction ice skating glide + sparkle trail!
-              const spd = 6.8 * STATE.walkSpeedMult;
-              const sY = Math.sin(walkCtrl.yaw), cY = Math.cos(walkCtrl.yaw);
-              const ax = (-sY * moveF + cY * moveR) * spd * 1.4;
-              const az = (-cY * moveF - sY * moveR) * spd * 1.4;
-              STATE.iceVx = (STATE.iceVx + ax * dt) * Math.pow(0.45, dt);
-              STATE.iceVz = (STATE.iceVz + az * dt) * Math.pow(0.45, dt);
-              walkCtrl.pos.x += STATE.iceVx * dt;
-              walkCtrl.pos.z += STATE.iceVz * dt;
-              if (Math.hypot(STATE.iceVx, STATE.iceVz) > 1.2 && Math.random() < 0.25) {
-                spawnSparkBurst(new THREE.Vector3(walkCtrl.pos.x, rinkY + 0.25, walkCtrl.pos.z), 0xbae6fd, 1);
-              }
-            } else {
-              STATE.iceVx *= 0.8; STATE.iceVz *= 0.8;
-            }
             const wantSprint = !!(walkCtrl.keys['ShiftLeft'] || walkCtrl.keys['ShiftRight'] || (!hauntedState.active && inputMag > 0.92));
             let sprinting = wantSprint;
             if (hauntedState.active) {
@@ -14857,66 +14857,130 @@
             const rideBonus = STATE.ridingDeerIdx >= 0 ? 1.75 : (hauntedState.active && hauntedState.downed ? 0.28 : 1.0);
             const speed = (sprinting ? 7.6 : 4.8) * STATE.walkSpeedMult * rideBonus;
 
-            if (inputMag > 0.08) {
-              const normF = moveF / Math.max(1, inputMag);
-              const normR = moveR / Math.max(1, inputMag);
-              const sinY = Math.sin(walkCtrl.yaw), cosY = Math.cos(walkCtrl.yaw);
-              walkCtrl.pos.x += (-sinY * normF + cosY * normR) * speed * dt;
-              walkCtrl.pos.z += (-cosY * normF - sinY * normR) * speed * dt;
-
-              if (walkCtrl.grounded) {
-                const bobRate = sprinting ? 11.8 : 8.4;
-                walkCtrl.bobPhase += dt * bobRate;
-                walkCtrl.stepAccum += dt * bobRate;
-                if (walkCtrl.stepAccum > Math.PI) {
-                  walkCtrl.stepAccum = 0;
-                  walkCtrl.stepLeft = !walkCtrl.stepLeft;
-                  const inCab = isInsideCabin(walkCtrl.pos.x, walkCtrl.pos.z);
-                  AudioEngine.playSnowStep(walkCtrl.stepLeft, inCab);
-                  if (!inCab) spawnFootprint(walkCtrl.pos.x, walkCtrl.pos.z, walkCtrl.yaw, walkCtrl.stepLeft);
-                }
+            let stepDx = 0, stepDz = 0;
+            if (onIceRinkNow) {
+              // True single-velocity ice glide (no double stacking with walk speed!) + capped top speed
+              const iceAccel = (sprinting ? 14.5 : 10.5) * STATE.walkSpeedMult;
+              const maxIceSpd = (sprinting ? 10.5 : 7.2) * STATE.walkSpeedMult;
+              const sY = Math.sin(walkCtrl.yaw), cY = Math.cos(walkCtrl.yaw);
+              const normF = inputMag > 0.08 ? moveF / Math.max(1, inputMag) : 0;
+              const normR = inputMag > 0.08 ? moveR / Math.max(1, inputMag) : 0;
+              const ax = (-sY * normF + cY * normR) * iceAccel;
+              const az = (-cY * normF - sY * normR) * iceAccel;
+              STATE.iceVx = (STATE.iceVx + ax * dt) * Math.pow(0.48, dt);
+              STATE.iceVz = (STATE.iceVz + az * dt) * Math.pow(0.48, dt);
+              const iceSpd = Math.hypot(STATE.iceVx, STATE.iceVz);
+              if (iceSpd > maxIceSpd) { const s = maxIceSpd / iceSpd; STATE.iceVx *= s; STATE.iceVz *= s; }
+              stepDx = STATE.iceVx * dt;
+              stepDz = STATE.iceVz * dt;
+              if (iceSpd > 1.2 && Math.random() < 0.25) {
+                spawnSparkBurst(new THREE.Vector3(walkCtrl.pos.x, rinkY + 0.28, walkCtrl.pos.z), 0xbae6fd, 1);
               }
-            }
+            } else {
+              STATE.iceVx *= 0.72; STATE.iceVz *= 0.72;
+              if (inputMag > 0.08) {
+                const normF = moveF / Math.max(1, inputMag);
+                const normR = moveR / Math.max(1, inputMag);
+                const sinY = Math.sin(walkCtrl.yaw), cosY = Math.cos(walkCtrl.yaw);
+                stepDx = (-sinY * normF + cosY * normR) * speed * dt;
+                stepDz = (-cosY * normF - sinY * normR) * speed * dt;
 
-            // Perimeter Air Wall + Fence Collision (R = 29.8m)
-            const radialDist = Math.hypot(walkCtrl.pos.x, walkCtrl.pos.z);
-            if (radialDist > AIR_WALL_RADIUS) {
-              const sc = AIR_WALL_RADIUS / radialDist;
-              walkCtrl.pos.x *= sc; walkCtrl.pos.z *= sc;
-              if (nowMs - STATE.lastFenceToast > 4000) {
-                STATE.lastFenceToast = nowMs;
-                showToast('已到达圣诞雪村木栅栏与空气墙边界！', 1800);
-              }
-            }
-
-            // Unified Player Capsule Collision (PLAYER_R = 0.42m, 2-pass iterative push-out + player-vs-player capsule!)
-            const PLAYER_R = 0.42;
-            if (!hauntedState.active) {
-              for (let pass = 0; pass < 2; pass++) {
-                for (let i = 0; i < COLLIDERS.length; i++) {
-                  const c = COLLIDERS[i];
-                  const minR = c.exact ? (c.r + PLAYER_R) : c.r;
-                  const dx = walkCtrl.pos.x - c.x, dz = walkCtrl.pos.z - c.z;
-                  const d = Math.hypot(dx, dz);
-                  if (d < minR && d > 0.0001) {
-                    const push = (minR - d) / d;
-                    walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
+                if (walkCtrl.grounded) {
+                  const bobRate = sprinting ? 11.8 : 8.4;
+                  walkCtrl.bobPhase += dt * bobRate;
+                  walkCtrl.stepAccum += dt * bobRate;
+                  if (walkCtrl.stepAccum > Math.PI) {
+                    walkCtrl.stepAccum = 0;
+                    walkCtrl.stepLeft = !walkCtrl.stepLeft;
+                    const inCab = isInsideCabin(walkCtrl.pos.x, walkCtrl.pos.z);
+                    AudioEngine.playSnowStep(walkCtrl.stepLeft, inCab);
+                    if (!inCab) spawnFootprint(walkCtrl.pos.x, walkCtrl.pos.z, walkCtrl.yaw, walkCtrl.stepLeft);
                   }
                 }
-                for (let bi = 0; bi < BOX_COLLIDERS.length; bi++) {
-                  const b = BOX_COLLIDERS[bi];
-                  if (b.disabled) continue;
-                  const dx = walkCtrl.pos.x - b.x, dz = walkCtrl.pos.z - b.z;
-                  const limX = b.hx + PLAYER_R, limZ = b.hz + PLAYER_R;
-                  if (Math.abs(dx) < limX && Math.abs(dz) < limZ) {
-                    if (limX - Math.abs(dx) < limZ - Math.abs(dz)) {
-                      walkCtrl.pos.x = b.x + (dx >= 0 ? limX : -limX);
-                    } else {
-                      walkCtrl.pos.z = b.z + (dz >= 0 ? limZ : -limZ);
+              }
+            }
+
+            // Continuous Anti-Tunneling Sub-Stepping (<= 0.18m per substep) + Unified Player Capsule Collision!
+            const PLAYER_R = 0.42;
+            const stepDist = Math.hypot(stepDx, stepDz);
+            const subSteps = Math.max(1, Math.min(16, Math.ceil(stepDist / 0.18)));
+            const subDx = stepDx / subSteps, subDz = stepDz / subSteps;
+            for (let s = 0; s < subSteps; s++) {
+              walkCtrl.pos.x += subDx;
+              walkCtrl.pos.z += subDz;
+
+              const radialDist = Math.hypot(walkCtrl.pos.x, walkCtrl.pos.z);
+              if (radialDist > AIR_WALL_RADIUS) {
+                const sc = AIR_WALL_RADIUS / radialDist;
+                walkCtrl.pos.x *= sc; walkCtrl.pos.z *= sc;
+                if (nowMs - STATE.lastFenceToast > 4000) {
+                  STATE.lastFenceToast = nowMs;
+                  showToast('已到达圣诞雪村木栅栏与空气墙边界！', 1800);
+                }
+              }
+
+              if (!hauntedState.active) {
+                for (let pass = 0; pass < 2; pass++) {
+                  for (let i = 0; i < COLLIDERS.length; i++) {
+                    const c = COLLIDERS[i];
+                    const minR = c.exact ? (c.r + PLAYER_R) : c.r;
+                    const dx = walkCtrl.pos.x - c.x, dz = walkCtrl.pos.z - c.z;
+                    const d = Math.hypot(dx, dz);
+                    if (d < minR && d > 0.0001) {
+                      const push = (minR - d) / d;
+                      walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
+                    }
+                  }
+                  for (let bi = 0; bi < BOX_COLLIDERS.length; bi++) {
+                    const b = BOX_COLLIDERS[bi];
+                    if (b.disabled) continue;
+                    const dx = walkCtrl.pos.x - b.x, dz = walkCtrl.pos.z - b.z;
+                    const limX = b.hx + PLAYER_R, limZ = b.hz + PLAYER_R;
+                    if (Math.abs(dx) < limX && Math.abs(dz) < limZ) {
+                      if (limX - Math.abs(dx) < limZ - Math.abs(dz)) {
+                        walkCtrl.pos.x = b.x + (dx >= 0 ? limX : -limX);
+                        if (onIceRinkNow) STATE.iceVx *= -0.25;
+                      } else {
+                        walkCtrl.pos.z = b.z + (dz >= 0 ? limZ : -limZ);
+                        if (onIceRinkNow) STATE.iceVz *= -0.25;
+                      }
+                    }
+                  }
+                  for (let si = 0; si < SEGMENT_COLLIDERS.length; si++) {
+                    const seg = SEGMENT_COLLIDERS[si];
+                    if (seg.disabled) continue;
+                    const vx = seg.x2 - seg.x1, vz = seg.z2 - seg.z1;
+                    const lenSq = vx * vx + vz * vz;
+                    if (lenSq < 1e-6) continue;
+                    const t = Math.max(0, Math.min(1, ((walkCtrl.pos.x - seg.x1) * vx + (walkCtrl.pos.z - seg.z1) * vz) / lenSq));
+                    const cx = seg.x1 + vx * t, cz = seg.z1 + vz * t;
+                    const dx = walkCtrl.pos.x - cx, dz = walkCtrl.pos.z - cz;
+                    const d = Math.hypot(dx, dz);
+                    const minR = seg.r + PLAYER_R;
+                    if (d < minR && d > 0.0001) {
+                      const push = (minR - d) / d;
+                      walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
+                    }
+                  }
+                  resolveCabinCollision(walkCtrl.pos);
+                }
+              } else {
+                // 13x13 Labyrinth AABB wall sliding collision (2-pass, zero wall clipping!)
+                const pRad = 0.52;
+                for (let pass = 0; pass < 2; pass++) {
+                  for (let wi = 0; wi < hauntedState.walls.length; wi++) {
+                    const w = hauntedState.walls[wi];
+                    const dx = walkCtrl.pos.x - w.x, dz = walkCtrl.pos.z - w.z;
+                    const lim = w.half + pRad;
+                    if (Math.abs(dx) < lim && Math.abs(dz) < lim) {
+                      if (lim - Math.abs(dx) < lim - Math.abs(dz)) {
+                        walkCtrl.pos.x = w.x + (dx >= 0 ? lim : -lim);
+                      } else {
+                        walkCtrl.pos.z = w.z + (dz >= 0 ? lim : -lim);
+                      }
                     }
                   }
                 }
-                resolveCabinCollision(walkCtrl.pos);
               }
             }
             // Soft Player-vs-Player capsule separation so multiplayer avatars never overlap
@@ -14934,28 +14998,10 @@
                 }
               });
             }
-
-            if (hauntedState.active) {
-              // 13x13 Labyrinth AABB wall sliding collision (2-pass, zero wall clipping!)
-              const pRad = 0.52;
-              for (let pass = 0; pass < 2; pass++) {
-                for (let wi = 0; wi < hauntedState.walls.length; wi++) {
-                  const w = hauntedState.walls[wi];
-                  const dx = walkCtrl.pos.x - w.x, dz = walkCtrl.pos.z - w.z;
-                  const lim = w.half + pRad;
-                  if (Math.abs(dx) < lim && Math.abs(dz) < lim) {
-                    if (lim - Math.abs(dx) < lim - Math.abs(dz)) {
-                      walkCtrl.pos.x = w.x + (dx >= 0 ? lim : -lim);
-                    } else {
-                      walkCtrl.pos.z = w.z + (dz >= 0 ? lim : -lim);
-                    }
-                  }
-                }
-              }
-            }
             const inCabinNow = !hauntedState.active && isInsideCabin(walkCtrl.pos.x, walkCtrl.pos.z);
             const inPavilionNow = !hauntedState.active && Math.hypot(walkCtrl.pos.x - PAVILION_X, walkCtrl.pos.z - PAVILION_Z) < 3.95;
-            const floorHeight = hauntedState.active ? HAUNTED_BASE_Y : (inCabinNow ? (cabinY + 0.16) : (inPavilionNow ? (pavY + 0.44) : getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z)));
+            const onIceFloorNow = !hauntedState.active && Math.abs(walkCtrl.pos.x - RINK_X) < RINK_W * 0.5 && Math.abs(walkCtrl.pos.z - RINK_Z) < RINK_D * 0.5;
+            const floorHeight = hauntedState.active ? HAUNTED_BASE_Y : (inCabinNow ? (cabinY + 0.16) : (inPavilionNow ? (pavY + 0.44) : (onIceFloorNow ? (rinkY + 0.24) : getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z))));
             const targetEyeY = floorHeight + walkCtrl.eyeHeight;
 
             walkCtrl.velY -= 15.0 * dt;

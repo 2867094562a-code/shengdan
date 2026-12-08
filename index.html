@@ -13268,6 +13268,7 @@
         shake:    { x: 88, y: 67 },
         jump:     { x: 88, y: 80 },
         firework: { x: 76, y: 72 },
+        useitem:  { x: 64, y: 76 },
         magic:    { x: 76, y: 56 }
       };
       let joyLayout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
@@ -13283,6 +13284,7 @@
         freeCtrlEls.forEach((el) => {
           const k = el.dataset.key;
           const pos = joyLayout[k] || DEFAULT_LAYOUT[k];
+          if (!pos) return;
           const fx = joyPrefs.rightHand ? (100 - pos.x) : pos.x;
           el.style.left = fx.toFixed(1) + '%';
           el.style.top = pos.y.toFixed(1) + '%';

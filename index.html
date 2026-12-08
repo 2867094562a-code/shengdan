@@ -7281,14 +7281,14 @@
             '#############',
             '#S....#..K..#',
             '#.###.#.###.#',
-            '#.#K..#...#.#',
+            '#.#K......#.#',
             '#.#.#####.#.#',
-            '#...#..T..#N#',
-            '###.###.###.#',
+            '#.....T...#N#',
+            '###.#.#.###.#',
             '#...#...#...#',
             '#.###.#.###.#',
             '#K..#.#..K#.#',
-            '###.#.###.#.#',
+            '#.#.#.###.#.#',
             '#E..#.....#K#',
             '#############'
           ]
@@ -9205,7 +9205,7 @@
         walkCtrl.keys[e.code] = true;
         if (e.code === 'Space' && poolState.active) {
           e.preventDefault();
-          if (!poolState.charging && !isPoolMoving()) { poolState.charging = true; poolState.power = 0.15; poolState.chargeDir = 1; }
+          if (!poolState.charging && !isPoolMoving() && isMyPoolTurn()) { poolState.charging = true; poolState.power = 0.15; poolState.chargeDir = 1; }
           return;
         }
         if (e.code === 'Space' && STATE.viewMode === 'walk') { e.preventDefault(); triggerJump(); }
@@ -9422,7 +9422,7 @@
       let pointerDownPos = null, pointerDownTime = 0, isDragging = false, prevPinchDist = 0, lastSinglePos = null;
 
       domEl.addEventListener('pointerdown', (e) => {
-        if (poolState.active && e.button === 0 && !isMobile && !isPoolMoving()) {
+        if (poolState.active && e.button === 0 && !isMobile && !isPoolMoving() && isMyPoolTurn()) {
           poolState.charging = true;
           poolState.power = 0.15;
           poolState.chargeDir = 1;
@@ -10598,6 +10598,7 @@
       const mmCtx = minimapCanvas.getContext('2d');
 
       function toggleMinimap() {
+        if (hauntedState.active) { showToast('鬼屋迷宫内无雷达信号，请靠手电寻找 5 枚封印逃出！', 2000); return; }
         STATE.minimapOpen = !STATE.minimapOpen;
         minimapWrap.classList.toggle('open', STATE.minimapOpen);
         mapToggleBtn.classList.toggle('active', STATE.minimapOpen);
@@ -11096,6 +11097,7 @@
       }
 
       function enterPhotoMode() {
+        if (hauntedState.active) { showToast('鬼屋探险中无法打开相机，请先逃出或点上方「撤离鬼屋」！', 2000); return; }
         if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) {} }
         if (poolState.active) exitPoolGame();
         photoState.active = true;
@@ -11525,7 +11527,7 @@
         const oldPos = r.avatar.root.position.clone();
         const oldRot = r.avatar.root.rotation.y;
         scene.remove(r.avatar.root);
-        r.avatar = buildPlayerAvatar(restoreType, r.data.nick || '圣诞好友');
+        r.avatar = buildPlayerAvatar(restoreType, r.data.nick || '圣诞好友', r.data.headAcc || 'none', r.data.backAcc || 'none');
         r.avatar.root.position.copy(oldPos);
         r.avatar.root.rotation.y = oldRot;
         scene.add(r.avatar.root);
@@ -11764,17 +11766,19 @@
               }
             }
 
-            // Circular obstacles + Enterable Cabin Wall Collision
-            for (let i = 0; i < COLLIDERS.length; i++) {
-              const c = COLLIDERS[i];
-              const dx = walkCtrl.pos.x - c.x, dz = walkCtrl.pos.z - c.z;
-              const d = Math.hypot(dx, dz);
-              if (d < c.r && d > 0.0001) {
-                const push = (c.r - d) / d;
-                walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
+            // Circular obstacles + Enterable Cabin Wall Collision (outdoor only; skipped inside Haunted Mansion!)
+            if (!hauntedState.active) {
+              for (let i = 0; i < COLLIDERS.length; i++) {
+                const c = COLLIDERS[i];
+                const dx = walkCtrl.pos.x - c.x, dz = walkCtrl.pos.z - c.z;
+                const d = Math.hypot(dx, dz);
+                if (d < c.r && d > 0.0001) {
+                  const push = (c.r - d) / d;
+                  walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
+                }
               }
+              resolveCabinCollision(walkCtrl.pos);
             }
-            resolveCabinCollision(walkCtrl.pos);
 
             if (hauntedState.active) {
               // 13x13 Labyrinth AABB wall sliding collision (zero wall clipping!)
@@ -11804,7 +11808,7 @@
           }
 
           if (!(STATE.inFerris && STATE.ferrisThirdPerson)) {
-            if (STATE.walkThirdPerson && !STATE.inFerris && !STATE.inCoaster) {
+            if (STATE.walkThirdPerson && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inBumperCar && !hauntedState.active) {
               const selfAv = ensureLocalFerrisAvatar();
               const feetY = walkCtrl.pos.y - walkCtrl.eyeHeight;
               selfAv.root.position.set(walkCtrl.pos.x, feetY, walkCtrl.pos.z);

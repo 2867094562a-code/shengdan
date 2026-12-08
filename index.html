@@ -7228,7 +7228,18 @@
       carRim.rotation.x = Math.PI / 2; carRim.position.y = 5.95;
       const carFinial = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), miniGoldStarMat);
       carFinial.position.y = 9.1;
-      carouselGroup.add(carBase, carFloor, carPillar, carRoof, carRim, carFinial);
+      const carValance = new THREE.Mesh(new THREE.CylinderGeometry(6.95, 7.02, 0.42, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xfde68a, metalness: 0.65, roughness: 0.3, side: THREE.DoubleSide }));
+      carValance.position.y = 5.72;
+      carouselGroup.add(carBase, carFloor, carPillar, carRoof, carRim, carValance, carFinial);
+      const carMarqueeBulbs = [];
+      for (let mb = 0; mb < 24; mb++) {
+        const ma = (mb / 24) * Math.PI * 2;
+        const bMat = new THREE.MeshBasicMaterial({ color: mb % 2 === 0 ? 0xfef08a : 0xf472b6 });
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 6), bMat);
+        bulb.position.set(Math.cos(ma) * 7.02, 5.72, Math.sin(ma) * 7.02);
+        carouselGroup.add(bulb);
+        carMarqueeBulbs.push(bulb);
+      }
 
       const carouselPivot = new THREE.Group();
       carouselGroup.add(carouselPivot);
@@ -7386,7 +7397,11 @@
         const hlL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
         hlL.position.set(-0.42, 0.56, 0.88);
         const hlR = hlL.clone(); hlR.position.x = 0.42;
-        cg.add(ring, hull, seat, pole, hlL, hlR);
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.03, 6, 12), rubberMat);
+        wheel.position.set(0, 0.92, 0.38); wheel.rotation.x = 0.45;
+        const sparkTip = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+        sparkTip.position.set(0, 4.58, -0.75);
+        cg.add(ring, hull, seat, pole, hlL, hlR, wheel, sparkTip);
         const sx = ((i % 4) - 1.5) * 6.2, sz = (i < 4 ? -4.8 : 4.8);
         cg.position.set(sx, 0.32, sz);
         bumperGroup.add(cg);
@@ -7625,6 +7640,20 @@
       teaCoal.position.y = 1.09;
       const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.38 }));
       teapot.scale.set(1.08, 0.85, 1.08); teapot.position.set(0, 1.32, 0);
+      // Bamboo privacy lattice screen along West edge + rising warm teapot steam puffs
+      const bambooMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.65 });
+      for (let bm = -4.2; bm <= 4.3; bm += 0.65) {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 2.35, 7), bambooMat);
+        stalk.position.set(-TEA_W / 2 + 0.22, 1.35, bm);
+        teaGroup.add(stalk);
+      }
+      const teaSteamPuffs = [];
+      for (let ts = 0; ts < 6; ts++) {
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.28, depthWrite: false }));
+        sp.position.set(0, 1.6 + ts * 0.28, 0);
+        teaGroup.add(sp);
+        teaSteamPuffs.push({ mesh: sp, phase: ts * 0.55 });
+      }
       // Teacups + roasted oranges & sweet potatoes around the clay stove
       for (let ro = 0; ro < 6; ro++) {
         const ra = (ro / 6) * Math.PI * 2;
@@ -14640,6 +14669,24 @@
           tg.downProg += (tRot - tg.downProg) * 0.2;
           tg.pivot.rotation.x = tg.downProg;
         });
+
+        // ---- TEA COURTYARD STEAM & CAROUSEL MARQUEE BULBS ----
+        if (typeof teaSteamPuffs !== 'undefined' && !hauntedState.active) {
+          for (let ti = 0; ti < teaSteamPuffs.length; ti++) {
+            const tp = teaSteamPuffs[ti];
+            const cyc = (elapsed * 0.52 + tp.phase) % 1;
+            tp.mesh.position.y = 1.52 + cyc * 1.45;
+            tp.mesh.position.x = Math.sin(elapsed * 2.0 + tp.phase * 4) * 0.14 * cyc;
+            tp.mesh.scale.setScalar(0.5 + cyc * 1.2);
+            tp.mesh.material.opacity = Math.sin(cyc * Math.PI) * 0.3;
+          }
+        }
+        if (typeof carMarqueeBulbs !== 'undefined' && !hauntedState.active) {
+          const step = Math.floor(elapsed * 5) % 2;
+          for (let bi = 0; bi < carMarqueeBulbs.length; bi++) {
+            carMarqueeBulbs[bi].scale.setScalar((bi % 2 === step) ? 1.25 : 0.78);
+          }
+        }
 
         // ---- BBQ RISING SMOKE PUFFS ----
         if (typeof bbqSmokePuffs !== 'undefined' && !hauntedState.active) {

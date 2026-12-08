@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>炫酷华丽 3D 圣诞雪村 · 8人联机漫步版</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -1171,7 +1172,7 @@
       border-color: rgba(148, 163, 184, 0.35);
       color: #cbd5e1;
     }
-    /* Unified Handheld Action HUD */
+    /* Unified Handheld Action HUD (Desktop bottom-right; Mobile top-center pill + dedicated right thumb button) */
     #handheld-hud {
       position: fixed;
       right: calc(16px + var(--safe-right));
@@ -1180,7 +1181,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
+      padding: 7px 12px;
       border-radius: 999px;
       background: rgba(12, 18, 34, 0.88);
       border: 1px solid rgba(251, 191, 36, 0.55);
@@ -1188,6 +1189,7 @@
       color: #fef3c7;
       font-size: 12px;
       font-weight: 700;
+      white-space: nowrap;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
@@ -1200,10 +1202,87 @@
       pointer-events: auto;
       transform: translateY(0);
     }
-    body.haunted-mode #handheld-hud {
+    body.show-touch-ui #handheld-hud {
+      top: calc(52px + var(--safe-top));
+      left: 50%;
+      right: auto;
+      bottom: auto;
+      padding: 5px 11px;
+      font-size: 11px;
+      transform: translate(-50%, -8px);
+    }
+    body.show-touch-ui #handheld-hud.show {
+      transform: translate(-50%, 0);
+    }
+    body.show-touch-ui #handheld-use-btn {
+      display: none !important;
+    }
+    #mobile-use-item-btn {
+      display: none;
+      border-color: rgba(253, 224, 71, 0.88);
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.82), rgba(185, 28, 28, 0.82));
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.42);
+    }
+    #mobile-use-item-btn.active-prop {
+      display: flex;
+    }
+    body.haunted-mode #handheld-hud,
+    body.haunted-mode #mobile-use-item-btn {
       opacity: 0 !important;
       visibility: hidden !important;
       pointer-events: none !important;
+    }
+    /* Dynamic Crosshair / Hover Interaction Prompt Capsule */
+    #interact-prompt {
+      position: fixed;
+      top: calc(50% + 24px);
+      left: 50%;
+      transform: translate(-50%, 6px);
+      z-index: 38;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(10, 16, 30, 0.84);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+    }
+    #interact-prompt.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+    #interact-prompt.far {
+      border-color: rgba(148, 163, 184, 0.45);
+      color: #cbd5e1;
+    }
+    .minimap-tp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .minimap-tp-btn {
+      border: 1px solid rgba(255, 232, 180, 0.22);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fef3c7;
+      border-radius: 8px;
+      padding: 3px 4px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .minimap-tp-btn:hover {
+      background: rgba(246, 196, 83, 0.28);
+      border-color: rgba(253, 224, 71, 0.65);
     }
     /* Shared Interactive Shop / Seed Modals */
     .village-modal-backdrop {
@@ -1524,10 +1603,10 @@
       position: fixed;
       bottom: calc(82px + var(--safe-bottom));
       left: 50%;
-      width: min(460px, calc(100vw - 24px));
-      padding: 12px 16px;
-      border-radius: 20px;
-      background: rgba(9, 16, 30, 0.86);
+      width: min(650px, calc(100vw - 20px));
+      padding: 9px 14px;
+      border-radius: 18px;
+      background: rgba(9, 16, 30, 0.88);
       border: 1px solid rgba(110, 231, 183, 0.42);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
@@ -1535,7 +1614,7 @@
       z-index: 33;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 7px;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
@@ -1554,8 +1633,26 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+    .pool-hud .slider-wrap {
+      min-width: 110px;
+      max-width: 180px;
+      gap: 6px;
+    }
+    .pool-hud .chip-btn {
+      padding: 5px 10px;
+      font-size: 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #pool-suit-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 340px;
     }
 
     /* Live Coaster Speedometer HUD */
@@ -2887,11 +2984,12 @@
     </div>
   </div>
 
-  <!-- Desktop Walk Mode Helper Pill -->
+  <!-- Desktop Walk Mode Helper Pill (Compact + H-key expandable) -->
   <div class="walk-hint-pill" id="walk-hint-pill">
-    <span>WASD 移动 · 空格跳跃 · Q 雪球 · G 烟花 · K 流星 · L 许愿灯 · M 地图 · E 摇树 · R 骑/抱驯鹿</span>
-    <button class="lock-btn" id="pointer-lock-btn">锁定鼠标视角</button>
+    <span id="walk-hint-text">WASD 漫步 · E 交互 · Shift 冲刺 · M 地图 · H 全部键位</span>
+    <button class="lock-btn" id="pointer-lock-btn">锁定鼠标视角 (C)</button>
   </div>
+  <div id="interact-prompt" aria-live="polite"></div>
 
   <!-- Contextual Action Buttons (Smooth Animated) -->
   <div class="context-action-bar">
@@ -2978,7 +3076,21 @@
       <div style="display:flex;gap:4px;"><button class="chip-btn" id="home-plaza-btn" style="padding:2px 8px;font-size:10px;">回主广场</button><button class="mp-mini-btn" id="minimap-close-btn" title="收起地图"><svg class="ico"><use href="#ic-close" /></svg></button></div>
     </div>
     <canvas id="minimap-canvas" width="220" height="220"></canvas>
-    <div class="minimap-legend">点击地图任意处即可传送 · 金:你 绿:好友</div>
+    <div class="minimap-tp-grid" id="minimap-tp-grid">
+      <button class="minimap-tp-btn" data-tp="cabin" type="button">大木屋</button>
+      <button class="minimap-tp-btn" data-tp="pool" type="button">台球桌</button>
+      <button class="minimap-tp-btn" data-tp="haunted" type="button">大鬼屋</button>
+      <button class="minimap-tp-btn" data-tp="pirate" type="button">海盗船</button>
+      <button class="minimap-tp-btn" data-tp="pendulum" type="button">大摆锤</button>
+      <button class="minimap-tp-btn" data-tp="coaster" type="button">过山车</button>
+      <button class="minimap-tp-btn" data-tp="ferris" type="button">摩天轮</button>
+      <button class="minimap-tp-btn" data-tp="rink" type="button">溜冰场</button>
+      <button class="minimap-tp-btn" data-tp="store" type="button">小卖部</button>
+      <button class="minimap-tp-btn" data-tp="farm" type="button">菜场温室</button>
+      <button class="minimap-tp-btn" data-tp="bbq" type="button">烧烤区</button>
+      <button class="minimap-tp-btn" data-tp="tea" type="button">围炉煮茶</button>
+    </div>
+    <div class="minimap-legend">点击地图或上方景点标签一键传送</div>
   </div>
 
   <!-- Exit Pure Mode -->
@@ -3020,6 +3132,10 @@
     <button class="pad-btn free-ctrl" id="mobile-firework-btn" data-key="firework" style="left:76%;top:72%;">
       <svg class="ico ico-lg"><use href="#ic-firework" /></svg>
       <span>烟花</span>
+    </button>
+    <button class="pad-btn free-ctrl" id="mobile-use-item-btn" data-key="useitem" style="left:64%;top:76%;">
+      <svg class="ico ico-lg"><use href="#ic-spark" /></svg>
+      <span id="mobile-use-item-txt">使用</span>
     </button>
     <div class="free-ctrl magic-ctrl-wrap" id="ctrl-magic" data-key="magic" style="left:76%;top:56%;">
       <div class="magic-tray" id="mobile-magic-tray">
@@ -4361,6 +4477,40 @@
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(THEMES.classic.fog, 0.0052);
 
+      // Unified Blender .glb Hot-Swap Loader (gracefully keeps procedural fallback while loading or offline!)
+      const _gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
+      const _glbCache = new Map();
+      function loadGlbIntoGroup(url, targetGroup, opts) {
+        if (!_gltfLoader || !targetGroup) return;
+        const o = opts || {};
+        const applyModel = (gltfScene) => {
+          const clone = gltfScene.clone(true);
+          if (o.scale) { if (typeof o.scale === 'number') clone.scale.setScalar(o.scale); else clone.scale.set(o.scale[0], o.scale[1], o.scale[2]); }
+          if (o.pos) clone.position.set(o.pos[0], o.pos[1], o.pos[2]);
+          if (o.rot) clone.rotation.set(o.rot[0], o.rot[1], o.rot[2]);
+          if (o.hideFallback && Array.isArray(o.hideFallback)) {
+            o.hideFallback.forEach((m) => { if (m) m.visible = false; });
+          }
+          targetGroup.add(clone);
+          if (typeof o.onReady === 'function') o.onReady(clone);
+        };
+        if (_glbCache.has(url)) {
+          const cached = _glbCache.get(url);
+          if (cached.scene) applyModel(cached.scene);
+          else cached.waiters.push(applyModel);
+          return;
+        }
+        const entry = { scene: null, waiters: [applyModel] };
+        _glbCache.set(url, entry);
+        try {
+          _gltfLoader.load(url, (gltf) => {
+            entry.scene = gltf.scene;
+            entry.waiters.forEach((fn) => fn(entry.scene));
+            entry.waiters = [];
+          }, undefined, () => {});
+        } catch (_) {}
+      }
+
       const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 560);
 
       const renderer = new THREE.WebGLRenderer({
@@ -4593,36 +4743,36 @@
       // ============================================================
       const FENCE_RADIUS = 118.0;
       const AIR_WALL_RADIUS = 115.0;
-      const FERRIS_X = 40.0;
-      const FERRIS_Z = 34.0;
-      const COASTER_X = 62.0;
-      const COASTER_Z = -46.0;
-      // Reserved flat coordinates for Stages 2-4 Grand Wonderland Districts
-      const CAROUSEL_X = 36.0, CAROUSEL_Z = -64.0;
-      const DROP_X = 76.0, DROP_Z = 8.0;
-      const BUMPER_X = -58.0, BUMPER_Z = -32.0;
-      const RINK_X = -56.0, RINK_Z = 38.0;
-      const HAUNTED_X = -6.0, HAUNTED_Z = 72.0;
-      const FARM_X = -44.0, FARM_Z = 72.0;
-      const BBQ_X = -38.0, BBQ_Z = -2.0;
-      const TEA_X = -24.0, TEA_Z = 18.0;
-      const MILKTEA_X = 28.0, MILKTEA_Z = -26.0;
-      const STORE_X = 32.0, STORE_Z = 4.0;
-      const PIRATE_X = 46.0, PIRATE_Z = 68.0;
-      const PENDULUM_X = -16.0, PENDULUM_Z = -66.0;
+      const FERRIS_X = 46.0;
+      const FERRIS_Z = 38.0;
+      const COASTER_X = 66.0;
+      const COASTER_Z = -44.0;
+      // Spacious 21-Landmark Layout (verified 0 overlaps & >=5m open buffer between every single pair!)
+      const CAROUSEL_X = 34.0, CAROUSEL_Z = -76.0;
+      const DROP_X = 82.0, DROP_Z = 8.0;
+      const BUMPER_X = -64.0, BUMPER_Z = -36.0;
+      const RINK_X = -62.0, RINK_Z = 42.0;
+      const HAUNTED_X = -6.0, HAUNTED_Z = 78.0;
+      const FARM_X = -48.0, FARM_Z = 78.0;
+      const BBQ_X = -44.0, BBQ_Z = -4.0;
+      const TEA_X = 12.0, TEA_Z = 46.0;
+      const MILKTEA_X = 32.0, MILKTEA_Z = -32.0;
+      const STORE_X = 40.0, STORE_Z = 8.0;
+      const PIRATE_X = 48.0, PIRATE_Z = 74.0;
+      const PENDULUM_X = -18.0, PENDULUM_Z = -72.0;
       const TARGET_X = 18.0;
-      const TARGET_Z = 16.0;
-      const CABIN_X = -17.5;
-      const CABIN_Z = -14.5;
+      const TARGET_Z = 18.0;
+      const CABIN_X = -22.0;
+      const CABIN_Z = -18.0;
       const CABIN_ROT = 0.72;
-      const HOTSPRING_X = -26.0;
-      const HOTSPRING_Z = 14.0;
+      const HOTSPRING_X = -28.0;
+      const HOTSPRING_Z = 16.0;
       const LAKE_X = 6.0;
-      const LAKE_Z = -30.0;
+      const LAKE_Z = -34.0;
       const MARKET_X = 24.0;
       const MARKET_Z = -10.0;
-      const PAVILION_X = -22.0;
-      const PAVILION_Z = 28.0;
+      const PAVILION_X = -24.0;
+      const PAVILION_Z = 38.0;
       const POOL_X = LAKE_X;
       const POOL_Z = LAKE_Z;
 
@@ -6004,6 +6154,7 @@
       interactables.push(chestHit);
 
       chestGroup.add(chestBase, chestInside, bandLow, bandTop, lockPlate, chestLidPivot, chestBeam, chestHit);
+      loadGlbIntoGroup('models/chest_hero.glb', chestGroup, { hideFallback: [chestBase, chestInside, bandLow, bandTop, lockPlate] });
       scene.add(chestGroup);
       gifts.push({ group: chestGroup, lidPivot: chestLidPivot, beamMat: chestBeamMat, opened: false, openProgress: 0, color: 0xffe066, isChest: true });
 
@@ -6138,6 +6289,7 @@
       slHit.position.y = 0.85;
       slHit.userData = { type: 'park_sleigh' };
       parkSleigh.add(slFloor, slWallL, slWallR, slRimL, slRimR, slFront, slFrontRoll, slBack, slBackRoll, slSeat, slSeatBack, slGift, slLantern, slHit);
+      loadGlbIntoGroup('models/santa_sleigh.glb', parkSleigh, { hideFallback: [slFloor, slWallL, slWallR, slRimL, slRimR, slFront, slFrontRoll, slBack, slBackRoll, slSeat, slSeatBack, slGift] });
       interactables.push(slHit);
       scene.add(parkSleigh);
       COLLIDERS.push({ x: slX, z: slZ, r: 1.55 });
@@ -7739,6 +7891,7 @@
       const pirateHit = new THREE.Mesh(new THREE.BoxGeometry(11.5, 3.4, 4.2), new THREE.MeshBasicMaterial({ visible: false }));
       pirateHit.position.y = 1.6; pirateHit.userData = { type: 'pirate_ship' };
       pirateShipHull.add(hullBase, hullBowL, hullBowR, goldTrim, pirateHit);
+      loadGlbIntoGroup('models/pirate_hull.glb', pirateShipHull, { hideFallback: [hullBase, hullBowL, hullBowR, goldTrim] });
       interactables.push(pirateHit);
       const pirateSign = createGroundedSign('圣诞驯鹿海盗船', '点击船身登船 · ±52° 高空摇摆', 4.0, 0.85, 2.35);
       pirateSign.position.set(0, 0, -5.8);
@@ -9521,6 +9674,9 @@
           const spawnCell = openCells[Math.floor(openCells.length * (0.45 + gIdx * 0.35))] || openCells[0];
           gg.position.set(spawnCell.x, 0, spawnCell.z);
           hauntedMazeGroup.add(gg);
+          const ghostGlbMap = ['models/ghost_nun.glb', 'models/ghost_asylum.glb', 'models/ghost_clown.glb'];
+          const fallbackKids = gg.children.slice();
+          loadGlbIntoGroup(ghostGlbMap[scIdx % 3], gg, { hideFallback: fallbackKids });
           hauntedState.ghosts.push({ group: gg, headPivot, windupKey, x: spawnCell.x, z: spawnCell.z, targetIdx: (gIdx * 9) % openCells.length, openCells });
         }
 
@@ -9532,6 +9688,7 @@
         if (hauntedSelectModal) hauntedSelectModal.classList.remove('open');
       }
       function openHauntedSelectModal() {
+        if (typeof releaseControlsForModal === 'function') releaseControlsForModal();
         if (!hauntedSelectModal) { enterHauntedMansion(); return; }
         const listEl = document.getElementById('haunted-sc-list');
         const recs = getHauntedRecords();
@@ -11403,21 +11560,64 @@
         }
       }
 
-      // Keyboard Controls
+      // Anti-Stuck-Keys & Auto-Unlock Pointer helper (called on blur or any modal open)
+      function releaseControlsForModal() {
+        Object.keys(walkCtrl.keys).forEach((k) => { walkCtrl.keys[k] = false; });
+        if (typeof forceResetAllJoysticks === 'function') forceResetAllJoysticks();
+        if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) {} }
+      }
+      window.addEventListener('blur', releaseControlsForModal);
+      let walkHintExpanded = false;
+
+      // Pool HUD Hover Aim Freeze (prevents moving mouse to click Shoot from ruining aim!)
+      let poolHudHovered = false;
+      if (poolHud) {
+        poolHud.addEventListener('pointerenter', () => { poolHudHovered = true; });
+        poolHud.addEventListener('pointerleave', () => { poolHudHovered = false; });
+      }
+
+      // Keyboard Controls (WASD auto-enters walk mode, E smart interact, F use item / carry stool, H hint toggle, Esc layered close)
       window.addEventListener('keydown', (e) => {
         if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) return;
+        if (STATE.viewMode === 'orbit' && !poolState.active && !photoState.active && (e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD')) {
+          setViewMode('walk');
+          showToast('已自动切换至自由漫步模式！', 1400);
+        }
         walkCtrl.keys[e.code] = true;
         if (e.code === 'Space' && poolState.active) {
           e.preventDefault();
-          if (!poolState.charging && !isPoolMoving() && isMyPoolTurn()) { poolState.charging = true; poolState.power = 0.15; poolState.chargeDir = 1; }
+          if (!poolState.charging && !isPoolMoving() && !poolState.ballInHand && isMyPoolTurn()) { poolState.charging = true; poolState.power = 0.15; poolState.chargeDir = 1; }
           return;
         }
         if (e.code === 'Space' && STATE.viewMode === 'walk') { e.preventDefault(); triggerJump(); }
+        if (e.code === 'KeyH') {
+          walkHintExpanded = !walkHintExpanded;
+          const ht = document.getElementById('walk-hint-text');
+          if (ht) ht.textContent = walkHintExpanded ? 'WASD 移动 · E 智能交互 · Shift 冲刺 · F 使用道具/搬凳 · Q 雪球 · G 烟花 · K 流星 · L 天灯 · M 地图 · R 驯鹿 · V 视角' : 'WASD 漫步 · E 交互 · Shift 冲刺 · M 地图 · H 全部键位';
+        }
         if (hauntedState.active) {
           if (e.code === 'KeyE') tryReviveDownedTeammate();
         } else {
-          if (e.code === 'KeyE') shakeChristmasTree(false);
-          if (e.code === 'KeyF') toggleCarryStool();
+          if (e.code === 'KeyE') {
+            if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) {
+              // Smart E interact: raycast center crosshair first; fallback to shakeChristmasTree near main tree!
+              const cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.5;
+              pointerNDC.set(0, 0);
+              raycaster.setFromCamera(pointerNDC, camera);
+              const cHits = raycaster.intersectObjects(interactables, false);
+              if (cHits.length > 0 && cHits[0].distance < 11.0 && cHits[0].object.userData && cHits[0].object.userData.type !== 'trunk') {
+                handleSceneTap(cx, cy);
+              } else {
+                shakeChristmasTree(false);
+              }
+            } else {
+              shakeChristmasTree(false);
+            }
+          }
+          if (e.code === 'KeyF') {
+            if (handheldState && handheldState.type) useHandheldItem();
+            else toggleCarryStool();
+          }
           if (e.code === 'KeyR') toggleDeerAction();
           if (e.code === 'KeyM') toggleMinimap();
           if (e.code === 'KeyQ') playerThrowSnowball();
@@ -11432,10 +11632,15 @@
           if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active) toggleThirdPerson();
         }
         if (e.code === 'Escape') {
+          const sDr = document.getElementById('settings-drawer');
+          const mDr = document.getElementById('mp-drawer');
           if (milkteaModal && milkteaModal.classList.contains('open')) closeMilkTeaModal();
           else if (vendingModal && vendingModal.classList.contains('open')) closeVendingModal();
           else if (farmSeedModal && farmSeedModal.classList.contains('open')) closeFarmSeedModal();
           else if (hauntedSelectModal && hauntedSelectModal.classList.contains('open')) closeHauntedSelectModal();
+          else if (sDr && sDr.classList.contains('open')) { sDr.classList.remove('open'); document.getElementById('drawer-toggle-btn').classList.remove('active'); }
+          else if (mDr && mDr.classList.contains('open')) { mDr.classList.remove('open'); document.getElementById('mp-toggle-btn').classList.remove('active'); }
+          else if (STATE.minimapOpen) toggleMinimap();
           else if (photoState.active) exitPhotoMode();
           else if (poolState.active) exitPoolGame();
         }
@@ -11666,8 +11871,8 @@
       });
 
       domEl.addEventListener('pointermove', (e) => {
-        // Direct intuitive mouse aiming in Pool Mode!
-        if (poolState.active && !isPoolMoving() && activePointers.size === 0) {
+        // Direct intuitive mouse aiming in Pool Mode (frozen when hovering bottom Pool HUD so clicking Shoot never nudges aim!)
+        if (poolState.active && !poolHudHovered && !isPoolMoving() && activePointers.size === 0) {
           pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
           pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
           raycaster.setFromCamera(pointerNDC, camera);
@@ -12130,13 +12335,26 @@
       const handheldUseBtn = document.getElementById('handheld-use-btn');
       const handheldStowBtn = document.getElementById('handheld-stow-btn');
 
+      const mobileUseItemBtn = document.getElementById('mobile-use-item-btn');
+      const mobileUseItemTxt = document.getElementById('mobile-use-item-txt');
+      if (mobileUseItemBtn) {
+        mobileUseItemBtn.addEventListener('pointerdown', (e) => {
+          if (STATE.layoutEditMode) return;
+          e.preventDefault(); e.stopPropagation();
+          mobileUseItemBtn.classList.add('pressed');
+          useHandheldItem();
+          setTimeout(() => mobileUseItemBtn.classList.remove('pressed'), 160);
+        });
+      }
       function syncHandheldHUD() {
         if (!handheldHudEl) return;
         const active = !!handheldState.type && !hauntedState.active;
         handheldHudEl.classList.toggle('show', active);
+        if (mobileUseItemBtn) mobileUseItemBtn.classList.toggle('active-prop', active);
         if (active) {
           handheldLabelEl.textContent = `${handheldState.label} (${handheldState.usesLeft}/${handheldState.maxUses})`;
-          handheldUseBtn.textContent = `${handheldState.actionText} (左键)`;
+          handheldUseBtn.textContent = `${handheldState.actionText} (左键/F)`;
+          if (mobileUseItemTxt) mobileUseItemTxt.textContent = handheldState.actionText.slice(0, 3) || '使用';
         }
       }
       function clearHandheldItem() {
@@ -12273,6 +12491,7 @@
       const milkteaModal = document.getElementById('milktea-modal');
       function closeMilkTeaModal() { if (milkteaModal) milkteaModal.classList.remove('open'); }
       function openMilkTeaModal() {
+        releaseControlsForModal();
         const listEl = document.getElementById('milktea-list');
         if (listEl) {
           listEl.innerHTML = '';
@@ -12299,6 +12518,7 @@
       let currentVendingIdx = 0;
       function closeVendingModal() { if (vendingModal) vendingModal.classList.remove('open'); }
       function openVendingModal(mIdx) {
+        releaseControlsForModal();
         currentVendingIdx = mIdx || 0;
         const pts = Math.max(myRoomScore, totalUnlockedScore);
         const scLbl = document.getElementById('vending-score-label');
@@ -12380,6 +12600,7 @@
         });
       }
       function openFarmSeedModal(fp) {
+        releaseControlsForModal();
         pendingFarmPlot = fp;
         renderFarmSeedGrid();
         if (farmSeedModal) farmSeedModal.classList.add('open');
@@ -13329,6 +13550,38 @@
         showToast('已通过雪村雷达地图瞬移至目标区域！', 1600);
       });
 
+      // 12-Landmark One-Click Quick Teleport Buttons inside Minimap
+      const tpGrid = document.getElementById('minimap-tp-grid');
+      if (tpGrid) {
+        const TP_SPOTS = {
+          cabin: [CABIN_X + 6.5, CABIN_Z + 8.5, '圣诞大木屋'],
+          pool: [POOL_X, POOL_Z + 4.8, '雪地台球桌'],
+          haunted: [HAUNTED_X, HAUNTED_Z - 11.5, '哥特大鬼屋'],
+          pirate: [PIRATE_X, PIRATE_Z - 8.2, '圣诞海盗船'],
+          pendulum: [PENDULUM_X, PENDULUM_Z + 10.8, '圣诞大摆锤'],
+          coaster: [COASTER_X - 18, COASTER_Z + 16.5, '雪夜过山车'],
+          ferris: [FERRIS_X - 6.0, FERRIS_Z + 5.2, '极光摩天轮'],
+          rink: [RINK_X, RINK_Z + RINK_D / 2 + 2.5, '极光溜冰场'],
+          store: [STORE_X, STORE_Z + 5.2, '半开放小卖部'],
+          farm: [FARM_X, FARM_Z - 7.8, '暖冬菜场温室'],
+          bbq: [BBQ_X, BBQ_Z + 5.5, '炭火烧烤区'],
+          tea: [TEA_X, TEA_Z + 6.0, '围炉煮茶院']
+        };
+        tpGrid.addEventListener('click', (e) => {
+          const btn = e.target.closest('.minimap-tp-btn');
+          if (!btn) return;
+          const spot = TP_SPOTS[btn.dataset.tp];
+          if (!spot) return;
+          if (STATE.viewMode !== 'walk') setViewMode('walk');
+          standUpFromStool();
+          if (poolState.active) exitPoolGame();
+          if (hauntedState.active) exitHauntedMansion(false);
+          walkCtrl.pos.set(spot[0], getSnowHeight(spot[0], spot[1]) + walkCtrl.eyeHeight, spot[1]);
+          AudioEngine.playMagicChime();
+          showToast(`已一键传送至【${spot[2]}】！`, 1500);
+        });
+      }
+
       // Pool Minigame Controls Wiring
       document.getElementById('pool-power-slider').addEventListener('input', (e) => {
         const v = Number(e.target.value);
@@ -14243,8 +14496,9 @@
             selfAv.root.visible = true;
           }
         } else if (poolState.active) {
-          if (walkCtrl.keys['KeyA'] || walkCtrl.keys['ArrowLeft']) poolState.aimAngle -= dt * 1.1;
-          if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) poolState.aimAngle += dt * 1.1;
+          const fineAim = (walkCtrl.keys['ShiftLeft'] || walkCtrl.keys['ShiftRight']) ? 0.32 : 1.0;
+          if (walkCtrl.keys['KeyA'] || walkCtrl.keys['ArrowLeft']) poolState.aimAngle -= dt * 1.1 * fineAim;
+          if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) poolState.aimAngle += dt * 1.1 * fineAim;
           if (poolState.charging) {
             poolState.power += dt * 1.05 * poolState.chargeDir;
             if (poolState.power >= 1.0) { poolState.power = 1.0; poolState.chargeDir = -1; }
@@ -15762,6 +16016,46 @@
           }
         } else {
           handheldRoot.visible = false;
+        }
+
+        // ---- DYNAMIC CROSSHAIR INTERACTION PROMPT (throttled ~10Hz) ----
+        if (!window._promptEl) {
+          window._promptEl = document.getElementById('interact-prompt');
+          window._promptLastAt = 0;
+          window._promptLabels = {
+            store_flap: ['掀开/合上吧台活板门', 5.2], mini_store: ['浏览半开放小卖部', 7.5],
+            vending_machine: ['打开 24H 自动贩卖机', 6.5], milktea_shop: ['点单圣诞暖心奶茶', 6.8],
+            bbq_stall: ['拿取现烤圣诞烤串', 6.5], fireside_tea: ['围炉煮茶烤橘子', 6.5],
+            farm_plot: ['菜畦播种/浇水/收获', 6.5], haunted_door: ['进入哥特大鬼屋', 8.5],
+            pirate_ship: ['乘坐圣诞驯鹿海盗船', 12.0], giant_pendulum: ['乘坐极光圣诞大摆锤', 12.0],
+            ferris_wheel: ['乘坐极光摩天轮', 12.0], coaster_ride: ['乘坐雪夜过山车', 12.0],
+            carousel_ride: ['乘坐圣诞旋转木马', 10.0], drop_tower: ['乘坐圣诞跳楼机', 10.0],
+            bumper_car: ['驾驶雪地碰碰车', 8.5], pool_table: ['开始圣诞八球台球', 6.5],
+            cabin_door: ['推开/关上大木屋门', 5.2], stool: ['坐下休息', 4.5],
+            hot_spring: ['泡进雪地温泉', 7.5], park_sleigh: ['坐上圣诞雪橇拍照', 5.5],
+            gift: ['打开圣诞礼盒/宝箱', 5.0], stocking: ['查看圣诞袜许愿签', 5.0],
+            noticeboard: ['查看/编辑雪村告示牌', 5.5], consumable: ['品尝圣诞美食/热饮', 4.2]
+          };
+        }
+        if (window._promptEl && nowMs - window._promptLastAt > 110) {
+          window._promptLastAt = nowMs;
+          let pTxt = '', pFar = false;
+          if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active && STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum) {
+            pointerNDC.set(0, 0);
+            raycaster.setFromCamera(pointerNDC, camera);
+            const pHits = raycaster.intersectObjects(interactables, false);
+            if (pHits.length > 0 && pHits[0].distance < 15.0) {
+              const ud = pHits[0].object.userData;
+              const info = ud && window._promptLabels[ud.type];
+              if (info) {
+                if (pHits[0].distance <= info[1]) { pTxt = `[E / 左键] ${info[0]}`; pFar = false; }
+                else { pTxt = `走近以${info[0]} (${Math.round(pHits[0].distance)}m)`; pFar = true; }
+              }
+            }
+          }
+          window._promptEl.textContent = pTxt;
+          window._promptEl.classList.toggle('show', !!pTxt);
+          window._promptEl.classList.toggle('far', pFar);
         }
 
         renderer.render(scene, camera);

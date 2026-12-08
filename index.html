@@ -1422,11 +1422,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle, rgba(153, 27, 27, 0.96) 0%, #000000 78%);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.06s ease;
+      transition: opacity 0.04s ease;
     }
 
     #jumpscare-overlay.active {
@@ -1434,8 +1433,18 @@
       visibility: visible;
     }
 
-    #jumpscare-overlay.active svg {
-      animation: jsShake 0.14s infinite;
+    #jumpscare-overlay.js-theme-0 { background: radial-gradient(circle, rgba(153, 27, 27, 0.94), #020002 76%); }
+    #jumpscare-overlay.js-theme-0.active #js-svg-0 { display: block; filter: drop-shadow(0 0 46px #ef4444); animation: jsShake 0.11s infinite; }
+    #jumpscare-overlay.js-theme-1 { background: radial-gradient(circle, rgba(14, 116, 144, 0.88), #010510 74%); }
+    #jumpscare-overlay.js-theme-1.active #js-svg-1 { display: block; filter: drop-shadow(0 0 48px #38bdf8); animation: jsStrobeAsylum 0.13s infinite; }
+    #jumpscare-overlay.js-theme-2 { background: radial-gradient(circle, rgba(180, 83, 9, 0.92), #0a0400 74%); }
+    #jumpscare-overlay.js-theme-2.active #js-svg-2 { display: block; filter: drop-shadow(0 0 48px #facc15); animation: jsSpinClown 0.22s ease-out infinite; }
+    #jumpscare-overlay.js-theme-3 { background: radial-gradient(circle, rgba(126, 34, 206, 0.88), #050008 74%); }
+    #jumpscare-overlay.js-theme-3.active #js-svg-3 { display: block; filter: drop-shadow(0 0 48px #c084fc); animation: jsPopSpring 0.16s cubic-bezier(0.2, 1.6, 0.4, 1) infinite; }
+    @keyframes jsPopSpring {
+      0% { transform: translateY(48px) scale(0.72) rotate(-8deg); }
+      50% { transform: translateY(-18px) scale(1.28) rotate(9deg); }
+      100% { transform: translateY(10px) scale(1.06) rotate(-5deg); }
     }
 
     /* Camera Shutter Flash */
@@ -2861,6 +2870,18 @@
       <path d="M110 245 Q200 342 290 245 Q200 296 110 245 Z" fill="#030712" stroke="#dc2626" stroke-width="7" />
       <path d="M128 258 L145 288 L164 265 L182 296 L200 268 L218 296 L236 265 L255 288 L272 258" fill="#fef08a" />
     </svg>
+    <!-- Theme 3: Jack-in-the-Box Spring Trap — Wooden Ventriloquist Puppet -->
+    <svg class="js-svg" id="js-svg-3" viewBox="0 0 400 400">
+      <path d="M155 395 L245 365 L155 335 L245 305 L155 275 L245 245" fill="none" stroke="#94a3b8" stroke-width="14" stroke-linecap="round" />
+      <rect x="102" y="62" width="196" height="218" rx="44" fill="#e7d3b1" stroke="#1e1b4b" stroke-width="8" />
+      <path d="M102 198 L298 198 M142 198 L142 276 M258 198 L258 276" stroke="#312e81" stroke-width="6" />
+      <ellipse cx="150" cy="138" rx="30" ry="24" fill="#020617" stroke="#a855f7" stroke-width="5" />
+      <ellipse cx="250" cy="138" rx="30" ry="24" fill="#020617" stroke="#a855f7" stroke-width="5" />
+      <circle cx="150" cy="138" r="9" fill="#e879f9" /><circle cx="250" cy="138" r="9" fill="#e879f9" />
+      <circle cx="150" cy="138" r="3" fill="#ffffff" /><circle cx="250" cy="138" r="3" fill="#ffffff" />
+      <rect x="148" y="208" width="104" height="58" rx="8" fill="#020617" stroke="#7e22ce" stroke-width="6" />
+      <path d="M160 208 L160 266 M180 208 L180 266 M200 208 L200 266 M220 208 L220 266 M240 208 L240 266" stroke="#f8fafc" stroke-width="5" />
+    </svg>
   </div>
   <div class="photo-letterbox" id="photo-lb-top"></div>
   <div class="photo-letterbox" id="photo-lb-bot"></div>
@@ -4258,39 +4279,72 @@
           } catch (_) { this.playSnowThud(); }
         },
 
-        playHorrorJumpscare() {
+        playHorrorJumpscare(themeId) {
           if (!STATE.sfxEnabled) return;
-          // Layer real Mixkit epic impact + multi-formant dissonant horror shriek (zero simple beeps!)
+          const tid = typeof themeId === 'number' ? themeId : 0;
           try {
             const a = new Audio('https://assets.mixkit.co/active_storage/sfx/2908/2908-preview.mp3');
             a.preload = 'auto'; a.playsInline = true; a.volume = 0.95;
+            a.playbackRate = tid === 1 ? 1.25 : (tid === 2 ? 1.42 : (tid === 3 ? 1.6 : 0.92));
             const p = a.play();
             if (p && p.catch) p.catch(() => {});
           } catch (_) {}
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
-          const dur = 1.15;
+          const dur = tid === 3 ? 0.9 : 1.25;
           const len = Math.floor(this.ctx.sampleRate * dur);
           const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
           const d = buf.getChannelData(0);
           for (let i = 0; i < len; i++) {
             const t = i / this.ctx.sampleRate;
-            const env = Math.min(1, t * 28) * Math.exp(-t * 2.2);
-            const raw = (Math.random() * 2 - 1);
-            d[i] = Math.tanh(raw * 4.5) * env;
+            let env = Math.min(1, t * 32) * Math.exp(-t * 2.0);
+            if (tid === 2) env *= (0.55 + 0.45 * Math.sin(t * 42));
+            else if (tid === 1) env *= (0.7 + 0.3 * Math.sin(t * 95));
+            d[i] = Math.tanh((Math.random() * 2 - 1) * 5.0) * env;
           }
-          const srcN = this.ctx.createBufferSource();
-          srcN.buffer = buf;
-          const bp1 = this.ctx.createBiquadFilter(); bp1.type = 'bandpass'; bp1.Q.value = 6.5;
-          bp1.frequency.setValueAtTime(1450, now); bp1.frequency.exponentialRampToValueAtTime(620, now + dur);
-          const bp2 = this.ctx.createBiquadFilter(); bp2.type = 'bandpass'; bp2.Q.value = 5.0;
-          bp2.frequency.setValueAtTime(2850, now); bp2.frequency.exponentialRampToValueAtTime(1180, now + dur);
+          const srcN = this.ctx.createBufferSource(); srcN.buffer = buf;
+          const bp1 = this.ctx.createBiquadFilter(); bp1.type = 'bandpass'; bp1.Q.value = tid === 1 ? 9.5 : 6.5;
+          const bp2 = this.ctx.createBiquadFilter(); bp2.type = 'bandpass'; bp2.Q.value = 5.5;
+          if (tid === 1) {
+            bp1.frequency.setValueAtTime(2950, now); bp1.frequency.exponentialRampToValueAtTime(1650, now + dur);
+            bp2.frequency.setValueAtTime(4300, now); bp2.frequency.exponentialRampToValueAtTime(2400, now + dur);
+          } else if (tid === 2) {
+            bp1.frequency.setValueAtTime(1850, now); bp1.frequency.exponentialRampToValueAtTime(3200, now + dur * 0.5);
+            bp2.frequency.setValueAtTime(920, now); bp2.frequency.exponentialRampToValueAtTime(2100, now + dur);
+          } else if (tid === 3) {
+            bp1.frequency.setValueAtTime(720, now); bp1.frequency.exponentialRampToValueAtTime(2600, now + dur * 0.35);
+            bp2.frequency.setValueAtTime(2200, now); bp2.frequency.exponentialRampToValueAtTime(640, now + dur);
+          } else {
+            bp1.frequency.setValueAtTime(1350, now); bp1.frequency.exponentialRampToValueAtTime(460, now + dur);
+            bp2.frequency.setValueAtTime(2750, now); bp2.frequency.exponentialRampToValueAtTime(940, now + dur);
+          }
           const g = this.ctx.createGain();
-          g.gain.setValueAtTime(0.85, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          g.gain.setValueAtTime(0.92, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
           srcN.connect(bp1); srcN.connect(bp2);
           bp1.connect(g); bp2.connect(g); g.connect(this.sfxGain);
           srcN.start(now);
+        },
+
+        playHorrorWhisper() {
+          if (!STATE.sfxEnabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const dur = 1.4;
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const p = i / len;
+            d[i] = (Math.random() * 2 - 1) * Math.sin(p * Math.PI) * (0.45 + 0.55 * Math.sin(p * 26));
+          }
+          const s = this.ctx.createBufferSource(); s.buffer = buf;
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 8.0;
+          bp.frequency.setValueAtTime(980, now); bp.frequency.linearRampToValueAtTime(520, now + dur);
+          const g = this.ctx.createGain(); g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          s.connect(bp); bp.connect(g); g.connect(this.sfxGain);
+          s.start(now);
         },
 
         playHeartbeat() {
@@ -5049,48 +5103,50 @@
         return g;
       }
 
-      // 12 Big Decorated Secondary Christmas Trees across the 3x village
+      // 12 Big Decorated Secondary Christmas Trees (all verified strictly clear of all 21 landmarks!)
       [
-        { x: 16.5, z: -12.5, s: 1.55 }, { x: 24.0, z: 12.5, s: 1.48 },
-        { x: 13.5, z: 26.5, s: 1.55 }, { x: -11.5, z: 24.0, s: 1.62 },
-        { x: -28.5, z: 2.5, s: 1.5 }, { x: 2.5, z: -16.5, s: 1.5 },
-        { x: -24.0, z: 44.0, s: 1.75 }, { x: 46.0, z: 12.0, s: 1.65 },
-        { x: -36.0, z: -26.0, s: 1.7 }, { x: -54.0, z: 10.0, s: 1.6 },
-        { x: -6.0, z: -42.0, s: 1.75 }, { x: 28.0, z: 36.0, s: 1.65 }
+        { x: 13.5, z: -15.5, s: 1.55 }, { x: 28.5, z: 16.5, s: 1.48 },
+        { x: 13.5, z: 28.5, s: 1.55 }, { x: -11.5, z: 25.0, s: 1.62 },
+        { x: -29.5, z: 1.5, s: 1.5 }, { x: 2.5, z: -17.5, s: 1.5 },
+        { x: -35.0, z: 54.0, s: 1.75 }, { x: 56.0, z: 14.0, s: 1.65 },
+        { x: -36.0, z: -28.0, s: 1.7 }, { x: -58.0, z: 10.0, s: 1.6 },
+        { x: -10.0, z: -46.0, s: 1.75 }, { x: 28.0, z: 36.0, s: 1.65 }
       ].forEach((bt) => {
         const tree = createDecoratedTree(bt.s, true);
+        const secTreeFallback = tree.children.slice();
+        loadGlbIntoGroup('models/pine_tree_decor.glb', tree, { scale: bt.s, hideFallback: secTreeFallback });
         tree.position.set(bt.x, getSnowHeight(bt.x, bt.z) - 0.05, bt.z);
         scene.add(tree);
         COLLIDERS.push({ x: bt.x, z: bt.z, r: 1.3 * bt.s });
       });
 
-      // 58 Small Snow-Dusted Christmas Trees scattered across the 3x village
+      // 58 Small Snow-Dusted Christmas Trees scattered across open village clearings (strictly clear of all 21 landmarks)
       for (let i = 0; i < 58; i++) {
         const a = (i / 58) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
-        const r = 15.0 + Math.random() * 34.0;
+        const r = 15.0 + Math.random() * 44.0;
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
         if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 18.0) continue;
-        if (Math.hypot(x - HOTSPRING_X, z - HOTSPRING_Z) < 9.5) continue;
+        if (Math.hypot(x - HOTSPRING_X, z - HOTSPRING_Z) < 10.0) continue;
         if (Math.hypot(x - LAKE_X, z - LAKE_Z) < 12.5) continue;
-        if (Math.hypot(x - MARKET_X, z - MARKET_Z) < 9.5) continue;
-        if (Math.hypot(x - PAVILION_X, z - PAVILION_Z) < 7.5) continue;
-        if (Math.hypot(x - POOL_X, z - POOL_Z) < 7.0) continue;
-        if (Math.hypot(x - FERRIS_X, z - FERRIS_Z) < 12.0) continue;
+        if (Math.hypot(x - MARKET_X, z - MARKET_Z) < 10.5) continue;
+        if (Math.hypot(x - PAVILION_X, z - PAVILION_Z) < 8.5) continue;
+        if (Math.hypot(x - POOL_X, z - POOL_Z) < 7.5) continue;
+        if (Math.hypot(x - FERRIS_X, z - FERRIS_Z) < 13.0) continue;
         if (Math.hypot(x - COASTER_X, z - COASTER_Z) < 28.0) continue;
-        if (Math.hypot(x - TARGET_X, z - TARGET_Z) < 8.0) continue;
-        if (Math.hypot(x - CAROUSEL_X, z - CAROUSEL_Z) < 12.5) continue;
-        if (Math.hypot(x - DROP_X, z - DROP_Z) < 11.5) continue;
+        if (Math.hypot(x - TARGET_X, z - TARGET_Z) < 8.5) continue;
+        if (Math.hypot(x - CAROUSEL_X, z - CAROUSEL_Z) < 13.0) continue;
+        if (Math.hypot(x - DROP_X, z - DROP_Z) < 12.0) continue;
         if (Math.hypot(x - BUMPER_X, z - BUMPER_Z) < 22.0) continue;
         if (Math.hypot(x - RINK_X, z - RINK_Z) < 24.0) continue;
-        if (Math.hypot(x - HAUNTED_X, z - HAUNTED_Z) < 16.0) continue;
-        if (Math.hypot(x - FARM_X, z - FARM_Z) < 14.0) continue;
-        if (Math.hypot(x - BBQ_X, z - BBQ_Z) < 10.5) continue;
-        if (Math.hypot(x - TEA_X, z - TEA_Z) < 12.0) continue;
-        if (Math.hypot(x - MILKTEA_X, z - MILKTEA_Z) < 11.0) continue;
-        if (Math.hypot(x - STORE_X, z - STORE_Z) < 10.5) continue;
-        if (Math.hypot(x - PIRATE_X, z - PIRATE_Z) < 15.0) continue;
-        if (Math.hypot(x - PENDULUM_X, z - PENDULUM_Z) < 17.5) continue;
+        if (Math.hypot(x - HAUNTED_X, z - HAUNTED_Z) < 17.0) continue;
+        if (Math.hypot(x - FARM_X, z - FARM_Z) < 16.0) continue;
+        if (Math.hypot(x - BBQ_X, z - BBQ_Z) < 11.0) continue;
+        if (Math.hypot(x - TEA_X, z - TEA_Z) < 13.0) continue;
+        if (Math.hypot(x - MILKTEA_X, z - MILKTEA_Z) < 11.5) continue;
+        if (Math.hypot(x - STORE_X, z - STORE_Z) < 12.0) continue;
+        if (Math.hypot(x - PIRATE_X, z - PIRATE_Z) < 15.5) continue;
+        if (Math.hypot(x - PENDULUM_X, z - PENDULUM_Z) < 18.0) continue;
         if (Math.hypot(x - 7.2, z - 3.8) < 6.5) continue;
         if (Math.abs(x) < 4.5 && z > 2 && z < 20) continue;
 
@@ -5101,20 +5157,43 @@
         COLLIDERS.push({ x, z, r: 0.75 * sc });
       }
 
-      // Distant background pine silhouette forest outside the 31m fence
-      const bgConeMat = new THREE.MeshStandardMaterial({ color: 0x0b1f28, roughness: 0.95 });
-      for (let i = 0; i < 64; i++) {
-        const a = (i / 64) * Math.PI * 2 + (Math.random() - 0.5) * 0.1;
-        const r = 88 + Math.random() * 40;
+      // Scenic 3-Tier Snow-Laden Alpine Christmas Forest strictly OUTSIDE the 118m Fence / Air Wall!
+      // (Zero trees inside r < 123m -> 100% clear of Farm, Pirate Ship, Haunted Mansion & all 21 landmarks!)
+      const bgPineDarkMat = new THREE.MeshStandardMaterial({ color: 0x0d3625, roughness: 0.86 });
+      const bgPineMidMat = new THREE.MeshStandardMaterial({ color: 0x144b33, roughness: 0.84 });
+      const bgStarHaloMat = new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe49e, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
+      for (let i = 0; i < 84; i++) {
+        const isInnerRing = i < 48;
+        const a = isInnerRing
+          ? (i / 48) * Math.PI * 2 + (Math.random() - 0.5) * 0.06
+          : ((i - 48) / 36) * Math.PI * 2 + (Math.random() - 0.5) * 0.1;
+        const r = isInnerRing ? (FENCE_RADIUS + 5.5 + Math.random() * 14.0) : (FENCE_RADIUS + 22.0 + Math.random() * 34.0);
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        const h = 5.5 + Math.random() * 6.5;
+        const sc = isInnerRing ? (1.25 + Math.random() * 0.75) : (1.75 + Math.random() * 1.15);
         const pine = new THREE.Group();
-        const c1 = new THREE.Mesh(new THREE.ConeGeometry(h * 0.34, h, 7), bgConeMat);
-        c1.position.y = h * 0.5;
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(h * 0.22, h * 0.42, 7), fenceSnowMat);
-        cap.position.y = h * 0.82;
-        pine.add(c1, cap);
-        pine.position.set(x, getSnowHeight(x, z) - 0.1, z);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * sc, 0.36 * sc, 1.8 * sc, 6), trunkSimpleMat);
+        tr.position.y = 0.9 * sc;
+        pine.add(tr);
+        for (let t = 0; t < 3; t++) {
+          const rad = (2.15 - t * 0.55) * sc;
+          const th = (2.7 - t * 0.35) * sc;
+          const ty = (2.4 + t * 1.55) * sc;
+          const tier = new THREE.Mesh(new THREE.ConeGeometry(rad, th, 8), t % 2 === 0 ? bgPineDarkMat : bgPineMidMat);
+          tier.position.y = ty;
+          const sCap = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.74, th * 0.44, 8), fenceSnowMat);
+          sCap.position.y = ty + th * 0.30;
+          pine.add(tier, sCap);
+        }
+        if (isInnerRing && i % 2 === 0) {
+          const topY = 7.05 * sc;
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.28 * sc, 0), miniStarMat);
+          star.position.y = topY;
+          const halo = new THREE.Sprite(bgStarHaloMat);
+          halo.position.y = topY;
+          halo.scale.set(2.1 * sc, 2.1 * sc, 1);
+          pine.add(star, halo);
+        }
+        pine.position.set(x, getSnowHeight(x, z) - 0.15, z);
         scene.add(pine);
       }
 
@@ -5170,6 +5249,7 @@
       const coreCone = new THREE.Mesh(new THREE.ConeGeometry(2.55, 7.6, 18), new THREE.MeshStandardMaterial({ color: 0x0b3522, roughness: 0.9 }));
       coreCone.position.y = treeBaseY + 3.7;
       treePivot.add(coreCone);
+      loadGlbIntoGroup('models/christmas_tree_hero.glb', treePivot, { hideFallback: [coreCone] });
 
       // Spiral Ribbon & Fairy Lights
       const ribbonCount = isMobile ? 280 : 500;
@@ -6073,6 +6153,8 @@
           leg.rotation.x = Math.sin(a) * 0.14;
           g.add(leg);
         }
+        const stoolFallback = g.children.slice();
+        loadGlbIntoGroup('models/wooden_stool.glb', g, { hideFallback: stoolFallback });
 
         const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 8), new THREE.MeshBasicMaterial({ visible: false }));
         hit.position.y = 0.42;
@@ -6248,6 +6330,8 @@
       ].forEach(([x, z, ry]) => {
         const y = getSnowHeight(x, z);
         const bigCane = buildCandyCane(2.15);
+        const caneFallback = bigCane.children.slice();
+        loadGlbIntoGroup('models/candy_cane_hero.glb', bigCane, { hideFallback: caneFallback });
         bigCane.position.set(x, y + 1.05, z);
         bigCane.rotation.y = ry;
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -6265,6 +6349,8 @@
       ].forEach((sc, idx) => {
         const baseY = getSnowHeight(sc.x, sc.z);
         const gb = buildGingerbreadMan(2.45);
+        const gbFallback = gb.children.slice();
+        loadGlbIntoGroup('models/gingerbread_statue.glb', gb, { hideFallback: gbFallback });
         gb.position.set(sc.x, baseY + 0.92, sc.z);
         gb.rotation.y = sc.ry;
         const hit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.2, 0.9), new THREE.MeshBasicMaterial({ visible: false }));
@@ -6798,6 +6884,7 @@
       const nbHit = new THREE.Mesh(new THREE.BoxGeometry(4.0, 3.0, 1.0), new THREE.MeshBasicMaterial({ visible: false }));
       nbHit.position.y = 1.8; nbHit.userData = { type: 'noticeboard' };
       noticeGroup.add(nbBase, nbTrimBase, nbBoard, nbRoofWood, nbRoofSnow, nbHit);
+      loadGlbIntoGroup('models/noticeboard_frame.glb', noticeGroup, { hideFallback: [nbBase, nbTrimBase, nbRoofWood, nbRoofSnow] });
       interactables.push(nbHit);
       scene.add(noticeGroup);
       COLLIDERS.push({ x: nbX, z: nbZ, r: 1.85 });
@@ -6870,6 +6957,7 @@
       poolHit.position.y = 0.95;
       poolHit.userData = { type: 'pool_table' };
       poolGroup.add(ptBody, ptFelt, railN, railS, railW, railE, poolHit);
+      loadGlbIntoGroup('models/pool_table_frame.glb', poolGroup, { hideFallback: [ptBody, railN, railS, railW, railE] });
       interactables.push(poolHit);
       COLLIDERS.push({ x: POOL_X, z: POOL_Z, r: 2.95 });
 
@@ -9031,6 +9119,7 @@
       const growStrip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 8.2), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
       growStrip.position.set(0, 6.18, 0);
       farmGroup.add(ghCanopy, growStrip);
+      loadGlbIntoGroup('models/greenhouse_frame.glb', farmGroup);
       // Low wooden rail fence along West, East & North edges (South entrance wide open)
       [[-6.15, 0, 0.2, 8.8], [6.15, 0, 0.2, 8.8], [0, -4.45, 12.4, 0.2]].forEach(([fx, fz, fw, fd]) => {
         const rail1 = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.12, fd), fenceWoodMat); rail1.position.set(fx, 0.72, fz);
@@ -9537,17 +9626,19 @@
         return tex;
       }
 
-      function triggerHorrorJumpscare(msg) {
+      function triggerHorrorJumpscare(msg, overrideThemeId) {
         const now = performance.now();
-        if (now - hauntedState.lastJumpscareAt < 4500) return;
+        if (now - hauntedState.lastJumpscareAt < 3800) return;
         hauntedState.lastJumpscareAt = now;
-        AudioEngine.playHorrorJumpscare();
+        const tid = (typeof overrideThemeId === 'number') ? overrideThemeId : (hauntedState.scenarioIdx || 0);
+        AudioEngine.playHorrorJumpscare(tid);
+        hauntedState.shakeUntil = Math.max(hauntedState.shakeUntil || 0, now + 950);
         const ov = document.getElementById('jumpscare-overlay');
         if (ov) {
-          ov.classList.remove('js-theme-0', 'js-theme-1', 'js-theme-2');
-          ov.classList.add('js-theme-' + (hauntedState.scenarioIdx || 0));
+          ov.classList.remove('js-theme-0', 'js-theme-1', 'js-theme-2', 'js-theme-3');
+          ov.classList.add('js-theme-' + tid);
           ov.classList.add('active');
-          setTimeout(() => ov.classList.remove('active'), 860);
+          setTimeout(() => ov.classList.remove('active'), 960);
         }
         if (msg) showToast(msg, 2500);
       }
@@ -9867,7 +9958,8 @@
         hauntedState.startAt = performance.now();
         hauntedState.savedWalkPos.copy(walkCtrl.pos);
         hauntedState.savedFog = scene.fog;
-        scene.fog = new THREE.FogExp2(0x020105, 0.085);
+        scene.fog = new THREE.FogExp2(0x010003, 0.115);
+        hauntedState.nextWhisperAt = performance.now() + 9000;
         hauntedMazeGroup.visible = true;
         document.body.classList.add('haunted-mode');
         // Hide outdoor snow particles & Santa sleigh; pause village music locally
@@ -15460,7 +15552,7 @@
                 jb.sprung = true;
                 jb.popHead.visible = true;
                 jb.popHead.position.y = 0.78;
-                triggerHorrorJumpscare('惊吓玩具箱突然弹开！发条小丑就在附近！');
+                triggerHorrorJumpscare('诅咒弹簧木偶箱突然弹开！快跑！', 3);
               }
             }
           }
@@ -15505,7 +15597,12 @@
             const chase = dToPlayer < 14.0;
             const tgt = chase ? { x: walkCtrl.pos.x, z: walkCtrl.pos.z } : g.openCells[g.targetIdx];
             const dx = tgt.x - g.x, dz = tgt.z - g.z, dist = Math.hypot(dx, dz);
-            const gSpd = chase ? 2.65 : 1.75;
+            const gSpd = dToPlayer < 11.0 ? 3.15 : (chase ? 2.75 : 1.85);
+            if (nowMs > (hauntedState.nextWhisperAt || 0)) {
+              hauntedState.nextWhisperAt = nowMs + 11000 + Math.random() * 8000;
+              AudioEngine.playHorrorWhisper();
+              hauntedState.blackoutUntil = Math.max(hauntedState.blackoutUntil || 0, nowMs + 280);
+            }
             if (dist > 0.35) {
               g.x += (dx / dist) * gSpd * dt;
               g.z += (dz / dist) * gSpd * dt;

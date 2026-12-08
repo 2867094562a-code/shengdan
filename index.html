@@ -1739,6 +1739,7 @@
     /* Dedicated Thumb-Friendly Mobile/Ride View Switch Button */
     /* Context-aware auto-hide: zero UI overlap during Pool or Rides! */
     body.pool-mode .mobile-walk-controls,
+    body.pool-mode .bottom-dock,
     body.pool-mode .chat-panel,
     body.pool-mode #ride-view-btn,
     body.pool-mode #ferris-seat-btn,
@@ -1805,22 +1806,22 @@
     /* Mobile & Landscape Compact Polish: Pool HUD, Pure Mode & Rides */
     @media (max-width: 920px), (max-height: 540px) {
       .pool-hud {
-        bottom: calc(8px + var(--safe-bottom));
-        width: min(560px, calc(100vw - 18px));
-        padding: 6px 12px;
-        border-radius: 999px;
+        bottom: calc(10px + var(--safe-bottom));
+        width: min(560px, calc(100vw - 16px));
+        padding: 7px 11px;
+        border-radius: 16px;
         gap: 6px;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: nowrap;
+        flex-direction: column;
+        align-items: stretch;
       }
       .pool-hud .pool-hint-pc { display: none !important; }
-      .pool-hud .pool-row { flex-wrap: nowrap; gap: 6px; }
-      .pool-hud .pool-score { font-size: 11px; white-space: nowrap; }
-      .pool-hud .slider-wrap { gap: 5px; }
-      .pool-hud input[type="range"] { width: 78px; }
-      .pool-hud .chip-btn { padding: 5px 9px; font-size: 11px; white-space: nowrap; }
+      .pool-hud .pool-row { flex-wrap: nowrap; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+      .pool-hud .pool-row::-webkit-scrollbar { display: none; }
+      .pool-hud .pool-score { font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+      .pool-hud #pool-suit-text { font-size: 10px !important; max-width: 190px; }
+      .pool-hud .slider-wrap { min-width: 96px; max-width: 140px; gap: 4px; }
+      .pool-hud input[type="range"] { width: 64px; }
+      .pool-hud .chip-btn { padding: 5px 8px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
     }
 
     @media (max-height: 500px) {
@@ -3036,19 +3037,19 @@
   <!-- 3D Billiards Minigame Control Bar -->
   <div class="pool-hud" id="pool-hud">
     <div class="pool-row">
-      <span class="pool-score" id="pool-score-text">圣诞台球 · 已进袋 0 / 15</span>
+      <span class="pool-score" id="pool-score-text">圣诞台球 · 0/15</span>
       <span id="pool-suit-text" style="font-size:11px;color:#fde68a;font-weight:700;">目标：任意开球（1-7全色 / 9-15花色）</span>
+      <button class="chip-btn danger" id="pool-exit-btn" type="button">退出</button>
     </div>
     <div class="pool-row">
       <div class="slider-wrap">
-        <span style="font-size:12px;color:#fde68a;">力度</span>
+        <span style="font-size:11px;color:#fde68a;">力度</span>
         <input type="range" id="pool-power-slider" min="15" max="100" value="65" />
         <span class="slider-val" id="pool-power-val">65%</span>
       </div>
-      <button class="chip-btn active" id="pool-shoot-btn">出杆击球</button>
-      <button class="chip-btn" id="pool-cam-btn">低视角瞄准</button>
-      <button class="chip-btn" id="pool-reset-btn">重新摆球</button>
-      <button class="chip-btn danger" id="pool-exit-btn">退出</button>
+      <button class="chip-btn active" id="pool-shoot-btn" type="button">出杆击球</button>
+      <button class="chip-btn" id="pool-cam-btn" type="button">低视角</button>
+      <button class="chip-btn" id="pool-reset-btn" type="button">重摆</button>
     </div>
   </div>
 
@@ -4513,11 +4514,46 @@
         countdownActive: false, poseUntil: 0, poseKind: ''
       };
 
-      // Unified Blender .glb Hot-Swap Loader (gracefully keeps procedural fallback while loading or offline!)
-      const _gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
+      // Unified Non-Blocking Blender .glb Hot-Swap Loader (dynamically loads GLTFLoader.js after startup, keeps procedural fallback offline!)
+      let _gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
       const _glbCache = new Map();
+      const _glbPending = [];
+      let _gltfScriptStarted = false;
+      function _flushGlbQueue() {
+        if (!_gltfLoader && typeof THREE.GLTFLoader === 'function') { _gltfLoader = new THREE.GLTFLoader(); }
+        if (!_gltfLoader) return;
+        while (_glbPending.length) {
+          const job = _glbPending.shift();
+          loadGlbIntoGroup(job.url, job.targetGroup, job.opts);
+        }
+      }
+      function _ensureGltfLoaderScript() {
+        if (_gltfLoader || _gltfScriptStarted) return;
+        _gltfScriptStarted = true;
+        const urls = [
+          'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
+          'https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'
+        ];
+        const tryNext = (idx) => {
+          if (idx >= urls.length) return;
+          try {
+            const sc = document.createElement('script');
+            sc.async = true;
+            sc.src = urls[idx];
+            sc.onload = _flushGlbQueue;
+            sc.onerror = () => tryNext(idx + 1);
+            (document.head || document.documentElement).appendChild(sc);
+          } catch (_) {}
+        };
+        setTimeout(() => tryNext(0), 350);
+      }
       function loadGlbIntoGroup(url, targetGroup, opts) {
-        if (!_gltfLoader || !targetGroup) return;
+        if (!targetGroup) return;
+        if (!_gltfLoader) {
+          _glbPending.push({ url, targetGroup, opts });
+          _ensureGltfLoaderScript();
+          return;
+        }
         const o = opts || {};
         const applyModel = (gltfScene) => {
           const clone = gltfScene.clone(true);
@@ -6927,7 +6963,10 @@
       cueGroup.visible = false;
       const aimDeflectLine = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.008, 0.018), new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.85 }));
       aimDeflectLine.visible = false;
-      poolGroup.add(cueGroup, aimDeflectLine);
+      const ballInHandRing = new THREE.Mesh(new THREE.RingGeometry(BALL_R * 1.25, BALL_R * 1.95, 24), new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false }));
+      ballInHandRing.rotation.x = -Math.PI / 2;
+      ballInHandRing.visible = false;
+      poolGroup.add(cueGroup, aimDeflectLine, ballInHandRing);
 
       const poolState = {
         active: false,
@@ -6974,22 +7013,23 @@
         const shootBtn = document.getElementById('pool-shoot-btn');
         const myTurn = isMyPoolTurn();
         if (shootBtn) {
-          shootBtn.disabled = !myTurn || poolState.ballInHand;
-          shootBtn.style.opacity = (myTurn && !poolState.ballInHand) ? '1' : '0.45';
-          shootBtn.textContent = poolState.ballInHand ? '点击台面摆球' : (myTurn ? '出杆击球' : '对手回合');
+          shootBtn.disabled = !myTurn;
+          shootBtn.style.opacity = myTurn ? '1' : '0.45';
+          shootBtn.textContent = poolState.ballInHand ? '确认放球' : (myTurn ? '出杆击球' : '对手回合');
+          shootBtn.style.borderColor = poolState.ballInHand ? 'rgba(52,211,153,0.92)' : '';
         }
         if (scEl) {
           if (poolState.players.length >= 2) {
             const p0 = poolState.players[0], p1 = poolState.players[1];
             const turnTag = poolState.turnIdx === 0 ? `先手 ${p0.nick}` : `后手 ${p1.nick}`;
-            scEl.textContent = `先手${p0.nick.slice(0,4)}(${poolState.scores[0]}) : 后手${p1.nick.slice(0,4)}(${poolState.scores[1]}) · 轮到 ${turnTag}`;
+            scEl.textContent = `先手${p0.nick.slice(0,4)}(${poolState.scores[0]}) : 后手${p1.nick.slice(0,4)}(${poolState.scores[1]}) · ${turnTag}`;
           } else {
-            scEl.textContent = `圣诞台球 · 已进袋 ${poolState.pottedCount} / 15`;
+            scEl.textContent = `台球 ${poolState.pottedCount}/15`;
           }
         }
         if (suitEl) {
           if (poolState.ballInHand) {
-            suitEl.textContent = '自由摆球：移动鼠标选位，点击台面放下母球';
+            suitEl.textContent = '自由摆球：在台面拖动/点选位置，再点「确认放球」';
             suitEl.style.color = '#6ee7b7';
           } else if (!poolState.mySuit) {
             suitEl.textContent = '目标：任意开球（1-7全色 / 9-15花色）';
@@ -7206,6 +7246,12 @@
             updatePoolTurnUI();
           }
         }
+        ballInHandRing.visible = poolState.active && poolState.ballInHand && isMyPoolTurn();
+        if (ballInHandRing.visible) {
+          ballInHandRing.position.set(poolBalls[0].x, PT_H + 0.02, poolBalls[0].z);
+          const ps = 0.92 + 0.16 * Math.sin(performance.now() * 0.008);
+          ballInHandRing.scale.set(ps, ps, 1);
+        }
         cueGroup.visible = poolState.active && !moving && !poolState.ballInHand && isMyPoolTurn();
         aimDeflectLine.visible = false;
         if (cueGroup.visible) {
@@ -7297,6 +7343,7 @@
         poolHud.classList.remove('open');
         cueGroup.visible = false;
         aimDeflectLine.visible = false;
+        ballInHandRing.visible = false;
         poolBalls.forEach((b) => {
           if (b.badge) b.badge.visible = false;
           if (b.ring) b.ring.visible = false;
@@ -11904,6 +11951,9 @@
           lastSinglePos = { x: e.clientX, y: e.clientY };
           pointerDownTime = performance.now();
           isDragging = false;
+          if (poolState.active && poolState.ballInHand && isMyPoolTurn()) {
+            moveCueBallToScreenPos(e.clientX, e.clientY);
+          }
         } else if (activePointers.size === 2 && (STATE.viewMode === 'orbit' || photoState.active)) {
           isDragging = true;
           const pts = Array.from(activePointers.values());
@@ -11911,26 +11961,40 @@
         }
       });
 
+      function moveCueBallToScreenPos(clientX, clientY) {
+        pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        if (!raycaster.ray.intersectPlane(_poolPlane, _poolHitPt)) return false;
+        const lx = _poolHitPt.x - POOL_X;
+        const lz = _poolHitPt.z - POOL_Z;
+        const cx = THREE.MathUtils.clamp(lx, -(PT_W / 2 - BALL_R * 1.4), PT_W / 2 - BALL_R * 1.4);
+        const cz = THREE.MathUtils.clamp(lz, -(PT_D / 2 - BALL_R * 1.4), PT_D / 2 - BALL_R * 1.4);
+        for (let i = 1; i < poolBalls.length; i++) {
+          if (!poolBalls[i].potted && Math.hypot(cx - poolBalls[i].x, cz - poolBalls[i].z) < BALL_R * 2.15) return false;
+        }
+        const cue = poolBalls[0];
+        cue.x = cx; cue.z = cz;
+        cue.mesh.position.set(cx, PT_H + BALL_R, cz);
+        return true;
+      }
+
       domEl.addEventListener('pointermove', (e) => {
-        // Direct intuitive mouse aiming in Pool Mode (frozen when hovering bottom Pool HUD so clicking Shoot never nudges aim!)
+        // Direct intuitive mouse aiming / Ball-in-Hand placement in Pool Mode
         if (poolState.active && !poolHudHovered && !isPoolMoving() && activePointers.size === 0) {
-          pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
-          pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
-          raycaster.setFromCamera(pointerNDC, camera);
-          if (raycaster.ray.intersectPlane(_poolPlane, _poolHitPt)) {
-            const lx = _poolHitPt.x - POOL_X;
-            const lz = _poolHitPt.z - POOL_Z;
-            const cue = poolBalls[0];
-            if (poolState.ballInHand) {
-              const cx = THREE.MathUtils.clamp(lx, -(PT_W / 2 - BALL_R * 1.4), PT_W / 2 - BALL_R * 1.4);
-              const cz = THREE.MathUtils.clamp(lz, -(PT_D / 2 - BALL_R * 1.4), PT_D / 2 - BALL_R * 1.4);
-              let blocked = false;
-              for (let i = 1; i < poolBalls.length; i++) {
-                if (!poolBalls[i].potted && Math.hypot(cx - poolBalls[i].x, cz - poolBalls[i].z) < BALL_R * 2.15) { blocked = true; break; }
+          if (poolState.ballInHand) {
+            moveCueBallToScreenPos(e.clientX, e.clientY);
+          } else {
+            pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointerNDC, camera);
+            if (raycaster.ray.intersectPlane(_poolPlane, _poolHitPt)) {
+              const lx = _poolHitPt.x - POOL_X;
+              const lz = _poolHitPt.z - POOL_Z;
+              const cue = poolBalls[0];
+              if (Math.hypot(lx - cue.x, lz - cue.z) > 0.12) {
+                poolState.aimAngle = Math.atan2(lz - cue.z, lx - cue.x);
               }
-              if (!blocked) { cue.x = cx; cue.z = cz; cue.mesh.position.set(cx, PT_H + BALL_R, cz); }
-            } else if (Math.hypot(lx - cue.x, lz - cue.z) > 0.12) {
-              poolState.aimAngle = Math.atan2(lz - cue.z, lx - cue.x);
             }
           }
           return;
@@ -11944,6 +12008,11 @@
         if (!activePointers.has(e.pointerId)) return;
         activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (activePointers.size === 1 && lastSinglePos) {
+          if (poolState.active && poolState.ballInHand && isMyPoolTurn()) {
+            moveCueBallToScreenPos(e.clientX, e.clientY);
+            lastSinglePos = { x: e.clientX, y: e.clientY };
+            return;
+          }
           const dx = e.clientX - lastSinglePos.x, dy = e.clientY - lastSinglePos.y;
           if (pointerDownPos && Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 8) isDragging = true;
           if (isDragging) {
@@ -11977,11 +12046,16 @@
       });
 
       function onPointerEnd(e) {
-        if (poolState.active && poolState.ballInHand && !isDragging) {
-          poolState.ballInHand = false;
-          AudioEngine.playPoolClack(0.25);
-          updatePoolTurnUI();
-          showToast('母球已放好，请瞄准出杆！', 1400);
+        if (poolState.active && poolState.ballInHand) {
+          const isMouse = e && e.pointerType === 'mouse';
+          if (isMouse && !isDragging) {
+            poolState.ballInHand = false;
+            AudioEngine.playPoolClack(0.25);
+            updatePoolTurnUI();
+            showToast('母球已放好，请瞄准出杆！', 1400);
+          } else if (!isMouse) {
+            showToast('母球位置已更新，满意后点击下方「确认放球」即可出杆！', 1500);
+          }
           activePointers.delete(e.pointerId);
           lastSinglePos = null; pointerDownPos = null;
           return;
@@ -13632,7 +13706,13 @@
         document.getElementById('pool-power-val').textContent = `${v}%`;
       });
       document.getElementById('pool-shoot-btn').addEventListener('click', () => {
-        if (poolState.ballInHand) { showToast('请先点击台面放置母球！', 1300); return; }
+        if (poolState.ballInHand) {
+          poolState.ballInHand = false;
+          AudioEngine.playPoolClack(0.25);
+          updatePoolTurnUI();
+          showToast('母球已放好，请瞄准出杆！', 1400);
+          return;
+        }
         if (isPoolMoving()) { showToast('等待球停稳后再出杆哦！', 1200); return; }
         const spd = 2.6 + poolState.power * 8.6;
         shootPoolCue(Math.cos(poolState.aimAngle) * spd, Math.sin(poolState.aimAngle) * spd, false);

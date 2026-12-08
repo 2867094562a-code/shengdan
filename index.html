@@ -6,14 +6,17 @@
   <title>炫酷华丽 3D 圣诞雪村 · 8人联机漫步版</title>
   <script>
     (function () {
+      window.__diagList = [];
       window.__showDiagErr = function (msg) {
         try {
           var cc = document.getElementById('canvas-container');
           if (cc) cc.classList.add('ready');
+          var txt = String(msg || '未知错误');
+          if (window.__diagList.indexOf(txt) === -1 && window.__diagList.length < 3) window.__diagList.push(txt);
           var el = document.getElementById('__diag-banner');
           if (el) {
             el.style.display = 'block';
-            el.textContent = '运行诊断：' + String(msg || '未知错误');
+            el.textContent = '运行诊断：' + window.__diagList.join(' | ');
           }
         } catch (_) {}
       };
@@ -4503,6 +4506,12 @@
       }
       const scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(THEMES.classic.fog, 0.0052);
+      const photoState = {
+        active: false, focalMm: 24, ev: 0, filter: 'none', grid: true, watermark: true,
+        aspectIdx: 0, timerIdx: 0, pos: new THREE.Vector3(0, 3, 12),
+        yaw: 0, pitch: 0, elevDir: 0, joyX: 0, joyY: 0,
+        countdownActive: false, poseUntil: 0, poseKind: ''
+      };
 
       // Unified Blender .glb Hot-Swap Loader (gracefully keeps procedural fallback while loading or offline!)
       const _gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
@@ -13889,25 +13898,7 @@
       ];
       const PHOTO_TIMERS = [0, 3, 5];
 
-      const photoState = {
-        active: false,
-        focalMm: 24,
-        ev: 0,
-        filter: 'none',
-        grid: true,
-        watermark: true,
-        aspectIdx: 0,
-        timerIdx: 0,
-        pos: new THREE.Vector3(0, 3, 12),
-        yaw: 0,
-        pitch: 0,
-        elevDir: 0,
-        joyX: 0,
-        joyY: 0,
-        countdownActive: false,
-        poseUntil: 0,
-        poseKind: ''
-      };
+      // photoState hoisted above right after scene creation to prevent any TDZ ReferenceError
 
       // Exact 35mm full-frame vertical FOV (24mm sensor height): 8mm (~112.6°) to 85mm (~16.1°)
       function focalToFov(mm) {

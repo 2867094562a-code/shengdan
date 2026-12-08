@@ -5249,6 +5249,7 @@
       starHaloOuter.scale.set(5.4, 5.4, 1);
 
       starGroup.add(starMesh, starBack, starRing, starHalo, starHaloOuter, starHit);
+      loadGlbIntoGroup('models/christmas_star.glb', starGroup, { hideFallback: [starMesh, starBack, starRing] });
       interactables.push(starHit);
       treePivot.add(starGroup);
 
@@ -5823,6 +5824,7 @@
       const fpChimney = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.2, 1.0), brickMat);
       fpChimney.position.set(0, 4.9, -cabinD / 2 + 0.55);
       cabinGroup.add(fpBase, fpHollow, fpMantel, fpChimney);
+      loadGlbIntoGroup('models/cabin_fireplace.glb', cabinGroup, { pos: [0, 0, -cabinD / 2 + 0.58], hideFallback: [fpBase, fpHollow, fpMantel, fpChimney] });
 
       // Indoor Fireplace Flame & Warm Light
       const indoorFlame = new THREE.Mesh(
@@ -6288,6 +6290,7 @@
         }));
         halo.position.y = 3.72; halo.scale.set(2.4, 2.4, 1);
         lamp.add(pole, head, roof, halo);
+        loadGlbIntoGroup('models/lantern_post.glb', lamp, { hideFallback: [pole, head, roof] });
         lamp.position.set(lx, ly, lz);
         scene.add(lamp);
         COLLIDERS.push({ x: lx, z: lz, r: 0.45 });
@@ -7483,6 +7486,7 @@
         cabGlow.position.y = -0.75; cabGlow.scale.set(2.4, 2.4, 1);
 
         cabPivot.add(hanger, cabFloor, cabSeat, glassShell, cabRoof, cabGlow);
+        loadGlbIntoGroup('models/ferris_cabin.glb', cabPivot, { hideFallback: [hanger, cabFloor, cabSeat, cabRoof] });
         ferrisWheelPivot.add(cabPivot);
         ferrisCabins.push(cabPivot);
       }
@@ -7634,6 +7638,7 @@
           hl.position.set(0, 0.68, 1.15); hl.scale.set(2.4, 2.4, 1);
           car.add(noseStar, hl);
         }
+        loadGlbIntoGroup('models/coaster_car.glb', car, { hideFallback: [body, rim, seat, lapBar, windshield] });
         coasterGroup.add(car);
         coasterCars.push(car);
       }
@@ -7835,6 +7840,8 @@
           horseG.add(lg);
         });
         horseG.add(hBody, hNeck, hHead, hSaddle, hMane);
+        const horseFallback = horseG.children.slice();
+        loadGlbIntoGroup('models/carousel_horse.glb', horseG, { pos: [0, -1.05, 0], hideFallback: horseFallback });
         carouselPivot.add(horseG);
         carouselHorses.push({ group: horseG, phase: h * 0.9 });
       }
@@ -8057,6 +8064,8 @@
         bulb.position.set(Math.cos(pa) * 4.75, 0.55, Math.sin(pa) * 4.75);
         pendDiskPivot.add(seat, bulb);
       }
+      const pendFallback = pendDiskPivot.children.slice();
+      loadGlbIntoGroup('models/pendulum_gondola.glb', pendDiskPivot, { hideFallback: pendFallback });
       const pendHit = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 2.8, 14), new THREE.MeshBasicMaterial({ visible: false }));
       pendHit.userData = { type: 'giant_pendulum' };
       pendDiskPivot.add(pendHit);
@@ -8132,6 +8141,7 @@
         const sparkTip = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
         sparkTip.position.set(0, 4.58, -0.75);
         cg.add(ring, hull, seat, pole, hlL, hlR, wheel, sparkTip);
+        loadGlbIntoGroup('models/bumper_car.glb', cg, { hideFallback: [ring, hull, seat, pole, hlL, hlR, wheel, sparkTip] });
         const sx = ((i % 4) - 1.5) * 6.2, sz = (i < 4 ? -4.8 : 4.8);
         cg.position.set(sx, 0.32, sz);
         bumperGroup.add(cg);
@@ -8245,6 +8255,7 @@
       const lowerShelf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.05, 0.72), castIronMat);
       lowerShelf.position.set(0, 0.42, -1.45);
       bbqGroup.add(lowerShelf);
+      loadGlbIntoGroup('models/bbq_grill.glb', bbqGroup, { pos: [0, 0, -1.45], hideFallback: [grillBody, grillHood, sideTrayL, sideTrayR, coalBed, lowerShelf] });
       // Detailed multi-piece skewers (seared lamb/beef cubes, golden corn rounds, green pepper, glazed wings)
       const meatMat1 = new THREE.MeshStandardMaterial({ color: 0x8c3b15, roughness: 0.45 });
       const meatMat2 = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.38 });
@@ -8410,11 +8421,13 @@
         stools.push({ group: cg, faceTargetWorld: teaCenterWorld, hasCushion: true, isTeaCushion: true, seatTopY: 0.24 });
       }
       const teaSign = createGroundedSign('竹影围炉煮茶院', '点击蒲团落座 · 点击陶壶煮茶烤橘', 4.0, 0.86, 2.45);
-      teaSign.position.set(TEA_W / 2 - 0.6, 0.28, -TEA_D / 2 + 0.7);
-      teaSign.rotation.y = Math.PI * 0.5;
+      // Positioned cleanly outside East entrance clear of all 4 corner lantern pillars!
+      teaSign.position.set(TEA_W / 2 + 1.45, 0, -3.2);
+      teaSign.rotation.y = Math.PI * 0.5 + 0.18;
       const teaHit = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 1.5, 14), new THREE.MeshBasicMaterial({ visible: false }));
       teaHit.position.y = 0.95; teaHit.userData = { type: 'fireside_tea' };
       teaGroup.add(teaDeck, teaTrim, teaTbl, teaPed, brazier, teaCoal, teapot, teaSign, teaHit);
+      loadGlbIntoGroup('models/teapot_brazier.glb', teaGroup, { pos: [0, 0.80, 0], hideFallback: [brazier, teaCoal, teapot] });
       interactables.push(teaHit);
       addBoxCollider(TEA_X, TEA_Z, 3.6, 3.6);
 
@@ -8638,6 +8651,7 @@
       const giantBoba = createRealisticBobaCup('brown_sugar', 2.9);
       giantBoba.position.set(-4.35, 0.24, 1.35);
       milkGroup.add(giantBoba);
+      loadGlbIntoGroup('models/milktea_kiosk_cup.glb', milkGroup, { pos: [giantBoba.position.x, giantBoba.position.y, giantBoba.position.z], hideFallback: [giantBoba] });
 
       // Outdoor Drinks Patio Umbrella Table with 2 barstools & 2 realistic boba cups
       const umbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.85, 8), fwGoldMat); umbPole.position.set(3.2, 1.52, 0.6);
@@ -8933,6 +8947,7 @@
         const bzL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.46, 0.04), bezelMat); bzL.position.set(-0.64, 1.38, 0.505);
         const bzR = bzL.clone(); bzR.position.x = 0.34;
         vg.add(cabBack, cabBottom, cabTop, cabLeft, cabRight, snowCap, marquee, innerBack, ledBarTop, ledBarL, ledBarR, bzTop, bzBot, bzL, bzR);
+        loadGlbIntoGroup('models/vending_shell.glb', vg, { hideFallback: [cabBack, cabBottom, cabTop, cabLeft, cabRight, snowCap, bzTop, bzBot, bzL, bzR] });
         // 4-tier recessed shelves stocked with real recognizable 3D models of VENDING_ITEMS!
         const coils = [];
         for (let r = 0; r < 4; r++) {
@@ -15842,17 +15857,17 @@
               avScale = 0.88;
               camDist = Math.max(5.5, STATE.walkCamDist + 1.2);
             } else if (STATE.inPirateShip) {
-              const pp = new THREE.Vector3(3.4, 1.32, 0);
+              const pp = new THREE.Vector3(3.4, 1.38, 0);
               pirateShipHull.localToWorld(pp);
               feetX = pp.x; feetY = pp.y; feetZ = pp.z;
               bodyYaw = -Math.PI * 0.5;
               avScale = 0.88;
               camDist = Math.max(6.8, STATE.walkCamDist + 2.2);
             } else if (STATE.inPendulum) {
-              const qp = new THREE.Vector3(4.35, 0.12, 0);
+              const qp = new THREE.Vector3(4.35, 0.16, 0);
               pendDiskPivot.localToWorld(qp);
               feetX = qp.x; feetY = qp.y; feetZ = qp.z;
-              bodyYaw = -pendDiskPivot.rotation.y + Math.PI * 0.5;
+              bodyYaw = Math.PI * 0.5;
               avScale = 0.88;
               camDist = Math.max(7.5, STATE.walkCamDist + 2.8);
             } else if (STATE.seatedStoolIdx >= 0 && stools[STATE.seatedStoolIdx]) {
@@ -15870,9 +15885,26 @@
 
             selfAv.root.position.set(feetX, feetY, feetZ);
             selfAv.root.scale.setScalar(avScale);
-            selfAv.root.rotation.y = bodyYaw;
+            if (STATE.inPirateShip && typeof pirateShipHull !== 'undefined') {
+              const rQ = new THREE.Quaternion();
+              pirateShipHull.getWorldQuaternion(rQ);
+              const seatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI * 0.5, 0));
+              selfAv.root.quaternion.copy(rQ).multiply(seatQ);
+            } else if (STATE.inPendulum && typeof pendDiskPivot !== 'undefined') {
+              const rQ = new THREE.Quaternion();
+              pendDiskPivot.getWorldQuaternion(rQ);
+              const seatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI * 0.5, 0));
+              selfAv.root.quaternion.copy(rQ).multiply(seatQ);
+            } else {
+              selfAv.root.quaternion.setFromEuler(new THREE.Euler(0, bodyYaw, 0));
+            }
             const lastMag = walkCtrl._lastInputMag || 0;
-            if (isSeatedAny) {
+            if (STATE.inPirateShip || STATE.inPendulum) {
+              const thrillSwing = STATE.inPendulum ? Math.cos(nowSecG * 0.88) : Math.cos(nowSecG * 1.15);
+              selfAv.bodyPivot.position.y = -0.05;
+              selfAv.leftArm.rotation.set(-1.32 - thrillSwing * 0.24, 0, -0.22);
+              selfAv.rightArm.rotation.set(-1.32 - thrillSwing * 0.24, 0, 0.22);
+            } else if (isSeatedAny) {
               selfAv.bodyPivot.position.y = -0.06;
               selfAv.leftArm.rotation.set(-0.35, 0, 0);
               selfAv.rightArm.rotation.set(-0.35, 0, 0);

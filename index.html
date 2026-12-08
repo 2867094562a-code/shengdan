@@ -1620,10 +1620,15 @@
     body.pool-mode .chat-panel,
     body.pool-mode #ride-view-btn,
     body.pool-mode #ferris-seat-btn,
-    body.riding-mode .mobile-walk-controls {
+    body.riding-mode .mobile-walk-controls .pad-btn,
+    body.riding-mode #ctrl-magic {
       opacity: 0 !important;
       visibility: hidden !important;
       pointer-events: none !important;
+    }
+    /* Keep left joystick accessible on mobile rides so nudging it disembarks immediately */
+    body.riding-mode #ctrl-joystick {
+      opacity: 0.72;
     }
 
     .ride-view-btn {
@@ -2908,7 +2913,7 @@
   <div class="pool-hud" id="pool-hud">
     <div class="pool-row">
       <span class="pool-score" id="pool-score-text">圣诞台球 · 已进袋 0 / 15</span>
-      <span class="pool-hint-pc" style="font-size:11px;color:var(--text-sub);">鼠标指向瞄准 (A/D微调) · 按住空格或点出杆击球</span>
+      <span id="pool-suit-text" style="font-size:11px;color:#fde68a;font-weight:700;">目标：任意开球（1-7全色 / 9-15花色）</span>
     </div>
     <div class="pool-row">
       <div class="slider-wrap">
@@ -2917,6 +2922,7 @@
         <span class="slider-val" id="pool-power-val">65%</span>
       </div>
       <button class="chip-btn active" id="pool-shoot-btn">出杆击球</button>
+      <button class="chip-btn" id="pool-cam-btn">低视角瞄准</button>
       <button class="chip-btn" id="pool-reset-btn">重新摆球</button>
       <button class="chip-btn danger" id="pool-exit-btn">退出</button>
     </div>
@@ -4322,6 +4328,29 @@
             osc.connect(g); g.connect(this.sfxGain);
             osc.start(t); osc.stop(t + 0.48);
           });
+        },
+
+        startSparklerSizzle(durSec) {
+          if (!STATE.sfxEnabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const dur = durSec || 6.0;
+          const now = this.ctx.currentTime;
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const p = i / len;
+            const env = Math.min(1, p * 22) * Math.min(1, (1 - p) * 10);
+            const pop = Math.random() > 0.992 ? (Math.random() * 2 - 1) * 2.4 : (Math.random() * 2 - 1) * 0.42;
+            d[i] = pop * env;
+          }
+          const src = this.ctx.createBufferSource(); src.buffer = buf;
+          const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3400;
+          const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 6200; bp.Q.value = 0.85;
+          const g = this.ctx.createGain(); g.gain.setValueAtTime(0.26, now);
+          src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(this.sfxGain);
+          src.start(now);
         }
       };
 
@@ -4677,7 +4706,9 @@
       ];
       const BOX_COLLIDERS = [];
       function addBoxCollider(cx, cz, w, d) {
-        BOX_COLLIDERS.push({ x: cx, z: cz, hx: w * 0.5, hz: d * 0.5 });
+        const col = { x: cx, z: cz, hx: w * 0.5, hz: d * 0.5, disabled: false };
+        BOX_COLLIDERS.push(col);
+        return col;
       }
       const interactables = [];
 
@@ -6553,7 +6584,8 @@
       poolDeckBorder.position.y = 0.07;
       poolGroup.add(poolDeck, poolDeckBorder);
 
-      // Grand Overhead Vintage Billiard Lamp Arch
+      // Grand Overhead Vintage Billiard Lamp Arch (auto-hidden in Pool Mode so zero top-edge blind spot!)
+      const poolLampGroup = new THREE.Group();
       const lampArchL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 4.1, 10), beamMat); lampArchL.position.set(-3.7, 2.2, 0);
       const lampArchR = lampArchL.clone(); lampArchR.position.x = 3.7;
       const lampBar = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 7.6, 10), beamMat);
@@ -6564,11 +6596,12 @@
         shade.position.set(sx, 3.8, 0);
         const bulb = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe8a3, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false }));
         bulb.position.set(sx, 3.6, 0); bulb.scale.set(1.75, 1.75, 1);
-        poolGroup.add(shade, bulb);
+        poolLampGroup.add(shade, bulb);
       });
-      const poolLight = new THREE.PointLight(0xffe6a3, 2.6, 18, 1.5);
-      poolLight.position.set(0, 3.6, 0);
-      poolGroup.add(lampArchL, lampArchR, lampBar, poolLight);
+      poolLampGroup.add(lampArchL, lampArchR, lampBar);
+      const poolLight = new THREE.PointLight(0xffe6a3, 2.8, 20, 1.4);
+      poolLight.position.set(0, 3.8, 0);
+      poolGroup.add(poolLampGroup, poolLight);
 
       // 1.5X Enlarged 3D American Pool Table (4.2m x 2.1m!)
       const PT_W = 4.2, PT_D = 2.1, PT_H = 1.24;
@@ -6606,36 +6639,104 @@
       interactables.push(poolHit);
       COLLIDERS.push({ x: POOL_X, z: POOL_Z, r: 2.95 });
 
-      // 16 Scaled-Up 3D Pool Balls + Aim Cue Stick & First-Impact Guideline
+      // 16 Standard 8-Ball Numbered & Striped 3D Pool Balls + Overhead Badges + Target Rings + Ghost Ball Aiming
       const BALL_R = 0.078;
       const poolBalls = [];
-      const ballColors = [
-        0xffffff, // 0: cue ball
-        0xfacc15, 0x2563eb, 0xdc2626, 0x7c3aed, 0xea580c, 0x16a34a, 0x991b1b, 0x111827,
-        0xfde047, 0x60a5fa, 0xf87171, 0xc084fc, 0xfb923c, 0x4ade80, 0xf43f5e
+      const POOL_BALL_HEX = [
+        '#f8fafc', // 0: Cue ball
+        '#eab308', '#2563eb', '#dc2626', '#7c3aed', '#ea580c', '#16a34a', '#881337', '#111827',
+        '#eab308', '#2563eb', '#dc2626', '#7c3aed', '#ea580c', '#16a34a', '#881337'
       ];
-      const ballGeo = new THREE.SphereGeometry(BALL_R, 14, 12);
+      function createPoolBallTexture(num) {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+        const ctx = c.getContext('2d');
+        const col = POOL_BALL_HEX[num] || '#ffffff';
+        if (num === 0) {
+          ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, 256, 128);
+          ctx.fillStyle = '#dc2626';
+          [[64, 64], [192, 64], [128, 32], [128, 96]].forEach(([rx, ry]) => {
+            ctx.beginPath(); ctx.arc(rx, ry, 5.5, 0, Math.PI * 2); ctx.fill();
+          });
+        } else {
+          const isStripe = num >= 9;
+          if (isStripe) {
+            ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, 256, 128);
+            ctx.fillStyle = col; ctx.fillRect(0, 30, 256, 68);
+          } else {
+            ctx.fillStyle = col; ctx.fillRect(0, 0, 256, 128);
+          }
+          [64, 192].forEach((cx) => {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(cx, 64, 24, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(15,23,42,0.22)'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(num), cx, 65);
+            if (num === 6 || num === 9) {
+              ctx.fillRect(cx - 8, 79, 16, 2.5);
+            }
+          });
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+      function createPoolBadgeTexture(num) {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 64, 64);
+        const col = POOL_BALL_HEX[num] || '#ffffff';
+        const isStripe = num >= 9;
+        ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2);
+        ctx.fillStyle = isStripe ? '#ffffff' : col; ctx.fill();
+        ctx.lineWidth = isStripe ? 7 : 4;
+        ctx.strokeStyle = isStripe ? col : '#ffffff'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(32, 32, 16, 0, Math.PI * 2);
+        ctx.fillStyle = num === 8 ? '#111827' : '#ffffff'; ctx.fill();
+        ctx.fillStyle = num === 8 ? '#fef08a' : '#0f172a';
+        ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(num), 32, 33);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+      const ballGeo = new THREE.SphereGeometry(BALL_R, 18, 14);
+      const badgeGeo = new THREE.PlaneGeometry(BALL_R * 2.15, BALL_R * 2.15);
+      const targetRingGeo = new THREE.RingGeometry(BALL_R * 1.1, BALL_R * 1.52, 20);
 
       for (let i = 0; i < 16; i++) {
-        const mat = new THREE.MeshStandardMaterial({ color: ballColors[i], roughness: 0.16, metalness: 0.12 });
+        const mat = new THREE.MeshStandardMaterial({ map: createPoolBallTexture(i), roughness: 0.14, metalness: 0.12 });
         const m = new THREE.Mesh(ballGeo, mat);
         poolGroup.add(m);
-        poolBalls.push({ id: i, mesh: m, x: 0, z: 0, vx: 0, vz: 0, potted: false });
+        let badge = null, ring = null;
+        if (i > 0) {
+          badge = new THREE.Mesh(badgeGeo, new THREE.MeshBasicMaterial({ map: createPoolBadgeTexture(i), transparent: true, opacity: 0.92, depthWrite: false }));
+          badge.rotation.x = -Math.PI / 2;
+          badge.visible = false;
+          badge.renderOrder = 6;
+          ring = new THREE.Mesh(targetRingGeo, new THREE.MeshBasicMaterial({ color: i === 8 ? 0x34d399 : 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }));
+          ring.rotation.x = -Math.PI / 2;
+          ring.visible = false;
+          poolGroup.add(badge, ring);
+        }
+        poolBalls.push({ id: i, mesh: m, badge, ring, x: 0, z: 0, vx: 0, vz: 0, potted: false });
       }
 
-      // Aiming Cue Stick & Aim Line (shown in Pool Mode when balls are stationary)
+      // Aiming Cue Stick, Dynamic First-Impact Ghost Ball & Object-Ball Deflection Line
       const cueGroup = new THREE.Group();
       const cueStick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.034, 1.95, 8), new THREE.MeshStandardMaterial({ color: 0xe6c291, roughness: 0.4 }));
       cueStick.rotation.z = Math.PI / 2;
       cueStick.position.x = -1.18;
-      const aimLine = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.01, 0.022), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78 }));
-      aimLine.position.x = 0.98;
-      const aimRing = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.095, 16), new THREE.MeshBasicMaterial({ color: 0x6ee7b7, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
-      aimRing.rotation.x = -Math.PI / 2;
-      aimRing.position.set(1.88, 0.01, 0);
-      cueGroup.add(cueStick, aimLine, aimRing);
+      const aimLine = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.008, 0.018), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85 }));
+      aimLine.position.x = 0.5;
+      const aimGhostBall = new THREE.Mesh(new THREE.RingGeometry(BALL_R * 0.78, BALL_R * 1.04, 22), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false }));
+      aimGhostBall.rotation.x = -Math.PI / 2;
+      aimGhostBall.position.y = 0.008;
+      cueGroup.add(cueStick, aimLine, aimGhostBall);
       cueGroup.visible = false;
-      poolGroup.add(cueGroup);
+      const aimDeflectLine = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.008, 0.018), new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.85 }));
+      aimDeflectLine.visible = false;
+      poolGroup.add(cueGroup, aimDeflectLine);
 
       const poolState = {
         active: false,
@@ -6644,7 +6745,10 @@
         charging: false,
         chargeDir: 1,
         pottedCount: 0,
-        players: [], // [{ id, nick }] up to 2 players: index 0 = 先手, index 1 = 后手
+        mySuit: null,     // null | 'solid' (1-7) | 'stripe' (9-15)
+        camMode: 'top',   // 'top' | 'low'
+        ballInHand: false,
+        players: [],      // [{ id, nick }] up to 2 players: index 0 = 先手, index 1 = 后手
         turnIdx: 0,
         scores: [0, 0],
         shotActive: false,
@@ -6657,23 +6761,59 @@
         const cur = poolState.players[poolState.turnIdx];
         return !cur || cur.id === MP.myId;
       }
-
+      function getRemainingSuitBalls(suit) {
+        const list = [];
+        for (let i = 1; i <= 15; i++) {
+          if (i === 8 || poolBalls[i].potted) continue;
+          if (suit === 'solid' && i <= 7) list.push(i);
+          else if (suit === 'stripe' && i >= 9) list.push(i);
+        }
+        return list;
+      }
+      function isLegalTargetBall(id) {
+        if (id <= 0 || poolBalls[id].potted) return false;
+        if (!poolState.mySuit) return id !== 8;
+        const rem = getRemainingSuitBalls(poolState.mySuit);
+        if (rem.length === 0) return id === 8;
+        return poolState.mySuit === 'solid' ? (id >= 1 && id <= 7) : (id >= 9 && id <= 15);
+      }
       function updatePoolTurnUI() {
         const scEl = document.getElementById('pool-score-text');
+        const suitEl = document.getElementById('pool-suit-text');
         const shootBtn = document.getElementById('pool-shoot-btn');
         const myTurn = isMyPoolTurn();
         if (shootBtn) {
-          shootBtn.disabled = !myTurn;
-          shootBtn.style.opacity = myTurn ? '1' : '0.45';
-          shootBtn.textContent = myTurn ? '出杆击球' : '对手回合';
+          shootBtn.disabled = !myTurn || poolState.ballInHand;
+          shootBtn.style.opacity = (myTurn && !poolState.ballInHand) ? '1' : '0.45';
+          shootBtn.textContent = poolState.ballInHand ? '点击台面摆球' : (myTurn ? '出杆击球' : '对手回合');
         }
-        if (!scEl) return;
-        if (poolState.players.length >= 2) {
-          const p0 = poolState.players[0], p1 = poolState.players[1];
-          const turnTag = poolState.turnIdx === 0 ? `先手 ${p0.nick}` : `后手 ${p1.nick}`;
-          scEl.textContent = `先手${p0.nick.slice(0,4)}(${poolState.scores[0]}) : 后手${p1.nick.slice(0,4)}(${poolState.scores[1]}) · 轮到 ${turnTag}`;
-        } else {
-          scEl.textContent = `圣诞台球 · 已进袋 ${poolState.pottedCount} / 15`;
+        if (scEl) {
+          if (poolState.players.length >= 2) {
+            const p0 = poolState.players[0], p1 = poolState.players[1];
+            const turnTag = poolState.turnIdx === 0 ? `先手 ${p0.nick}` : `后手 ${p1.nick}`;
+            scEl.textContent = `先手${p0.nick.slice(0,4)}(${poolState.scores[0]}) : 后手${p1.nick.slice(0,4)}(${poolState.scores[1]}) · 轮到 ${turnTag}`;
+          } else {
+            scEl.textContent = `圣诞台球 · 已进袋 ${poolState.pottedCount} / 15`;
+          }
+        }
+        if (suitEl) {
+          if (poolState.ballInHand) {
+            suitEl.textContent = '自由摆球：移动鼠标选位，点击台面放下母球';
+            suitEl.style.color = '#6ee7b7';
+          } else if (!poolState.mySuit) {
+            suitEl.textContent = '目标：任意开球（1-7全色 / 9-15花色）';
+            suitEl.style.color = '#fde68a';
+          } else {
+            const rem = getRemainingSuitBalls(poolState.mySuit);
+            if (rem.length === 0) {
+              suitEl.textContent = poolBalls[8].potted ? '清台胜利！' : '目标：击打 8 号黑球决胜！';
+              suitEl.style.color = '#34d399';
+            } else {
+              const label = poolState.mySuit === 'solid' ? '全色球' : '花色球';
+              suitEl.textContent = `目标 ${label}：剩余 ${rem.join('、')} 号`;
+              suitEl.style.color = '#fde68a';
+            }
+          }
         }
       }
       const _poolPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(poolY + PT_H + BALL_R));
@@ -6681,22 +6821,28 @@
 
       function resetPoolRack(fromRemote) {
         poolState.pottedCount = 0;
+        poolState.mySuit = null;
+        poolState.ballInHand = false;
         // Cue ball on left
         poolBalls[0].x = -1.18; poolBalls[0].z = 0; poolBalls[0].vx = 0; poolBalls[0].vz = 0;
         poolBalls[0].potted = false; poolBalls[0].mesh.visible = true;
-        // 15 balls in crisp 5-row triangle on right
-        let idx = 1;
+        // Official 8-ball triangle rack order (8-ball strictly in center of row 3!)
+        const rackOrder = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15];
+        let idx = 0;
         const startX = 0.72;
         const spacing = BALL_R * 2.08;
         for (let row = 0; row < 5; row++) {
           for (let col = 0; col <= row; col++) {
-            const b = poolBalls[idx++];
+            const b = poolBalls[rackOrder[idx++]];
             b.x = startX + row * spacing * 0.87;
             b.z = (col - row / 2) * spacing;
             b.vx = 0; b.vz = 0; b.potted = false; b.mesh.visible = true;
           }
         }
-        poolBalls.forEach((b) => b.mesh.position.set(b.x, PT_H + BALL_R, b.z));
+        poolBalls.forEach((b) => {
+          b.mesh.position.set(b.x, PT_H + BALL_R, b.z);
+          b.mesh.rotation.set(0, 0, 0);
+        });
         poolState.scores = [0, 0];
         poolState.turnIdx = 0;
         poolState.shotActive = false;
@@ -6755,21 +6901,29 @@
               if (Math.hypot(b.x - POCKETS[p][0], b.z - POCKETS[p][1]) < 0.175) {
                 b.potted = true; b.vx = 0; b.vz = 0;
                 if (b.id === 0) {
-                  // Cue ball scratch -> reset to left spot
+                  // Cue ball scratch -> enable free Ball-in-Hand placement!
                   b.potted = false; b.x = -1.18; b.z = 0;
                   poolState.shotScratched = true;
+                  poolState.ballInHand = true;
                   AudioEngine.playPoolClack(0.3);
-                  if (poolState.active) showToast('母球犯规落袋，自动复位并交换击球权！', 1600);
+                  updatePoolTurnUI();
+                  if (poolState.active) showToast('母球洗袋！移动鼠标自由摆球，点击台面放下母球！', 2200);
                 } else {
                   b.mesh.visible = false;
+                  if (b.badge) b.badge.visible = false;
+                  if (b.ring) b.ring.visible = false;
                   poolState.pottedCount++;
                   poolState.shotPotted++;
+                  if (!poolState.mySuit && b.id !== 8) {
+                    poolState.mySuit = b.id <= 7 ? 'solid' : 'stripe';
+                  }
                   if (poolState.players.length >= 2) {
                     poolState.scores[poolState.turnIdx] = (poolState.scores[poolState.turnIdx] || 0) + 1;
                   }
                   AudioEngine.playMagicChime();
                   updatePoolTurnUI();
-                  if (poolState.active) showToast(`漂亮！进袋第 ${poolState.pottedCount} 颗彩球！`, 1500);
+                  const suitName = b.id === 8 ? '8号黑球' : (b.id <= 7 ? `${b.id}号全色球` : `${b.id}号花色球`);
+                  if (poolState.active) showToast(`漂亮！打进【${suitName}】（已进 ${poolState.pottedCount}/15）`, 1600);
                 }
                 break;
               }
@@ -6811,11 +6965,35 @@
           }
         }
 
+        const pulseA = 0.45 + 0.35 * Math.sin(performance.now() * 0.006);
         poolBalls.forEach((b) => {
-          if (!b.potted) b.mesh.position.set(b.x, PT_H + BALL_R, b.z);
+          if (!b.potted) {
+            b.mesh.position.set(b.x, PT_H + BALL_R, b.z);
+            // Realistic rolling rotation proportional to ball travel
+            const spd = Math.hypot(b.vx, b.vz);
+            if (spd > 0.01) {
+              const rollAxis = new THREE.Vector3(b.vz / spd, 0, -b.vx / spd);
+              b.mesh.rotateOnWorldAxis(rollAxis, (spd * dt) / BALL_R);
+            }
+            if (b.badge) {
+              b.badge.visible = poolState.active && poolState.camMode === 'top';
+              if (b.badge.visible) b.badge.position.set(b.x, PT_H + BALL_R * 2 + 0.02, b.z);
+            }
+            if (b.ring) {
+              const showRing = poolState.active && isLegalTargetBall(b.id);
+              b.ring.visible = showRing;
+              if (showRing) {
+                b.ring.position.set(b.x, PT_H + 0.018, b.z);
+                b.ring.material.opacity = pulseA;
+              }
+            }
+          } else {
+            if (b.badge) b.badge.visible = false;
+            if (b.ring) b.ring.visible = false;
+          }
         });
 
-        // Position aiming cue stick when active & stationary
+        // Position aiming cue stick, real first-impact Ghost Ball & object-ball deflection line
         const moving = isPoolMoving();
         if (poolState.shotActive && !moving) {
           poolState.shotActive = false;
@@ -6837,12 +7015,54 @@
             updatePoolTurnUI();
           }
         }
-        cueGroup.visible = poolState.active && !moving && isMyPoolTurn();
+        cueGroup.visible = poolState.active && !moving && !poolState.ballInHand && isMyPoolTurn();
+        aimDeflectLine.visible = false;
         if (cueGroup.visible) {
           const cue = poolBalls[0];
+          const dx = Math.cos(poolState.aimAngle), dz = Math.sin(poolState.aimAngle);
+          // Exact raycast to cushion walls first
+          let bestT = 5.0;
+          if (Math.abs(dx) > 1e-4) {
+            const tx = (dx > 0 ? (halfW - cue.x) : (-halfW - cue.x)) / dx;
+            if (tx > 0 && tx < bestT) bestT = tx;
+          }
+          if (Math.abs(dz) > 1e-4) {
+            const tz = (dz > 0 ? (halfD - cue.z) : (-halfD - cue.z)) / dz;
+            if (tz > 0 && tz < bestT) bestT = tz;
+          }
+          // Exact swept-sphere intersection against all 15 object balls (radius = 2 * BALL_R)
+          let hitBall = null;
+          const colR2 = (BALL_R * 2) * (BALL_R * 2);
+          for (let i = 1; i < poolBalls.length; i++) {
+            const ob = poolBalls[i];
+            if (ob.potted) continue;
+            const ocx = ob.x - cue.x, ocz = ob.z - cue.z;
+            const proj = ocx * dx + ocz * dz;
+            if (proj <= 0) continue;
+            const perp2 = ocx * ocx + ocz * ocz - proj * proj;
+            if (perp2 < colR2) {
+              const thit = proj - Math.sqrt(Math.max(0, colR2 - perp2));
+              if (thit > 0 && thit < bestT) {
+                bestT = thit;
+                hitBall = ob;
+              }
+            }
+          }
           cueGroup.position.set(cue.x, PT_H + BALL_R + 0.01, cue.z);
           cueGroup.rotation.y = -poolState.aimAngle;
           cueStick.position.x = -1.18 - poolState.power * 0.45;
+          aimLine.scale.x = Math.max(0.05, bestT);
+          aimLine.position.x = bestT * 0.5;
+          aimGhostBall.position.set(bestT, 0.008, 0);
+          if (hitBall) {
+            const gx = cue.x + dx * bestT, gz = cue.z + dz * bestT;
+            const nx = hitBall.x - gx, nz = hitBall.z - gz;
+            const nlen = Math.hypot(nx, nz) || 1;
+            const dAng = Math.atan2(nz / nlen, nx / nlen);
+            aimDeflectLine.visible = true;
+            aimDeflectLine.position.set(hitBall.x + (nx / nlen) * 0.46, PT_H + BALL_R + 0.012, hitBall.z + (nz / nlen) * 0.46);
+            aimDeflectLine.rotation.y = -dAng;
+          }
         }
       }
 
@@ -6867,6 +7087,7 @@
         if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
         if (typeof forceResetAllJoysticks === 'function') forceResetAllJoysticks();
         poolState.active = true;
+        poolLampGroup.visible = false;
         document.body.classList.add('pool-mode');
         poolHud.classList.add('open');
         registerPoolPlayer(MP.myId, MP.myNick);
@@ -6874,14 +7095,21 @@
         updatePoolTurnUI();
         const roleTxt = poolState.players.length >= 2
           ? (poolState.players[0].id === MP.myId ? '你是先手（玩家1）' : '你是后手（玩家2）')
-          : '单人练球（好友加入后自动开启先/后手对战）';
-        showToast(`进入圣诞台球：${roleTxt}`, 2400);
+          : '单人练球（1-7全色 / 9-15花色，已自动隐藏吊灯消除死角）';
+        showToast(`进入圣诞台球：${roleTxt}`, 2500);
       }
       function exitPoolGame() {
         poolState.active = false;
+        poolState.ballInHand = false;
+        poolLampGroup.visible = true;
         document.body.classList.remove('pool-mode');
         poolHud.classList.remove('open');
         cueGroup.visible = false;
+        aimDeflectLine.visible = false;
+        poolBalls.forEach((b) => {
+          if (b.badge) b.badge.visible = false;
+          if (b.ring) b.ring.visible = false;
+        });
         removePoolPlayer(MP.myId);
         MP.broadcastEvent({ evt: 'pool_leave', id: MP.myId });
       }
@@ -7440,17 +7668,30 @@
 
       const candyRideMat = new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.45, metalness: 0.22 });
       const pirateWoodMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.55, metalness: 0.18 });
-      // Twin candy-cane A-frame support towers (front/back in Z) + snowy top axle beam + Christmas wreath
+      // Grounded snow-stone boarding platform + twin precision-aligned candy-cane A-frame towers
+      const rideFootingMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.15 });
+      const rideUpAxis = new THREE.Vector3(0, 1, 0);
+      const pDeck = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.26, 7.6), innerFloorMat);
+      pDeck.position.set(0, 0.13, 0);
+      const pStep = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 0.85), beamMat);
+      pStep.position.set(0, 0.07, -4.15);
+      pirateGroup.add(pDeck, pStep);
       [-3.4, 3.4].forEach((tz) => {
         [-4.2, 4.2].forEach((tx) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 15.2, 10), candyRideMat);
-          leg.position.set(tx * 0.52, 7.2, tz);
-          leg.rotation.z = tx < 0 ? -0.28 : 0.28;
-          pirateGroup.add(leg);
-          addBoxCollider(PIRATE_X + tx, PIRATE_Z + tz, 1.35, 1.35);
+          const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.86, 0.68, 8), rideFootingMat);
+          foot.position.set(tx, 0.34, tz);
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.58, 0.18, 10), fwGoldMat);
+          collar.position.set(tx, 0.72, tz);
+          const dir = new THREE.Vector3(-tx, 14.2 - 0.3, 0);
+          const legLen = dir.length();
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, legLen, 10), candyRideMat);
+          leg.position.set(tx * 0.5, 0.3 + (14.2 - 0.3) * 0.5, tz);
+          leg.quaternion.setFromUnitVectors(rideUpAxis, dir.clone().normalize());
+          pirateGroup.add(foot, collar, leg);
+          addBoxCollider(PIRATE_X + tx, PIRATE_Z + tz, 1.45, 1.45);
         });
       });
-      const pAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 7.8, 14), fwGoldMat);
+      const pAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 7.8, 14), fwGoldMat);
       pAxle.rotation.x = Math.PI / 2; pAxle.position.y = 14.2;
       const pWreath = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.24, 10, 20), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 }));
       pWreath.position.set(0, 14.2, 3.95);
@@ -7509,16 +7750,39 @@
       const pendGroup = new THREE.Group();
       pendGroup.position.set(PENDULUM_X, pendY, PENDULUM_Z);
       scene.add(pendGroup);
-      // 4 giant splayed candy-cane support legs meeting at y=22m crown + glowing Christmas 8-point star
+      // Grounded circular boarding platform, concrete snow footings & 4 precision-aligned support legs meeting at y=22m crown
+      const pendPlatform = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.25, 0.3, 28), innerFloorMat);
+      pendPlatform.position.y = 0.15;
+      const pendRim = new THREE.Mesh(new THREE.TorusGeometry(6.95, 0.12, 8, 32), fwGoldMat);
+      pendRim.rotation.x = Math.PI / 2; pendRim.position.y = 0.32;
+      const pendStep = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.15, 1.0), beamMat);
+      pendStep.position.set(0, 0.08, 7.45);
+      pendGroup.add(pendPlatform, pendRim, pendStep);
+      // Festive perimeter safety bollards around platform (leaving front +Z entrance open)
+      for (let bp = 0; bp < 12; bp++) {
+        const ba = (bp / 12) * Math.PI * 2;
+        if (Math.sin(ba) > 0.85 && Math.abs(Math.cos(ba)) < 0.45) continue;
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.05, 8), fwSteelRed);
+        post.position.set(Math.cos(ba) * 6.65, 0.82, Math.sin(ba) * 6.65);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), fwGoldMat);
+        cap.position.set(Math.cos(ba) * 6.65, 1.38, Math.sin(ba) * 6.65);
+        pendGroup.add(post, cap);
+      }
       [[-5.8, -5.8], [5.8, -5.8], [-5.8, 5.8], [5.8, 5.8]].forEach(([lx, lz]) => {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 23.8, 10), candyRideMat);
-        leg.position.set(lx * 0.5, 10.8, lz * 0.5);
-        leg.lookAt(PENDULUM_X, pendY + 22.0, PENDULUM_Z);
-        leg.rotateX(Math.PI / 2);
-        pendGroup.add(leg);
-        addBoxCollider(PENDULUM_X + lx, PENDULUM_Z + lz, 1.5, 1.5);
+        const footing = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.22, 0.92, 8), rideFootingMat);
+        footing.position.set(lx, 0.46, lz);
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.82, 0.24, 10), fwGoldMat);
+        collar.position.set(lx, 0.98, lz);
+        const baseY = 0.45;
+        const dir = new THREE.Vector3(-lx, 22.0 - baseY, -lz);
+        const legLen = dir.length();
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.58, legLen, 12), candyRideMat);
+        leg.position.set(lx * 0.5, baseY + (22.0 - baseY) * 0.5, lz * 0.5);
+        leg.quaternion.setFromUnitVectors(rideUpAxis, dir.clone().normalize());
+        pendGroup.add(footing, collar, leg);
+        addBoxCollider(PENDULUM_X + lx, PENDULUM_Z + lz, 1.85, 1.85);
       });
-      const pendCrown = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.65, 1.35, 16), fwGoldMat);
+      const pendCrown = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.8, 1.45, 16), fwGoldMat);
       pendCrown.position.y = 22.0;
       const pendStar = new THREE.Mesh(new THREE.OctahedronGeometry(1.35, 0), miniGoldStarMat);
       pendStar.position.y = 24.2;
@@ -8227,27 +8491,73 @@
           storeGroup.add(item);
         }
       }
-      // Right-side wooden checkout counter + mini cash register + warm candy jar
-      const stCounter = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.02, 2.6), beamMat); stCounter.position.set(2.58, 0.72, 0.45);
-      const stReg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.44), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 }));
-      stReg.position.set(2.58, 1.38, 0.65);
+      // Semi-open front service bar counter (-3.14 .. +1.66) + clickable hinged flip-up flap door (+1.66 .. +3.14)!
+      const barOakMat = new THREE.MeshStandardMaterial({ color: 0x784421, roughness: 0.42, metalness: 0.08 });
+      const stBarBase = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.96, 0.72), wallMat);
+      stBarBase.position.set(-0.74, 0.7, 2.12);
+      const stBarTop = new THREE.Mesh(new THREE.BoxGeometry(4.92, 0.09, 0.92), barOakMat);
+      stBarTop.position.set(-0.74, 1.22, 2.15);
+      const stFootRail = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 4.7, 8), fwGoldMat);
+      stFootRail.rotation.z = Math.PI / 2; stFootRail.position.set(-0.74, 0.36, 2.58);
+      const stReg = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 }));
+      stReg.position.set(0.85, 1.43, 2.12);
+      const stCandyJar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.28, 12), new THREE.MeshStandardMaterial({ color: 0xfef08a, transparent: true, opacity: 0.65, roughness: 0.15 }));
+      stCandyJar.position.set(-0.35, 1.4, 2.15);
+      const stLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 10), fwSteelRed);
+      stLampShade.position.set(-1.95, 1.62, 2.15);
+      const stLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 0.36, 8), fwGoldMat);
+      stLampStem.position.set(-1.95, 1.44, 2.15);
+      // 2 outside bar stools facing the service counter
+      [-1.75, -0.15].forEach((bx) => {
+        const stLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.68, 8), fwGoldMat); stLeg.position.set(bx, 0.56, 2.92);
+        const stSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.08, 12), stoolCushionMat); stSeat.position.set(bx, 0.92, 2.92);
+        storeGroup.add(stLeg, stSeat);
+      });
+
+      // Hinged Flip-Up Counter Flap Door (活板门) + Lower Saloon Gate on the right side (+1.66 .. +3.14)
+      STATE.storeFlapOpen = false;
+      STATE.storeFlapProgress = 0;
+      const stFlapPivot = new THREE.Group();
+      stFlapPivot.position.set(1.72, 1.22, 2.15);
+      const stFlapLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.085, 0.9), barOakMat);
+      stFlapLeaf.position.set(0.71, 0, 0);
+      const stFlapTrim = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.03, 0.06), fwGoldMat);
+      stFlapTrim.position.set(0.71, 0.04, 0.44);
+      const stHinge1 = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.16, 8), fwGoldMat);
+      stHinge1.rotation.x = Math.PI / 2; stHinge1.position.set(0, 0, -0.26);
+      const stHinge2 = stHinge1.clone(); stHinge2.position.z = 0.26;
+      stFlapPivot.add(stFlapLeaf, stFlapTrim, stHinge1, stHinge2);
+
+      const stGatePivot = new THREE.Group();
+      stGatePivot.position.set(3.12, 0.7, 2.12);
+      const stGateDoor = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.92, 0.1), wallMat);
+      stGateDoor.position.set(-0.69, 0, 0);
+      const stGateKnob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), fwGoldMat);
+      stGateKnob.position.set(-1.22, 0.08, 0.08);
+      stGatePivot.add(stGateDoor, stGateKnob);
+
+      const stFlapHit = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.25, 1.05), new THREE.MeshBasicMaterial({ visible: false }));
+      stFlapHit.position.set(2.42, 0.88, 2.15); stFlapHit.userData = { type: 'store_flap' };
+
       const stWreath = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.09, 8, 16), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 }));
       stWreath.position.set(0, 3.35, 2.68);
       const stBow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), fwSteelRed);
       stBow.position.set(0, 3.0, 2.72);
-      const stShopSign = createMountedSign('雪村半开放暖光小卖部', '可直接步入店内 · 点击货架/柜台选购', 4.6, 0.88, 'back');
+      const stShopSign = createMountedSign('雪村半开放小卖部', '吧台点单 · 点击右侧活板门进入店内', 4.8, 0.88, 'back');
       stShopSign.position.set(0, 4.18, 2.55);
-      // Clickable hitboxes on back shelves & checkout counter so player can walk inside and browse!
+      // Clickable hitboxes on front bar counter & interior back shelves
       const stShopHit1 = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.5, 1.1), new THREE.MeshBasicMaterial({ visible: false }));
       stShopHit1.position.set(0, 1.5, -2.05); stShopHit1.userData = { type: 'mini_store' };
-      const stShopHit2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 2.8), new THREE.MeshBasicMaterial({ visible: false }));
-      stShopHit2.position.set(2.55, 1.3, 0.45); stShopHit2.userData = { type: 'mini_store' };
-      storeGroup.add(stCounter, stReg, stWreath, stBow, stShopSign, stShopHit1, stShopHit2);
-      interactables.push(stShopHit1, stShopHit2);
-      // Accurate per-wall & shelf colliders leaving front entrance wide open to walk inside!
+      const stShopHit2 = new THREE.Mesh(new THREE.BoxGeometry(4.85, 1.4, 1.05), new THREE.MeshBasicMaterial({ visible: false }));
+      stShopHit2.position.set(-0.74, 0.95, 2.15); stShopHit2.userData = { type: 'mini_store' };
+      storeGroup.add(stBarBase, stBarTop, stFootRail, stReg, stCandyJar, stLampShade, stLampStem, stFlapPivot, stGatePivot, stFlapHit, stWreath, stBow, stShopSign, stShopHit1, stShopHit2);
+      interactables.push(stShopHit1, stShopHit2, stFlapHit);
+      // Wall colliders + front bar counter collider + dynamic flap-door collider!
       addBoxCollider(STORE_X, STORE_Z - 2.35, 6.9, 0.85);
       addBoxCollider(STORE_X - 3.1, STORE_Z - 0.05, 0.9, 5.2);
-      addBoxCollider(STORE_X + 3.05, STORE_Z - 0.05, 1.05, 5.2);
+      addBoxCollider(STORE_X + 3.15, STORE_Z - 0.05, 0.65, 5.2);
+      addBoxCollider(STORE_X - 0.74, STORE_Z + 2.15, 4.8, 0.9);
+      const storeFlapCollider = addBoxCollider(STORE_X + 2.42, STORE_Z + 2.15, 1.48, 0.75);
 
       // --- E. TWO 24H ILLUMINATED VENDING MACHINES [HIGH-DETAIL RENOVATION] ---
       function createVendingHeaderTex() {
@@ -8261,9 +8571,28 @@
         return new THREE.CanvasTexture(c);
       }
       const vendHeaderTex = createVendingHeaderTex();
-      const vendCoilMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.22 });
-      const vendShelfMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.38 });
-      const vendGlassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.1 });
+      const vendCoilMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.18 });
+      const vendShelfMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.35 });
+      function createVendingGlassTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 384;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 256, 384);
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.14)';
+        ctx.fillRect(0, 0, 256, 384);
+        const grad = ctx.createLinearGradient(0, 0, 256, 384);
+        grad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+        grad.addColorStop(0.22, 'rgba(255,255,255,0.34)');
+        grad.addColorStop(0.32, 'rgba(255,255,255,0.05)');
+        grad.addColorStop(0.58, 'rgba(255,255,255,0.18)');
+        grad.addColorStop(0.68, 'rgba(255,255,255,0.0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 384);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, 252, 380);
+        return new THREE.CanvasTexture(c);
+      }
+      const vendGlassMat = new THREE.MeshStandardMaterial({ map: createVendingGlassTex(), color: 0xe0f2fe, transparent: true, opacity: 0.42, roughness: 0.06, metalness: 0.2, depthWrite: false });
 
       const VENDING_ITEMS = [
         { id: 'cocoa_can', name: '暖心热可可罐', cost: 10, desc: '滚烫香浓热可可，左键畅饮冒热气', col: 0x92400e, kind: 'can' },
@@ -8294,10 +8623,21 @@
           const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.064, 0.025, 12), new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.4 })); lid.position.y = 0.175;
           g.add(cup, lid);
         } else if (it.kind === 'sparkler') {
-          const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.34, 6), vendCoilMat); stick.position.y = 0.17;
-          const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.14, 8), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 1.2 })); tip.position.y = 0.27;
-          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), new THREE.MeshBasicMaterial({ color: 0xfffbeb })); star.position.y = 0.35;
-          g.add(stick, tip, star);
+          const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.38, 6), vendCoilMat); wire.position.y = 0.19;
+          const coatGeo = new THREE.CylinderGeometry(0.013, 0.012, 0.21, 8);
+          coatGeo.translate(0, 0.105, 0);
+          const coatMesh = new THREE.Mesh(coatGeo, new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92, metalness: 0.25 }));
+          coatMesh.position.y = 0.16;
+          const burnTipGroup = new THREE.Group();
+          burnTipGroup.position.y = 0.37;
+          burnTipGroup.visible = false;
+          const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          const flareSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xfff3b0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+          flareSprite.scale.set(0.32, 0.32, 1);
+          const spLight = new THREE.PointLight(0xffcf6b, 0, 7.5, 1.6);
+          burnTipGroup.add(coreMesh, flareSprite, spLight);
+          g.add(wire, coatMesh, burnTipGroup);
+          g.userData.sparklerRefs = { coatMesh, burnTipGroup, coreMesh, flareSprite, light: spLight, baseCoatY: 0.16, coatLen: 0.21 };
         } else if (it.kind === 'gacha') {
           const bot = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), mainMat); bot.position.y = 0.075;
           const top = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0xfef08a, transparent: true, opacity: 0.65, roughness: 0.15 })); top.position.y = 0.075;
@@ -8328,54 +8668,73 @@
         vg.position.set(vx, vy, vz);
         vg.rotation.y = rotY;
         const mIdx = vendingMachines.length;
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.48, 1.02), fwSteelRed); body.position.y = 1.24;
-        const snowCap = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.1, 1.06), roofSnowMat); snowCap.position.y = 2.52;
+        // True hollow recessed cabinet shell so the transparent glass window shows deep brightly-lit shelves!
+        const cabBack = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.48, 0.56), fwSteelRed); cabBack.position.set(0, 1.24, -0.23);
+        const cabBottom = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.66, 0.46), fwSteelRed); cabBottom.position.set(0, 0.33, 0.28);
+        const cabTop = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.38, 0.46), fwSteelRed); cabTop.position.set(0, 2.29, 0.28);
+        const cabLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.46, 0.46), fwSteelRed); cabLeft.position.set(-0.68, 1.39, 0.28);
+        const cabRight = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.46, 0.46), fwSteelRed); cabRight.position.set(0.53, 1.39, 0.28);
+        const snowCap = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.1, 1.08), roofSnowMat); snowCap.position.y = 2.52;
         const marquee = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 0.28), new THREE.MeshBasicMaterial({ map: vendHeaderTex }));
-        marquee.position.set(0, 2.28, 0.52);
-        const interior = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.44, 0.12), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e3a5f, emissiveIntensity: 0.72, roughness: 0.5 }));
-        interior.position.set(-0.16, 1.38, 0.46);
-        const glassPane = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.46, 0.04), vendGlassMat);
-        glassPane.position.set(-0.16, 1.38, 0.53);
-        const frameTrim = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.52, 0.03), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 }));
-        frameTrim.position.set(-0.16, 1.38, 0.51);
-        vg.add(body, snowCap, marquee, interior, frameTrim, glassPane);
-        // 4-tier shelves stocked with real recognizable 3D models of VENDING_ITEMS!
+        marquee.position.set(0, 2.29, 0.515);
+        // Brightly illuminated recessed showcase walls + warm-white LED top/side strips
+        const innerBack = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 1.44), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x94a3b8, emissiveIntensity: 0.72, roughness: 0.45 }));
+        innerBack.position.set(-0.15, 1.38, 0.06);
+        const ledBarTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.035, 0.07), new THREE.MeshBasicMaterial({ color: 0xfffbeb }));
+        ledBarTop.position.set(-0.15, 2.08, 0.36);
+        const ledBarL = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.4, 0.04), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+        ledBarL.position.set(-0.6, 1.38, 0.44);
+        const ledBarR = ledBarL.clone(); ledBarR.position.x = 0.3;
+        // Hollow 4-bar bezel frame around glass opening (NEVER blocks interior!)
+        const bezelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.28 });
+        const bzTop = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.045, 0.04), bezelMat); bzTop.position.set(-0.15, 2.11, 0.505);
+        const bzBot = bzTop.clone(); bzBot.position.y = 0.65;
+        const bzL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.46, 0.04), bezelMat); bzL.position.set(-0.64, 1.38, 0.505);
+        const bzR = bzL.clone(); bzR.position.x = 0.34;
+        vg.add(cabBack, cabBottom, cabTop, cabLeft, cabRight, snowCap, marquee, innerBack, ledBarTop, ledBarL, ledBarR, bzTop, bzBot, bzL, bzR);
+        // 4-tier recessed shelves stocked with real recognizable 3D models of VENDING_ITEMS!
         const coils = [];
         for (let r = 0; r < 4; r++) {
-          const sy = 0.78 + r * 0.34;
-          const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.03, 0.16), vendShelfMat);
-          shelf.position.set(-0.16, sy, 0.49);
+          const sy = 0.76 + r * 0.34;
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.03, 0.38), vendShelfMat);
+          shelf.position.set(-0.15, sy, 0.26);
           vg.add(shelf);
           for (let c = 0; c < 4; c++) {
-            const cx = -0.49 + c * 0.22;
-            const coil = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 12), vendCoilMat);
-            coil.position.set(cx, sy + 0.06, 0.5);
+            const cx = -0.48 + c * 0.22;
+            const coil = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.008, 6, 12), vendCoilMat);
+            coil.position.set(cx, sy + 0.055, 0.4);
             vg.add(coil);
             coils.push(coil);
             const itemDef = VENDING_ITEMS[(r * 4 + c) % VENDING_ITEMS.length];
-            const prod = buildVendingItemMesh(itemDef.id, 0.88);
-            prod.position.set(cx, sy + 0.02, 0.47);
+            const prod = buildVendingItemMesh(itemDef.id, 0.92);
+            prod.position.set(cx, sy + 0.015, 0.31);
             vg.add(prod);
           }
         }
-        const ctrlPanel = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.38, 0.05), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 }));
-        ctrlPanel.position.set(0.51, 1.38, 0.51);
+        // Transparent reflective glass front pane added LAST for proper alpha sorting!
+        const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 1.44), vendGlassMat);
+        glassPane.position.set(-0.15, 1.38, 0.512);
+        glassPane.renderOrder = 4;
+        vg.add(glassPane);
+
+        const ctrlPanel = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.38, 0.04), bezelMat);
+        ctrlPanel.position.set(0.53, 1.38, 0.515);
         const ledScreen = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.03), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-        ledScreen.position.set(0.51, 1.88, 0.53);
+        ledScreen.position.set(0.53, 1.88, 0.53);
         const tapPad = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.03), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-        tapPad.position.set(0.51, 0.96, 0.53);
+        tapPad.position.set(0.53, 0.96, 0.53);
         vg.add(ctrlPanel, ledScreen, tapPad);
         for (let kr = 0; kr < 4; kr++) {
           for (let kc = 0; kc < 3; kc++) {
             const btn = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.03), fwGoldMat);
-            btn.position.set(0.44 + kc * 0.07, 1.66 - kr * 0.08, 0.535);
+            btn.position.set(0.46 + kc * 0.07, 1.66 - kr * 0.08, 0.535);
             vg.add(btn);
           }
         }
         const chuteFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.38, 0.1), rubberMat);
-        chuteFrame.position.set(-0.16, 0.36, 0.49);
+        chuteFrame.position.set(-0.15, 0.36, 0.49);
         const chuteFlap = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.26, 0.04), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 }));
-        chuteFlap.position.set(-0.16, 0.37, 0.53); chuteFlap.rotation.x = 0.12;
+        chuteFlap.position.set(-0.15, 0.37, 0.53); chuteFlap.rotation.x = 0.12;
         const hit = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.55, 1.3), new THREE.MeshBasicMaterial({ visible: false }));
         hit.position.y = 1.25; hit.userData = { type: 'vending_machine', idx: mIdx };
         vg.add(chuteFrame, chuteFlap, hit);
@@ -8384,7 +8743,7 @@
         addBoxCollider(vx, vz, 1.65, 1.35);
         vendingMachines.push({ group: vg, coils, chuteFlap });
       }
-      createVendingMachine(STORE_X + 4.2, STORE_Z + 0.5, -0.2);
+      createVendingMachine(STORE_X + 5.35, STORE_Z + 0.45, -0.15);
       createVendingMachine(RINK_X + RINK_W / 2 + 2.2, RINK_Z - 2.0, Math.PI / 2);
 
       // --- F. SUNLIT GREENHOUSE 12-PLOT VEGETABLE FARM (-44, 72) [HIGH-DETAIL RENOVATION] ---
@@ -9904,7 +10263,7 @@
               if (!target) return;
               const tp = target.avatar.root.position;
               if (STATE.viewMode !== 'walk') setViewMode('walk');
-              if (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh) standUpFromStool();
+              standUpFromStool();
               walkCtrl.pos.set(tp.x + 1.4, getSnowHeight(tp.x + 1.4, tp.z + 1.4) + walkCtrl.eyeHeight, tp.z + 1.4);
               showToast(`已瞬移到 ${target.data.nick || '好友'} 身边！`);
             });
@@ -10803,7 +11162,7 @@
         if (STATE.nearDeerIdx < 0) return;
         const rd = reindeerList[STATE.nearDeerIdx];
         if (!rd) return;
-        if (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh) standUpFromStool();
+        standUpFromStool();
 
         if (rd.isBaby) {
           STATE.huggingDeerIdx = STATE.nearDeerIdx;
@@ -10898,7 +11257,7 @@
       }
 
       function standUpFromStool() {
-        if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inBumperCar) return;
+        if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar) return;
         if (STATE.inFerris) {
           walkCtrl.pos.set(FERRIS_X - 5.8, getSnowHeight(FERRIS_X - 5.8, FERRIS_Z + 4.5) + walkCtrl.eyeHeight, FERRIS_Z + 4.5);
         }
@@ -10940,6 +11299,7 @@
         if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
         standUpText.textContent = '起身继续漫步';
         standUpBtn.classList.remove('show');
+        walkCtrl.velY = 0;
         walkCtrl.pos.y = getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z) + walkCtrl.eyeHeight;
       }
 
@@ -11315,7 +11675,15 @@
             const lx = _poolHitPt.x - POOL_X;
             const lz = _poolHitPt.z - POOL_Z;
             const cue = poolBalls[0];
-            if (Math.hypot(lx - cue.x, lz - cue.z) > 0.12) {
+            if (poolState.ballInHand) {
+              const cx = THREE.MathUtils.clamp(lx, -(PT_W / 2 - BALL_R * 1.4), PT_W / 2 - BALL_R * 1.4);
+              const cz = THREE.MathUtils.clamp(lz, -(PT_D / 2 - BALL_R * 1.4), PT_D / 2 - BALL_R * 1.4);
+              let blocked = false;
+              for (let i = 1; i < poolBalls.length; i++) {
+                if (!poolBalls[i].potted && Math.hypot(cx - poolBalls[i].x, cz - poolBalls[i].z) < BALL_R * 2.15) { blocked = true; break; }
+              }
+              if (!blocked) { cue.x = cx; cue.z = cz; cue.mesh.position.set(cx, PT_H + BALL_R, cz); }
+            } else if (Math.hypot(lx - cue.x, lz - cue.z) > 0.12) {
               poolState.aimAngle = Math.atan2(lz - cue.z, lx - cue.x);
             }
           }
@@ -11363,6 +11731,15 @@
       });
 
       function onPointerEnd(e) {
+        if (poolState.active && poolState.ballInHand && !isDragging) {
+          poolState.ballInHand = false;
+          AudioEngine.playPoolClack(0.25);
+          updatePoolTurnUI();
+          showToast('母球已放好，请瞄准出杆！', 1400);
+          activePointers.delete(e.pointerId);
+          lastSinglePos = null; pointerDownPos = null;
+          return;
+        }
         if (poolState.active && poolState.charging) {
           poolState.charging = false;
           if (!isPoolMoving()) {
@@ -11562,9 +11939,19 @@
             openMilkTeaModal();
             return;
           }
+          if (ud.type === 'store_flap') {
+            if (STATE.viewMode === 'walk' && Math.hypot((STORE_X + 2.4) - walkCtrl.pos.x, (STORE_Z + 2.15) - walkCtrl.pos.z) > 5.2) {
+              showToast('请走近吧台右侧活板门再开关！', 1500); return;
+            }
+            STATE.storeFlapOpen = !STATE.storeFlapOpen;
+            storeFlapCollider.disabled = STATE.storeFlapOpen;
+            AudioEngine.playSnowStep(true, true);
+            showToast(STATE.storeFlapOpen ? '已掀开吧台活板门，现在可以走进小卖部里面啦！' : '已合上吧台活板门！', 1800);
+            return;
+          }
           if (ud.type === 'mini_store') {
             if (STATE.viewMode === 'walk' && Math.hypot(STORE_X - walkCtrl.pos.x, STORE_Z - walkCtrl.pos.z) > 7.5) {
-              showToast('请走进半开放小卖部再选购商品！', 1600); return;
+              showToast('请走近半开放小卖部吧台或货架再选购！', 1600); return;
             }
             const items = ['圣诞仙女烟花棒', '拐杖糖大礼包', '暖手宝与热可可罐', '焦糖爆米花桶'];
             const picked = items[Math.floor(Math.random() * items.length)];
@@ -11808,7 +12195,7 @@
         if (!handheldState.type || handheldState.animActive) return;
         handheldState.animActive = true;
         handheldState.animT = 0;
-        handheldState.animDur = handheldState.type === 'vending' ? 0.85 : 0.62;
+        handheldState.animDur = (handheldState.type === 'vending' && handheldState.subId === 'sparkler') ? 6.0 : (handheldState.type === 'vending' ? 0.85 : 0.62);
         handheldState.usesLeft = Math.max(0, handheldState.usesLeft - 1);
 
         const wp = new THREE.Vector3();
@@ -11853,9 +12240,8 @@
         } else if (handheldState.type === 'vending') {
           handheldState.pendingClear = true;
           if (handheldState.subId === 'sparkler') {
-            AudioEngine.playMagicChime();
-            spawnSparkBurst(wp, 0xfde047, 34);
-            showToast('圣诞仙女烟花棒划出绚丽星芒，使用完毕！', 2200);
+            AudioEngine.startSparklerSizzle(6.0);
+            showToast('点燃了圣诞仙女棒！走动或转动视角划出真实金色星火！', 2600);
           } else if (handheldState.subId === 'gacha_ball') {
             const bonus = 10 + Math.floor(Math.random() * 36);
             AudioEngine.playUnlockChime();
@@ -12728,7 +13114,7 @@
       // One-Click Return to Main Christmas Tree Plaza
       document.getElementById('home-plaza-btn').addEventListener('click', () => {
         if (STATE.viewMode !== 'walk') setViewMode('walk');
-        if (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh) standUpFromStool();
+        standUpFromStool();
         if (poolState.active) exitPoolGame();
         walkCtrl.pos.set(0, getSnowHeight(0, 11.2) + walkCtrl.eyeHeight, 11.2);
         walkCtrl.yaw = 0; walkCtrl.pitch = 0.08;
@@ -12936,7 +13322,7 @@
           tz *= (AIR_WALL_RADIUS - 1.5) / rDist;
         }
         if (STATE.viewMode !== 'walk') setViewMode('walk');
-        if (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh) standUpFromStool();
+        standUpFromStool();
         if (poolState.active) exitPoolGame();
         walkCtrl.pos.set(tx, getSnowHeight(tx, tz) + walkCtrl.eyeHeight, tz);
         AudioEngine.playMagicChime();
@@ -12950,13 +13336,23 @@
         document.getElementById('pool-power-val').textContent = `${v}%`;
       });
       document.getElementById('pool-shoot-btn').addEventListener('click', () => {
+        if (poolState.ballInHand) { showToast('请先点击台面放置母球！', 1300); return; }
         if (isPoolMoving()) { showToast('等待球停稳后再出杆哦！', 1200); return; }
         const spd = 2.6 + poolState.power * 8.6;
         shootPoolCue(Math.cos(poolState.aimAngle) * spd, Math.sin(poolState.aimAngle) * spd, false);
       });
+      const poolCamBtn = document.getElementById('pool-cam-btn');
+      if (poolCamBtn) {
+        poolCamBtn.addEventListener('click', () => {
+          poolState.camMode = poolState.camMode === 'top' ? 'low' : 'top';
+          poolCamBtn.textContent = poolState.camMode === 'top' ? '低视角瞄准' : '全景俯视';
+          poolCamBtn.classList.toggle('active', poolState.camMode === 'low');
+          showToast(poolState.camMode === 'top' ? '已切换：无死角全景俯视视角' : '已切换：贴台低视角精准瞄准', 1400);
+        });
+      }
       document.getElementById('pool-reset-btn').addEventListener('click', () => {
         resetPoolRack(false);
-        showToast('已重新摆好 15 颗台球！');
+        showToast('已按标准八球阵型重新摆好 15 颗台球！');
       });
       document.getElementById('pool-exit-btn').addEventListener('click', exitPoolGame);
 
@@ -13857,12 +14253,19 @@
             document.getElementById('pool-power-slider').value = pct;
             document.getElementById('pool-power-val').textContent = `${pct}%`;
           }
-          const compactPool = isMobile || window.innerHeight < 560;
-          const pCamY = poolY + (compactPool ? 7.55 : 6.35);
-          const pCamZ = POOL_Z + (compactPool ? 2.15 : 2.45);
-          const pLookZ = POOL_Z + (compactPool ? 0.44 : 0);
-          camera.position.lerp(new THREE.Vector3(POOL_X, pCamY, pCamZ), 0.12);
-          camera.lookAt(POOL_X, poolY + PT_H, pLookZ);
+          if (poolState.camMode === 'low') {
+            const cue = poolBalls[0];
+            const dx = Math.cos(poolState.aimAngle), dz = Math.sin(poolState.aimAngle);
+            const targetCamPos = new THREE.Vector3(POOL_X + cue.x - dx * 1.65, poolY + PT_H + 0.78, POOL_Z + cue.z - dz * 1.65);
+            camera.position.lerp(targetCamPos, 0.14);
+            camera.lookAt(POOL_X + cue.x + dx * 1.25, poolY + PT_H + BALL_R, POOL_Z + cue.z + dz * 1.25);
+          } else {
+            const compactPool = isMobile || window.innerHeight < 560;
+            const pCamY = poolY + (compactPool ? 6.95 : 5.75);
+            const pCamZ = POOL_Z + 0.52;
+            camera.position.lerp(new THREE.Vector3(POOL_X, pCamY, pCamZ), 0.14);
+            camera.lookAt(POOL_X, poolY + PT_H, POOL_Z);
+          }
         } else if (STATE.viewMode === 'orbit') {
           if (STATE.autoOrbit && activePointers.size === 0) camCtrl.desiredTheta += dt * 0.14;
           camCtrl.theta += (camCtrl.desiredTheta - camCtrl.theta) * 0.08;
@@ -13887,11 +14290,11 @@
           }
 
           const inputMag = Math.hypot(moveF, moveR);
-          if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower)) {
+          if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum)) {
             standUpFromStool();
           }
           const onIceRinkNow = (Math.abs(walkCtrl.pos.x - RINK_X) < (RINK_W * 0.5 - 0.6) && Math.abs(walkCtrl.pos.z - RINK_Z) < (RINK_D * 0.5 - 0.6));
-          if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inBumperCar) {
+          if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar) {
             if (onIceRinkNow) {
               // Smooth low-friction ice skating glide + sparkle trail!
               const spd = 6.8 * STATE.walkSpeedMult;
@@ -13971,6 +14374,7 @@
               }
               for (let bi = 0; bi < BOX_COLLIDERS.length; bi++) {
                 const b = BOX_COLLIDERS[bi];
+                if (b.disabled) continue;
                 const dx = walkCtrl.pos.x - b.x, dz = walkCtrl.pos.z - b.z;
                 const limX = b.hx + 0.42, limZ = b.hz + 0.42;
                 if (Math.abs(dx) < limX && Math.abs(dz) < limZ) {
@@ -15225,6 +15629,70 @@
           }
         }
 
+        // ---- CONVENIENCE STORE FLIP-UP FLAP DOOR & GATE ANIMATION ----
+        if (typeof stFlapPivot !== 'undefined') {
+          const targetFlap = STATE.storeFlapOpen ? 1 : 0;
+          STATE.storeFlapProgress += (targetFlap - STATE.storeFlapProgress) * Math.min(1, dt * 8.0);
+          stFlapPivot.rotation.z = STATE.storeFlapProgress * 1.48;
+          stGatePivot.rotation.y = -STATE.storeFlapProgress * 1.52;
+        }
+
+        // ---- REALISTIC SPARKLER STREAK & SMOKE PARTICLE POOL ----
+        if (!window._sparklerPool) {
+          window._sparklerPool = [];
+          window._sparklerSmoke = [];
+          window._sparkGeo = new THREE.CylinderGeometry(0.0032, 0.0014, 0.095, 4);
+          window._sparkUp = new THREE.Vector3(0, 1, 0);
+          window._sparkCols = [0xffffff, 0xfff8dc, 0xfde047, 0xfbbf24, 0xfb923c];
+        }
+        const spPool = window._sparklerPool;
+        const spSmk = window._sparklerSmoke;
+        const spawnSparklerStreak = (origin, speedScale, isBranch) => {
+          if (spPool.length > 160) return;
+          const col = window._sparkCols[Math.floor(Math.random() * window._sparkCols.length)];
+          const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, depthWrite: false });
+          const m = new THREE.Mesh(window._sparkGeo, mat);
+          m.position.copy(origin);
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          const spd = (isBranch ? (1.1 + Math.random() * 1.9) : (2.0 + Math.random() * 3.4)) * (speedScale || 1.0);
+          const vx = Math.sin(ph) * Math.cos(th) * spd;
+          const vy = Math.cos(ph) * spd + (isBranch ? 0.35 : 0.75);
+          const vz = Math.sin(ph) * Math.sin(th) * spd;
+          m.scale.set(1, isBranch ? 0.65 : (0.7 + Math.random() * 0.9), 1);
+          scene.add(m);
+          spPool.push({ mesh: m, mat, vel: new THREE.Vector3(vx, vy, vz), life: isBranch ? (0.14 + Math.random() * 0.14) : (0.24 + Math.random() * 0.28), maxLife: isBranch ? 0.26 : 0.46, canBranch: !isBranch && Math.random() < 0.26 });
+        };
+        for (let si = spPool.length - 1; si >= 0; si--) {
+          const p = spPool[si];
+          p.life -= dt;
+          if (p.life <= 0) {
+            scene.remove(p.mesh); p.mat.dispose(); spPool.splice(si, 1); continue;
+          }
+          p.vel.y -= 6.8 * dt;
+          p.vel.multiplyScalar(Math.pow(0.28, dt));
+          p.mesh.position.addScaledVector(p.vel, dt);
+          if (p.vel.lengthSq() > 0.001) {
+            p.mesh.quaternion.setFromUnitVectors(window._sparkUp, p.vel.clone().normalize());
+          }
+          const lf = Math.max(0, p.life / p.maxLife);
+          p.mat.opacity = Math.min(1, lf * 1.5);
+          if (p.canBranch && lf < 0.42) {
+            p.canBranch = false;
+            spawnSparklerStreak(p.mesh.position, 0.75, true);
+            spawnSparklerStreak(p.mesh.position, 0.75, true);
+          }
+        }
+        for (let smi = spSmk.length - 1; smi >= 0; smi--) {
+          const sm = spSmk[smi];
+          sm.life -= dt;
+          if (sm.life <= 0) { scene.remove(sm.sp); sm.mat.dispose(); spSmk.splice(smi, 1); continue; }
+          sm.sp.position.y += 0.42 * dt;
+          sm.sp.position.x += sm.driftX * dt;
+          sm.sp.scale.addScalar(0.32 * dt);
+          sm.mat.opacity = (sm.life / sm.maxLife) * 0.2;
+        }
+
         // ---- UNIFIED HANDHELD PROP POSITIONING & 3D ACTION ANIMATIONS ----
         if (handheldState.type && handheldState.mesh && STATE.viewMode === 'walk' && !hauntedState.active && !photoState.active && !poolState.active) {
           handheldRoot.visible = true;
@@ -15234,11 +15702,29 @@
             const u = Math.min(1, handheldState.animT / handheldState.animDur);
             const wave = Math.sin(u * Math.PI);
             if (handheldState.type === 'vending' && handheldState.subId === 'sparkler') {
-              animLift = wave * 0.14;
-              animTiltZ = Math.sin(u * Math.PI * 5) * 0.55;
-              if (Math.random() < 0.65) {
-                const spW = new THREE.Vector3(); handheldRoot.getWorldPosition(spW);
-                spawnSparkBurst(spW, 0xfde047, 3);
+              // Gentle graceful wave while burning down over 6 seconds
+              animLift = 0.08 + Math.sin(handheldState.animT * 3.2) * 0.035;
+              animTiltZ = Math.sin(handheldState.animT * 2.6) * 0.28;
+              animTiltX = 0.18 + Math.cos(handheldState.animT * 2.1) * 0.08;
+              const sref = handheldState.mesh.userData && handheldState.mesh.userData.sparklerRefs;
+              if (sref) {
+                const rem = Math.max(0.01, 1 - u);
+                sref.coatMesh.scale.y = rem;
+                sref.burnTipGroup.visible = true;
+                sref.burnTipGroup.position.y = sref.baseCoatY + sref.coatLen * rem;
+                const pulse = 0.85 + Math.random() * 0.55;
+                sref.flareSprite.scale.set(0.28 * pulse, 0.28 * pulse, 1);
+                sref.light.intensity = (1.6 + Math.random() * 1.1) * Math.min(1, (1 - u) * 8);
+                const tipW = new THREE.Vector3();
+                sref.burnTipGroup.getWorldPosition(tipW);
+                const emitCount = isMobile ? 3 : 6;
+                for (let ek = 0; ek < emitCount; ek++) spawnSparklerStreak(tipW, 1.0, false);
+                if (Math.random() < 0.28 && spSmk.length < 24) {
+                  const smMat = new THREE.SpriteMaterial({ map: glowTexSoft, color: 0xe2e8f0, transparent: true, opacity: 0.2, depthWrite: false });
+                  const smSp = new THREE.Sprite(smMat); smSp.position.copy(tipW); smSp.scale.set(0.14, 0.14, 1);
+                  scene.add(smSp);
+                  spSmk.push({ sp: smSp, mat: smMat, life: 0.85, maxLife: 0.85, driftX: (Math.random() - 0.5) * 0.22 });
+                }
               }
             } else if (handheldState.type === 'vending' && handheldState.subId === 'gacha_ball') {
               animLift = wave * 0.2;

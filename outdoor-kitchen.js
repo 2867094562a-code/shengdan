@@ -16,6 +16,15 @@
     heat:['煮到起泡','stir',2.34,1,.49,.79], garnish:['摆上配菜','place',1.44,2,.34,.79],
     roll:['压实卷起','press',1.78,2,.36,.77]
   };
+  const stepSequence = (steps) => steps.split(' ').map((step) => workSteps[step]);
+  const kitchenPrep = {
+    tomato_stew: stepSequence('dice simmer'),
+    pumpkin_soup: stepSequence('steam crush emulsify'),
+    berry_pie: stepSequence('knead layer'),
+    blueberry_pie: stepSequence('crush simmer glaze'),
+    spiced_punch: stepSequence('slice season infuse strain'),
+    veggie_stew: stepSequence('slice dice sear')
+  };
   const newRecipes = [
     ['pepper_skewer','彩椒茄子烤串',['pepper','eggplant'],'plate',0xa24829,'dice skewer sear season'],
     ['potato_rosti','洋葱土豆煎饼',['potato','onion'],'plate',0xc88b40,'grate emulsify flip garnish'],
@@ -28,7 +37,7 @@
     ['cherry_glazed_peach','樱桃蜜桃烤盏',['cherry','peach'],'plate',0xe69d68,'slice infuse glaze bake'],
     ['watermelon_toast','西瓜草莓脆吐司',['watermelon','strawberry'],'plate',0xe2575f,'toast crush simmer layer']
   ].map(([id,name,ing,kind,color,steps]) => ({
-    id,name,ing,kind,color,steps:steps.split(' ').map((step) => workSteps[step])
+    id,name,ing,kind,color,steps:stepSequence(steps)
   }));
 
   function makeOutdoorKitchenRig(root) {
@@ -151,8 +160,8 @@
       let pour = 0, ladleVisible = true, fillsLadle = false;
       tip.copy(idleTip);
       hand.copy(idleHand);
-      const solidDish = state.recipe.steps && ['plate', 'pie'].includes(state.recipe.kind);
-      board.visible = !!state.recipe.steps;
+      const solidDish = ['plate', 'pie'].includes(state.recipe.kind);
+      board.visible = state.phase === 'recipe' || !!state.recipe.steps || (solidDish && state.phase === 'ladle');
       tools.visible = false;
       spoon.visible = true;
       tongs.visible = false;
@@ -185,7 +194,7 @@
         hand.set(tip.x + 0.12, tip.y + 0.31 - travel * 0.20, tip.z + 0.44).lerp(idleHand, retract);
         pour = solidDish ? 0 : blend(u, 0.64, 0.72) * (1 - blend(u, 0.79, 0.86));
         fillsLadle = u >= 0.31 && u <= 0.78;
-      } else if (state.animation && state.recipe.steps) {
+      } else if (state.animation && state.workflow) {
         const action = state.animation;
         const work = blend(u, 0, 0.23) * (1 - blend(u, 0.79, 1));
         const atPot = action === 'cover' || action === 'flip';
@@ -244,4 +253,5 @@
 
   SnowVillageFestival.makeOutdoorKitchenRig = makeOutdoorKitchenRig;
   SnowVillageFestival.kitchenWorkshopRecipes = newRecipes;
+  SnowVillageFestival.kitchenPrep = kitchenPrep;
 })();

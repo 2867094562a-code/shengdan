@@ -14890,7 +14890,10 @@
           card.appendChild(title);
           const ingredientText = recipe.ing.map((id) => `${cropById.get(id).name} ${kitchenSave.pantry[id] || 0}/1`).join('、');
           boxText(card, 'p', ingredientText + (kitchenSave.cooked[recipe.id] ? ' · 已收入菜谱' : ''));
-          if (recipe.steps) boxText(card, 'p', recipe.steps.map(([label]) => label).join(' → '));
+          const steps = recipe.steps || SnowVillageFestival.kitchenPrep[recipe.id];
+          const instructions = steps.map(([label]) => label);
+          if (recipe.target) instructions.push('控温', '关火');
+          boxText(card, 'p', instructions.join(' → '));
           const row = document.createElement('div');
           row.className = 'festival-row';
           const start = boxText(row, 'button', '用鲜采食材');
@@ -14933,8 +14936,9 @@
         switchFestivalDialog(kitchenModal, false);
         outdoorKitchen.setActive(true);
         kitchenWorkbench.hidden = false;
+        const workflow = recipe.steps || SnowVillageFestival.kitchenPrep[recipe.id];
         kitchenActive = {
-          recipe, fresh, phase: recipe.steps ? 'recipe' : 'heat', value: 0, phaseTime: 0, animTime: 0,
+          recipe, fresh, workflow, phase: 'recipe', value: 0, phaseTime: 0, animTime: 0,
           animDuration: 0, animation: '', heatStatus: '', stirs: [false, false], failedStirs: 0,
           step: 0, repetitions: 0, misses: 0, hotStep: false
         };
@@ -14950,25 +14954,30 @@
         kitchenShut.disabled = false;
         kitchenStir.disabled = false;
         document.getElementById('kitchen-cooking-name').textContent = recipe.name;
-        document.getElementById('kitchen-heat-instructions').textContent = recipe.steps
-          ? '指针进入金框时完成当前步骤。可点击按钮，或按 1 操作、按 3 装盘。'
-          : '看准时机搅拌，在金框关火，待余温稳定后装盘。';
+        document.getElementById('kitchen-heat-instructions').textContent =
+          '指针进入金框时完成当前步骤。可点击按钮，或按 1 操作、按 3 装盘。';
         kitchenDishPreview.dataset.kind = recipe.kind;
         kitchenDishPreview.style.setProperty('--dish', `#${recipe.color.toString(16).padStart(6, '0')}`);
-        if (recipe.steps) {
-          kitchenShut.hidden = true;
-          kitchenHeat.dataset.stage = 'heat';
-          updateWorkshopRecipe(kitchenActive, 0);
-          kitchenStir.focus({ preventScroll: true });
-          return;
-        }
+        kitchenShut.hidden = true;
+        kitchenHeat.dataset.stage = 'heat';
+        updateWorkshopRecipe(kitchenActive, 0);
+        kitchenStir.focus({ preventScroll: true });
+      }
+      function startKitchenSimmer(state) {
+        state.phase = 'heat';
+        state.phaseTime = 0;
+        state.value = 0;
+        state.animation = '';
+        state.hotStep = false;
         kitchenShut.hidden = false;
-        const [low, high] = recipe.target;
+        kitchenStir.textContent = '搅拌';
+        const [low, high] = state.recipe.target;
         kitchenZone.style.left = `${(low - 0.046) * 100}%`;
         kitchenZone.style.width = `${(high - low) * 100}%`;
         kitchenNeedle.style.left = '0%';
-        kitchenStatus.textContent = '火已点燃。提示出现时搅拌，指针进金框时关火。';
-        kitchenStir.focus({ preventScroll: true });
+        kitchenHeat.classList.remove('stir-window');
+        document.getElementById('kitchen-heat-instructions').textContent = '看准时机搅拌，在金框关火，待余温稳定后装盘。';
+        noticeKitchen(state, '备料完成 · 火已点燃');
       }
       const stirWindows = [[0.16, 0.34], [0.40, 0.56]];
       function currentStirWindow(heating) {
@@ -14991,8 +15000,12 @@
       }
       function updateWorkshopRecipe(state, dt) {
         if (state.animTime < state.animDuration) return;
+        if (state.step >= state.workflow.length) {
+          startKitchenSimmer(state);
+          return;
+        }
         state.animation = '';
-        const [label, , seconds, times, low, high] = state.recipe.steps[state.step];
+        const [label, , seconds, times, low, high] = state.workflow[state.step];
         state.hotStep = ['翻面','煎至焦边','合盖蒸熟','烤至金黄','烘出香气','低温收汁','小火浸煮','煮到起泡'].includes(label);
         const margin = state.fresh ? 0 : 0.073;
         state.value = Math.min(1, state.value + dt / (seconds * (state.fresh ? 1 : 1.14)));
@@ -15006,7 +15019,7 @@
         const percent = Math.round(state.value * 100);
         kitchenMeter.value = percent;
         kitchenNeedle.style.left = percent + '%';
-        noticeKitchen(state, (state.step + 1) + '/' + state.recipe.steps.length + ' · ' + label + ' ' +
+        noticeKitchen(state, (state.step + 1) + '/' + state.workflow.length + ' · ' + label + ' ' +
           state.repetitions + '/' + times + (ready ? ' · 现在操作' : state.value > high + margin ? ' · 等待下一次' : ' · 等指针进入金框'));
         if (state.value >= 1) {
           if (state.hotStep && state.fresh && ++state.misses >= 3) {
@@ -15019,7 +15032,7 @@
 
       function applyWorkshopStep(state) {
         if (state.animTime < state.animDuration) return;
-        const [label, motion, , times, low, high] = state.recipe.steps[state.step];
+        const [label, motion, , times, low, high] = state.workflow[state.step];
         const margin = state.fresh ? 0 : 0.073;
         if (state.value < low - margin || state.value > high + margin) {
           state.misses++;
@@ -15036,7 +15049,7 @@
         if (state.repetitions < times) return;
         state.step++;
         state.repetitions = 0;
-        if (state.step < state.recipe.steps.length) return;
+        if (state.step < state.workflow.length || state.recipe.target) return;
         state.phase = 'serve';
         state.phaseTime = -state.animDuration;
         state.hotStep = false;
@@ -15158,8 +15171,8 @@
         if (!kitchenActive || kitchenActive.phase !== 'ladle') return;
         const { recipe, fresh, value, failedStirs, misses } = kitchenActive;
         const stirs = kitchenStirCount(kitchenActive);
-        const perfect = recipe.steps ? !misses : stirs === 2 && !failedStirs &&
-          Math.abs(value - (recipe.target[0] + recipe.target[1]) / 2) < 0.069;
+        const perfect = !misses && (Boolean(recipe.steps) || (stirs === 2 && !failedStirs &&
+          Math.abs(value - (recipe.target[0] + recipe.target[1]) / 2) < 0.069));
         if (fresh && !hasKitchenIngredients(recipe)) {
           failKitchen('菜篮缺少这道菜的食材。');
           return;

@@ -413,3 +413,62 @@ body.kitchen-cooking .chat-panel { display: none !important; }
 }
 
 body.driving-village .walk-hint-pill { display: none !important; }
+
+#drop-ride-hud {
+  top: max(95px, calc(78px + var(--safe-top)));
+  min-width: 140px;
+  gap: 3px;
+}
+#drop-ride-hud[hidden], #bbq-seasonings[hidden] { display: none; }
+#drop-phase-label { font-weight: 800; }
+#drop-stat-label { display: block; margin-top: 3px; color: #d5edff; font-size: .78rem; }
+
+#handheld-hud.bbq-seasoning-ready {
+  align-items: stretch;
+  border-radius: 15px;
+  flex-direction: column;
+}
+#bbq-seasonings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+#bbq-seasonings .chip-btn {
+  min-width: 0 !important;
+  padding-inline: 4px;
+  min-height: 34px;
+}
+#bbq-seasonings .chip-btn[aria-pressed="true"] {
+  background: #553620;
+  color: #ffdc98;
+  opacity: .82;
+}
+body.show-touch-ui #bbq-seasonings .chip-btn { min-height: 44px; }
+body.show-touch-ui #handheld-hud.touch-food.bbq-seasoning-ready {
+  top: max(100px, calc(51dvh - 151px));
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  body.show-touch-ui #handheld-hud.touch-food.bbq-seasoning-ready { top: max(58px, calc(var(--safe-top) + 52px)); }
+}
+
+#space-speed-fx {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  z-index: 20;
+  background: radial-gradient(ellipse at center, transparent 39%, #1b64bb15 68%, #86cfff74 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  #space-speed-fx { display: none; }
+}
+
+#santa-flight-btn {
+  position: fixed;
+  z-index: 44;
+  left: 50%;
+  bottom: calc(122px + var(--safe-bottom));
+  min-height: 44px;
+  padding: 8px 16px;
+  border-color: #f7c366;
+  background: #a7343d;
+  color: #fff0ca;
+  transform: translateX(-50%);
+}
+#santa-flight-btn[hidden], body.hud-hidden #santa-flight-btn { display: none; }

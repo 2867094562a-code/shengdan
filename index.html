@@ -2774,6 +2774,7 @@
       <span id="handheld-label" role="status"></span>
       <progress id="handheld-remaining" aria-label="剩余份量" max="5" value="5"></progress>
     </div>
+    <div id="bbq-seasonings" aria-label="烧烤调料" hidden></div>
     <div class="handheld-actions">
       <button class="chip-btn" id="handheld-use-btn" type="button">使用</button>
       <button class="chip-btn" id="handheld-stow-btn" type="button">收起</button>
@@ -2863,6 +2864,26 @@
       <p class="festival-key-label">A/D 或方向键转向 · W 加速 · S 刹车 · 空格起跳 · 空中再按空格或 X 空翻 · V 切视角</p>
       <p class="festival-touch-label">按住方向键转向，右侧加速或刹车，到跳台点起跳，腾空后再点空翻。</p>
     </section>
+  </div>
+  <div class="festival-dialog" id="drop-mode-modal" role="dialog" aria-modal="true" aria-labelledby="drop-mode-title" hidden>
+    <section class="festival-card">
+      <header><h2 id="drop-mode-title">选择跳楼机模式</h2><button id="drop-close-btn" type="button">关闭</button></header>
+      <div class="festival-grid">
+        <article class="festival-menu-item">
+          <h3>极光跳楼机</h3><p>登上 38 米高塔，感受自由落体，落地前平稳减速。</p>
+          <button id="drop-classic-btn" type="button">常规候车</button>
+        </article>
+        <article class="festival-menu-item">
+          <h3>太空弹射</h3><p>高速升到 1,280 米，穿过云带，在星空里短暂停留。</p>
+          <button id="drop-space-btn" class="festival-primary" type="button">太空候车</button>
+        </article>
+      </div>
+    </section>
+  </div>
+  <button id="santa-flight-btn" class="chip-btn" type="button" hidden>扮圣诞老人起飞</button>
+  <div id="space-speed-fx" aria-hidden="true"></div>
+  <div id="drop-ride-hud" class="festival-hud" hidden>
+    <span id="drop-phase-label" role="status"></span><span id="drop-stat-label"></span>
   </div>
   <div id="ski-speed-effects" aria-hidden="true"></div>
   <div id="ski-hud" class="festival-hud" hidden>
@@ -3616,6 +3637,7 @@
   <script src="./winter-ski.js"></script>
   <script src="./ski-party.js"></script>
   <script src="./outdoor-kitchen.js"></script>
+  <script src="./drop-space.js"></script>
   <script>
     (function () {
       'use strict';
@@ -4348,12 +4370,24 @@
           'https://raw.githubusercontent.com/mikhailgarayev/imgs/main/hohoho.mp3'
         ],
 
-        playSantaHoHoHo() {
+        santaVoice: null,
+        stopSantaVoice(kind) {
+          const voice = this.santaVoice;
+          if (!voice || (kind && voice.kind !== kind)) return;
+          this.santaVoice = null;
+          if (voice.audio) voice.audio.pause();
+          if (voice.speech) window.speechSynthesis.cancel();
+        },
+        playSantaHoHoHo(kind = 'npc') {
           if (!STATE.sfxEnabled) return;
           const vol = Math.max(0, Math.min(1, STATE.santaVol !== undefined ? STATE.santaVol : 0.85));
           if (vol <= 0.001) return;
+          this.stopSantaVoice();
+          const voice = { kind, audio: null, speech: null };
+          this.santaVoice = voice;
           this.playJingle();
           const tryUrl = (idx) => {
+            if (this.santaVoice !== voice) return;
             if (idx >= this.santaAudioUrls.length) {
               if ('speechSynthesis' in window) {
                 try {
@@ -4362,6 +4396,8 @@
                   u.pitch = 0.55;
                   u.rate = 0.85;
                   u.volume = vol;
+                  voice.speech = u;
+                  u.onend = () => { if (this.santaVoice === voice) this.santaVoice = null; };
                   window.speechSynthesis.speak(u);
                 } catch (e) {}
               }
@@ -4369,7 +4405,9 @@
             }
             try {
               const audio = new Audio(this.santaAudioUrls[idx]);
+              voice.audio = audio;
               audio.volume = vol;
+              audio.addEventListener('ended', () => { if (this.santaVoice === voice) this.santaVoice = null; }, { once: true });
               const p = audio.play();
               if (p && p.catch) p.catch(() => tryUrl(idx + 1));
             } catch (e) {
@@ -8065,16 +8103,37 @@
       support.frustumCulled = false;
       coasterGroup.add(support);
 
-      // Grand Illuminated Coaster Station with Festive Canopy Roof
-      const stDeck = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.48, 5.2), innerFloorMat);
-      stDeck.position.set(-18, 0.24, 12);
-      const stRoof = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.2, 5.6), new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.6 }));
-      stRoof.position.set(-18, 3.65, 12);
-      [[-21.8, 9.8], [-14.2, 9.8], [-21.8, 14.2], [-14.2, 14.2]].forEach(([px, pz]) => {
-        const stCol = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.4, 8), beamMat);
-        stCol.position.set(px, 1.9, pz);
-        coasterGroup.add(stCol);
-      });
+      // The canopy covers the passenger platform beside the station track.
+      const coasterStation = { x: -23.0, z: 17.45, entranceZ: 23.35, wide: 8.2, deep: 4.2 };
+      const stationGroup = new THREE.Group();
+      stationGroup.name = 'Coaster passenger platform';
+      stationGroup.position.set(coasterStation.x, 0, coasterStation.z);
+      coasterGroup.add(stationGroup);
+      const stDeck = new THREE.Mesh(new THREE.BoxGeometry(coasterStation.wide, 0.36, coasterStation.deep), innerFloorMat);
+      stDeck.position.y = 0.18;
+      const stRoof = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.20, 4.5),
+        new THREE.MeshStandardMaterial({ map: candyStripeTex, roughness: 0.64 }));
+      stRoof.position.y = 3.41;
+      stationGroup.add(stDeck, stRoof);
+      const postGeometry = new THREE.CylinderGeometry(0.105, 0.12, 2.96, 8);
+      for (const x of [-3.82, 3.82]) {
+        for (const z of [-1.87, 1.87]) {
+          const post = new THREE.Mesh(postGeometry, beamMat);
+          post.position.set(x, 1.84, z);
+          stationGroup.add(post);
+          COLLIDERS.push({ x: COASTER_X + coasterStation.x + x, z: COASTER_Z + coasterStation.z + z, r: 0.13, exact: true });
+        }
+      }
+      const stStep = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.18, 0.54), innerFloorMat);
+      stStep.position.set(0, 0.09, 2.33);
+      stationGroup.add(stStep);
+      const trackSideRail = new THREE.Mesh(new THREE.BoxGeometry(7.78, 0.10, 0.12), fwGoldMat);
+      trackSideRail.position.set(0, 1.11, -2.01);
+      stationGroup.add(trackSideRail);
+      addBoxCollider(COASTER_X + coasterStation.x, COASTER_Z + coasterStation.z - 2.01, 7.78, 0.16);
+      const stFond = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.035, 0.10), fwGoldMat);
+      stFond.position.set(0, 0.381, 1.44);
+      stationGroup.add(stFond);
       // Glowing Chase-Light Beacons lining the entire 30m Hypercoaster Track!
       const railLightPos = new Float32Array(72 * 3);
       const railLightCol = new Float32Array(72 * 3);
@@ -8093,11 +8152,31 @@
       })));
 
       const stSign = createMountedSign('雪夜双落差过山车', `${Math.round(coasterLength)} 米双轨 · 按 V 切视角`, 3.8, 0.88, 'back');
-      stSign.position.set(-18, 3.15, 14.95);
-      const stHit = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.6, 5.6), new THREE.MeshBasicMaterial({ visible: false }));
-      stHit.position.set(-18, 1.8, 12); stHit.userData = { type: 'roller_coaster' };
-      coasterGroup.add(stDeck, stRoof, stSign, stHit);
+      stSign.position.set(0, 2.98, 2.24);
+      const stHit = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.1, 4.2), new THREE.MeshBasicMaterial({ visible: false }));
+      stHit.position.set(0, 1.60, 0); stHit.userData = { type: 'roller_coaster' };
+      stationGroup.add(stSign, stHit);
       interactables.push(stHit);
+      stationGroup.updateWorldMatrix(true, true);
+      const stationCameraSolids = stationGroup.children.filter((part) => part !== stHit && part.isMesh && part !== stDeck)
+        .map((part) => new THREE.Box3().setFromObject(part).expandByScalar(0.17));
+      const stationCameraRay = new THREE.Ray();
+      const stationCameraHit = new THREE.Vector3();
+      function stationCameraFraction(x, y, z, lookX, lookY, lookZ) {
+        if (Math.abs(lookX - COASTER_X - coasterStation.x) > 15 || Math.abs(lookZ - COASTER_Z - coasterStation.z) > 14) return 1;
+        stationCameraRay.origin.set(lookX, lookY, lookZ);
+        const direction = stationCameraRay.direction.set(x - lookX, y - lookY, z - lookZ);
+        const length = direction.length();
+        if (length < 0.001) return 1;
+        direction.multiplyScalar(1 / length);
+        let best = length;
+        for (const box of stationCameraSolids) {
+          if (stationCameraRay.intersectBox(box, stationCameraHit)) {
+            best = Math.min(best, stationCameraHit.distanceTo(stationCameraRay.origin) - 0.14);
+          }
+        }
+        return THREE.MathUtils.clamp(best / length, 0.10, 1);
+      }
 
       // 5 Deluxe Sleigh-Style Coaster Cars (Windshield, Safety Bar, Velvet Seat, Star Headlight!)
       const coasterCars = [];
@@ -8389,24 +8468,227 @@
       dtBeacon.position.y = 39.2; dtBeacon.scale.set(7.5, 7.5, 1);
       dropGroup.add(dtCrown, dtBeacon);
 
+      const dropBaseHeight = 1.05;
+      const spacePad = { x: DROP_X + 7.4, z: DROP_Z - 2.6 };
+      const spacePadY = getSnowHeight(spacePad.x, spacePad.z);
+      const dropGravity = 9.81;
+      function makeDropProfile(peak, brakeHeight, lift, hold, offset) {
+        const load = 5.2;
+        const fall = Math.sqrt(2 * (peak - brakeHeight) / dropGravity);
+        const brakeSpeed = dropGravity * fall;
+        const brake = 2 * (brakeHeight - dropBaseHeight) / brakeSpeed;
+        return { peak, brakeHeight, load, lift, hold, fall, brakeSpeed, brake, cycle: load + lift + hold + fall + brake, offset };
+      }
+      const dropProfiles = {
+        classic: makeDropProfile(35.2, 12.0, 10.7, 2.25, 0),
+        space: makeDropProfile(1280, 259, 7.8, 2.8, 3.7)
+      };
+      const dropRiderPosition = new THREE.Vector3();
+      const dropRide = { waiting: false, exitRequested: false, seat: 6, mode: 'classic', previousPhase: '', previousCamera: false };
+      const dropHud = document.getElementById('drop-ride-hud');
+      const spaceSpeedFx = document.getElementById('space-speed-fx');
+      const updateSpaceView = SnowVillageFestival.makeSpaceView(scene, spacePad.x, spacePad.z);
+      const dropModeModal = document.getElementById('drop-mode-modal');
+      const dropPhaseLabel = document.getElementById('drop-phase-label');
+      const dropStatLabel = document.getElementById('drop-stat-label');
+      const dropPhaseNames = { load: '站台停靠', lift: '上升', hold: '顶端停留', fall: '自由落体', brake: '减速回站' };
+      function dropMotion(time, mode = 'classic') {
+        const profile = dropProfiles[mode] || dropProfiles.classic;
+        const { peak, brakeHeight, load, lift, hold, fall, brakeSpeed, brake, cycle, offset } = profile;
+        let t = THREE.MathUtils.euclideanModulo(time + offset, cycle);
+        if (t < load) return { phase: 'load', height: dropBaseHeight, velocity: 0, remaining: load - t };
+        t -= load;
+        if (t < lift) {
+          const u = t / lift;
+          const travel = peak - dropBaseHeight;
+          return { phase: 'lift', height: dropBaseHeight + travel * u * u * (3 - 2 * u),
+            velocity: travel * 6 * u * (1 - u) / lift, remaining: cycle - load - t };
+        }
+        t -= lift;
+        if (t < hold) return { phase: 'hold', height: peak, velocity: 0, remaining: hold + fall + brake - t };
+        t -= hold;
+        if (t < fall) return { phase: 'fall', height: peak - dropGravity * t * t / 2,
+          velocity: -dropGravity * t, remaining: fall + brake - t };
+        const u = THREE.MathUtils.clamp((t - fall) / brake, 0, 1);
+        return { phase: 'brake', height: brakeHeight - brakeSpeed * brake * (u - u ** 3 + u ** 4 / 2),
+          velocity: -brakeSpeed * (1 - u * u * (3 - 2 * u)), remaining: brake * (1 - u) };
+      }
       const dropCarriage = new THREE.Group();
-      dropCarriage.position.y = 2.2;
+      dropCarriage.position.y = dropBaseHeight;
+      function currentDropCarriage() { return dropRide.mode === 'space' ? spaceDropCarriage : dropCarriage; }
+      function dropSeatPoint(height, target, seat = dropRide.seat) {
+        const angle = seat * Math.PI / 4;
+        return currentDropCarriage().localToWorld(target.set(Math.cos(angle) * 2.55, height, -Math.sin(angle) * 2.55));
+      }
+      function dropNearby() {
+        return Math.hypot(walkCtrl.pos.x - DROP_X, walkCtrl.pos.z - DROP_Z) <= 10.5 ||
+          Math.hypot(walkCtrl.pos.x - spacePad.x, walkCtrl.pos.z - spacePad.z) <= 10.5;
+      }
+      function openDropModes() {
+        if (STATE.inDropTower || dropRide.waiting) { requestDropExit(); return; }
+        if (STATE.viewMode === 'walk' && !dropNearby()) { showToast('走近跳楼机站台再候车', 1600); return; }
+        releaseControlsForModal();
+        switchFestivalDialog(dropModeModal, true);
+        document.getElementById('drop-classic-btn').focus({ preventScroll: true });
+      }
+      function closeDropModes() { switchFestivalDialog(dropModeModal, false); }
+      document.getElementById('drop-close-btn').addEventListener('click', closeDropModes);
+      document.getElementById('drop-classic-btn').addEventListener('click', () => requestDropRide('classic'));
+      document.getElementById('drop-space-btn').addEventListener('click', () => requestDropRide('space'));
+      dropModeModal.addEventListener('click', (event) => { if (event.target === dropModeModal) closeDropModes(); });
+      function clearDropWait() {
+        if (!dropRide.waiting) return;
+        dropRide.waiting = false;
+        dropHud.hidden = true;
+        standUpBtn.classList.remove('show');
+      }
+      function boardDropRide() {
+        dropRide.waiting = dropRide.exitRequested = false;
+        dropRide.previousCamera = STATE.thirdPerson;
+        const ordered = [MP.myId, ...MP.remotes.keys()].sort();
+        dropRide.seat = (6 + ordered.indexOf(MP.myId)) % 8;
+        STATE.inDropTower = true;
+        walkCtrl.grounded = true;
+        walkCtrl.velY = 0;
+        const seatAngle = dropRide.seat * Math.PI / 4;
+        walkCtrl.yaw = seatAngle - Math.PI / 2;
+        walkCtrl.pitch = dropRide.mode === 'space' ? (STATE.thirdPerson ? -0.46 : -0.33)
+          : STATE.thirdPerson ? -0.24 : 0.06;
+        const carriage = currentDropCarriage();
+        carriage.position.y = dropBaseHeight;
+        carriage.updateWorldMatrix(true, false);
+        walkCtrl.pos.copy(dropSeatPoint(1.36, dropRiderPosition));
+        standUpText.textContent = '下车';
+        standUpBtn.classList.add('show');
+        AudioEngine.playMagicChime();
+        showToast('已就座 · 压杆扣紧，发车后可按 V 切视角', 2200);
+      }
+      function requestDropRide(mode) {
+        closeDropModes();
+        if (STATE.inDropTower || dropRide.waiting) { requestDropExit(); return; }
+        const fromOrbit = STATE.viewMode !== 'walk';
+        if (fromOrbit) setViewMode('walk');
+        standUpFromStool();
+        dropRide.mode = mode;
+        dropRide.previousPhase = '';
+        if (fromOrbit) {
+          const z = DROP_Z + 8;
+          walkCtrl.pos.set(DROP_X, getSnowHeight(DROP_X, z) + walkCtrl.eyeHeight, z);
+          walkCtrl.yaw = 0;
+        }
+        const state = dropMotion(Date.now() / 1000, mode);
+        if (state.phase === 'load' && state.remaining > 0.55) boardDropRide();
+        else {
+          dropRide.waiting = true;
+          standUpText.textContent = '取消候车';
+          standUpBtn.classList.add('show');
+          showToast(mode === 'space' ? '已排队，弹射舱回到站台后上车' : '已排队，吊舱停稳后上车', 1800);
+        }
+      }
+      function requestDropExit() {
+        if (dropRide.waiting) {
+          clearDropWait();
+          showToast('已取消候车', 1300);
+          return;
+        }
+        if (!STATE.inDropTower) return;
+        if (dropMotion(Date.now() / 1000, dropRide.mode).phase === 'load') standUpFromStool();
+        else if (!dropRide.exitRequested) {
+          dropRide.exitRequested = true;
+          standUpText.textContent = '落地后下车';
+          showToast('已登记，回到站台后下车', 1800);
+        }
+      }
+      function updateDropRide(time) {
+        const regular = dropMotion(time);
+        const launch = dropMotion(time, 'space');
+        dropCarriage.position.y = regular.height;
+        spaceDropCarriage.position.y = launch.height;
+        spaceDropCarriage.visible = launch.height < 560 || (STATE.inDropTower && dropRide.mode === 'space');
+        const motion = dropRide.mode === 'space' ? launch : regular;
+        spaceSpeedFx.style.opacity = STATE.inDropTower && dropRide.mode === 'space'
+          ? Math.min(0.82, Math.abs(motion.velocity) / 210) : 0;
+        if (dropRide.waiting) {
+          if (STATE.viewMode !== 'walk' || !dropNearby() || photoState.active || poolState.active || hauntedState.active) clearDropWait();
+          else if (!STATE.minimapOpen && kitchenModal.hidden && skiModal.hidden &&
+                   motion.phase === 'load' && motion.remaining > 0.55) boardDropRide();
+        }
+        if (STATE.inDropTower) {
+          if (motion.phase === 'load' && dropRide.exitRequested) standUpFromStool();
+          else {
+            currentDropCarriage().updateWorldMatrix(true, false);
+            walkCtrl.pos.copy(dropSeatPoint(1.36, dropRiderPosition));
+            if (motion.phase !== dropRide.previousPhase &&
+                (motion.phase === 'fall' || (dropRide.mode === 'space' && motion.phase === 'lift'))) AudioEngine.playDropWhoosh();
+            if (!dropRide.exitRequested) standUpText.textContent = motion.phase === 'load' ? '下车' : '落地后下车';
+          }
+        }
+        const watching = dropRide.waiting || STATE.inDropTower;
+        dropHud.hidden = !watching;
+        if (watching) {
+          const name = dropRide.mode === 'space' ? '太空弹射' : '极光跳楼机';
+          const phase = dropRide.mode === 'space' && motion.phase === 'hold' ? '星空停留'
+            : dropRide.mode === 'space' && motion.phase === 'lift' ? '高速升空' : dropPhaseNames[motion.phase];
+          const label = dropRide.waiting ? `${name} · 等待下一轮` : `${name} · ${phase}`;
+          if (dropPhaseLabel.textContent !== label) dropPhaseLabel.textContent = label;
+          const profile = dropProfiles[dropRide.mode];
+          const waitTime = motion.phase === 'load' ? profile.cycle - profile.load + motion.remaining : motion.remaining;
+          const detail = dropRide.waiting ? `约 ${Math.max(1, Math.ceil(waitTime))} 秒后上车`
+            : `${motion.height.toFixed(1)} 米 · ${Math.round(Math.abs(motion.velocity) * 3.6)} km/h${dropRide.exitRequested ? ' · 已预约下车' : ''}`;
+          if (detail !== dropStatLabel.textContent) dropStatLabel.textContent = detail;
+        }
+        dropRide.previousPhase = motion.phase;
+      }
       const dtRing = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.32, 10, 24), fwSteelRed);
       dtRing.rotation.x = Math.PI / 2;
       dropCarriage.add(dtRing);
-      for (let st = 0; st < 6; st++) {
-        const sa = (st / 6) * Math.PI * 2;
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.05, 0.65), stoolCushionMat);
-        seat.position.set(Math.cos(sa) * 2.45, 0.45, Math.sin(sa) * 2.45);
-        seat.rotation.y = -sa + Math.PI / 2;
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.08, 0.12), fwGoldMat);
-        bar.position.set(Math.cos(sa) * 2.82, 0.55, Math.sin(sa) * 2.82);
-        bar.rotation.y = -sa + Math.PI / 2;
-        dropCarriage.add(seat, bar);
+      const dropSeatGeo = new THREE.BoxGeometry(0.70, 0.17, 0.55);
+      const dropBackGeo = new THREE.BoxGeometry(0.66, 0.84, 0.14);
+      const dropBarGeo = new THREE.BoxGeometry(0.70, 0.08, 0.12);
+      for (let st = 0; st < 8; st++) {
+        const sa = st * Math.PI / 4;
+        const seat = new THREE.Mesh(dropSeatGeo, stoolCushionMat);
+        seat.position.set(Math.cos(sa) * 2.48, 0.25, -Math.sin(sa) * 2.48);
+        const back = new THREE.Mesh(dropBackGeo, stoolCushionMat);
+        back.position.set(Math.cos(sa) * 2.23, 0.66, -Math.sin(sa) * 2.23);
+        const bar = new THREE.Mesh(dropBarGeo, fwGoldMat);
+        bar.position.set(Math.cos(sa) * 2.80, 0.76, -Math.sin(sa) * 2.80);
+        seat.rotation.y = back.rotation.y = bar.rotation.y = sa + Math.PI / 2;
+        dropCarriage.add(seat, back, bar);
       }
       const dropFallback = dropCarriage.children.slice();
       loadGlbIntoGroup('models/drop_carriage.glb', dropCarriage, { hideFallback: dropFallback });
       dropGroup.add(dropCarriage);
+      const launchSite = new THREE.Group();
+      launchSite.position.set(spacePad.x, spacePadY, spacePad.z);
+      scene.add(launchSite);
+      const launchBase = new THREE.Mesh(new THREE.CylinderGeometry(3.48, 3.8, 0.45, 16), innerFloorMat);
+      launchBase.position.y = 0.225;
+      const launchRail = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.50, 68, 8), dtMat);
+      launchRail.position.y = 34;
+      const launchStrip = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 68, 7), dtNeonMat);
+      launchStrip.position.set(0.29, 34, 0);
+      const launchPadRing = new THREE.Mesh(new THREE.TorusGeometry(3.17, 0.075, 8, 32), dtNeonMat);
+      launchPadRing.position.y = 0.53;
+      launchPadRing.rotation.x = -Math.PI / 2;
+      const launchSign = createGroundedSign('太空弹射舱', '冲上星空 · 两种乘坐模式', 3.2, 0.76, 2.02);
+      launchSign.position.set(0, 0, 3.95);
+      launchSite.add(launchBase, launchRail, launchStrip, launchPadRing, launchSign);
+      const spaceDropCarriage = new THREE.Group();
+      spaceDropCarriage.name = 'Space launch capsule';
+      const boostRing = dtRing.clone();
+      boostRing.material = dtNeonMat;
+      const rocketBelly = new THREE.Mesh(new THREE.CylinderGeometry(2.52, 1.13, 0.46, 12), dtMat);
+      rocketBelly.position.y = -0.34;
+      spaceDropCarriage.add(boostRing, rocketBelly);
+      for (const part of dropFallback.slice(1)) spaceDropCarriage.add(part.clone());
+      launchSite.add(spaceDropCarriage);
+      const launchTarget = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 4.0, 12),
+        new THREE.MeshBasicMaterial({ visible: false }));
+      launchTarget.position.y = 2;
+      launchTarget.userData.type = 'drop_tower';
+      launchSite.add(launchTarget);
+      interactables.push(launchTarget);
       const dtSign = createGroundedSign('38米极光跳楼机', '点击登塔 · 高空失重坠落', 3.6, 0.82, 2.35);
       dtSign.position.set(0, 0, 5.9);
       const dtHit = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 5.0, 12), new THREE.MeshBasicMaterial({ visible: false }));
@@ -8414,7 +8696,6 @@
       dropGroup.add(dtSign, dtHit);
       interactables.push(dtHit);
       COLLIDERS.push({ x: DROP_X, z: DROP_Z, r: 2.6 });
-      let lastDropPhase = 'board';
 
       // ============================================================
       // 15D2. CHRISTMAS PIRATE SHIP (46, 68) & CHRISTMAS GIANT PENDULUM (-16, -66)
@@ -8774,14 +9055,27 @@
       const sideTrayL = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.84), beamMat);
       sideTrayL.position.set(-1.82, 1.18, -1.45);
       const sideTrayR = sideTrayL.clone(); sideTrayR.position.x = 1.82;
-      // 4 spice jars seated solidly on the BBQ picnic table runner (y=1.01 surface -> never floating!)
-      const spiceCols = [0xdc2626, 0xeab308, 0xf8fafc, 0x78350f];
-      spiceCols.forEach((sc, si) => {
-        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.15, 8), new THREE.MeshStandardMaterial({ color: sc, roughness: 0.3 }));
-        jar.position.set(-0.24 + si * 0.16, 1.10, 1.45);
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 8), chromeMat);
-        cap.position.set(jar.position.x, 1.19, jar.position.z);
-        bbqGroup.add(jar, cap);
+      const bbqSeasonings = [
+        { id: 'chili', label: '辣椒', bottle: 0xc83139, color: 0xc64e2c },
+        { id: 'cumin', label: '孜然', bottle: 0xc99246, color: 0xbd8b44 },
+        { id: 'salt', label: '海盐', bottle: 0xf0ebe2, color: 0xffeece },
+        { id: 'pepper', label: '黑胡椒', bottle: 0x473527, color: 0x2f2019 }
+      ];
+      const spiceJarGlass = new THREE.CylinderGeometry(0.052, 0.052, 0.15, 9);
+      const spiceJarCap = new THREE.CylinderGeometry(0.056, 0.056, 0.029, 9);
+      const spiceHitGeometry = new THREE.BoxGeometry(0.148, 0.27, 0.22);
+      const spiceHitMaterial = new THREE.MeshBasicMaterial({ visible: false });
+      bbqSeasonings.forEach(({ id, bottle }, i) => {
+        const x = (i - 1.5) * 0.18;
+        const jar = new THREE.Mesh(spiceJarGlass, new THREE.MeshStandardMaterial({ color: bottle, roughness: 0.46 }));
+        const cap = new THREE.Mesh(spiceJarCap, chromeMat);
+        jar.position.set(x, 1.10, 1.45);
+        cap.position.set(x, 1.188, 1.45);
+        const hit = new THREE.Mesh(spiceHitGeometry, spiceHitMaterial);
+        hit.position.set(x, 1.12, 1.45);
+        hit.userData = { type: 'bbq_seasoning', id };
+        bbqGroup.add(jar, cap, hit);
+        interactables.push(hit);
       });
       // Charcoal glowing bed + 3D irregular glowing embers
       const coalBed = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.1, 0.78), new THREE.MeshStandardMaterial({ color: 0xff3b00, emissive: 0xff4500, emissiveIntensity: 1.4, roughness: 0.92 }));
@@ -8886,7 +9180,7 @@
         interactables.push(sHit);
         stools.push({ group: sg, faceTargetWorld: bbqTblWorld, hasCushion: true, isBenchSeat: true, seatTopY: 0.64 });
       });
-      const bbqSign = createGroundedSign('雪夜炭火烧烤区', '点击烤炉拿烤串 · 点击长椅落座', 3.6, 0.82, 2.35);
+      const bbqSign = createGroundedSign('雪夜炭火烧烤区', '点击拿烤串 · 桌上可撒调料', 3.6, 0.82, 2.35);
       bbqSign.position.set(0, 0, -3.25);
       const bbqHit = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.7, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
       bbqHit.position.set(0, 1.15, -1.45); bbqHit.userData = { type: 'bbq_grill' };
@@ -10012,21 +10306,21 @@
         ['cabin', '大木屋', '屋', CABIN_X, CABIN_Z, 6.5, 8.5, 0xffc582, CABIN_ROT, [['garland', 0, 5.56, 4.02, 7.8]], [[-4.9, 6.5, 1.05], [4.9, 6.5, 1.05]]],
         ['board', '圣诞邮局', '信', nbX, nbZ, 3, 4.5, 0xffdf97, CABIN_ROT, [['garland', 0, 0.45, 3.18, 4.4], ['gifts', 3.1, 0.55, 0, 1.6]], []],
         ['campfire', '广场篝火', '火', fireX, fireZ, 2.5, 5.6, 0xffb271, 0, [['candles', 2.8, 0.3, 0, 1.4]], [[-3.2, 3.1, 0.75]]],
-        ['sleigh', '圣诞合照雪橇', '橇', slX, slZ, 3.5, 4.6, 0xffe0a1, parkSleigh.rotation.y, [['gifts', -1.7, 1.7, 0, 1.6], ['ribbons', 0, -2.6, 1.75, 3.8]], [[2.3, 1.2, 0.74]]],
+        ['sleigh', '圣诞飞行雪橇', '橇', slX, slZ, 3.5, 4.6, 0xffe0a1, parkSleigh.rotation.y, [['gifts', -1.7, 1.7, 0, 1.6], ['ribbons', 0, -2.6, 1.75, 3.8]], [[2.3, 1.2, 0.74]]],
         ['spring', '露天温泉', '泉', HOTSPRING_X, HOTSPRING_Z, 5, 6.8, 0xffc98a, 0, [['candles', 2.2, 4.0, 0.06, 2.3], ['ribbons', -0.8, 6.5, 2.1, 4.1]], [[-3, 5.1, 0.65], [3.2, 5.1, 0.65]]],
         ['pavilion', '极光观景亭', '亭', PAVILION_X, PAVILION_Z, 2, 6.8, 0xc4f4ff, 0, [['garland', 0, 2.95, 2.52, 4.7], ['stars', 0, 2.91, 2.97, 3.9]], [[-2.6, 4.0, 0.8], [2.6, 4.0, 0.8]]],
         ['pool', '冰湖台球露台', '球', POOL_X, POOL_Z, 0, 5.8, 0xa9e8ff, 0, [['ribbons', 0, 6.9, 2.2, 3.9]], [[-3.5, 6, 0.78], [3.5, 6, 0.78], [-5.5, 1, 0.64], [5.5, 1, 0.64]]],
         ['market', '圣诞集市', '市', MARKET_X, MARKET_Z, 1.5, 8, 0xffd18b, 0, [['arch', 0, 6.5, 2.95, 4], ['gifts', 3.4, 6, 0.0, 1.9]], [[-4.4, 5.8, 0.88], [4.4, 5.8, 0.88]]],
         ['target', '雪球靶摊', '靶', TARGET_X, TARGET_Z, 0, 7.2, 0xffd87d, 0, [['ribbons', 0, 4.3, 2.45, 5.7], ['gifts', -3.7, 3.8, 0, 1.5]], [[3.7, 4.0, 0.84]]],
         ['ferris', '极光摩天轮', '轮', FERRIS_X, FERRIS_Z, -6, 5.2, 0xffc0df, 0, [['arch', -4.4, 4.8, 2.85, 3.6], ['stars', -4.4, 4.74, 3, 2.55]], [[-6.7, 5.8, 0.83], [-2.2, 5.8, 0.83]]],
-        ['coaster', '雪夜过山车', '车', COASTER_X, COASTER_Z, -18, 16.5, 0xffcb99, -0.45, [['arch', -12, 10.5, 3.2, 4.5], ['gifts', -14.8, 11, 0, 1.6]], [[-16, 14.4, 1]]],
+        ['coaster', '雪夜过山车', '车', COASTER_X + coasterStation.x, COASTER_Z + coasterStation.z, 0, coasterStation.entranceZ - coasterStation.z, 0xffcb99, 0, [['gifts', 4.75, 1.9, 0, 1.12]], [[-4.65, 2.75, 0.84], [4.65, 2.75, 0.84]]],
         ['carousel', '旋转木马', '马', CAROUSEL_X, CAROUSEL_Z, 0, 10, 0xffcddb, 0, [['arch', 0, 8.5, 3.0, 5.1], ['stars', 0, 8.53, 3.32, 3.9]], [[-3.2, 9, 0.87], [3.2, 9, 0.87]]],
         ['drop', '极光跳楼机', '塔', DROP_X, DROP_Z, 0, 8, 0xa9e3ff, 0, [['ribbons', 0, 6.0, 2.8, 5.5], ['stars', 0, 4.2, 4.55, 2.4]], [[-3.9, 6.15, 0.8], [3.9, 6.15, 0.8]]],
         ['bumper', '霓虹碰碰车', '碰', BUMPER_X, BUMPER_Z, 0, BUMP_D / 2 + 3, 0xffc891, 0, [['garland', 0, BUMP_D / 2 + 0.44, 6.08, 14.0], ['ribbons', 0, BUMP_D / 2 + 0.95, 2.95, 4.8]], [[-4.2, BUMP_D / 2 + 1.85, 0.87], [4.2, BUMP_D / 2 + 1.85, 0.87]]],
         ['rink', '极光滑冰场', '冰', RINK_X, RINK_Z, 0, RINK_D / 2 + 2.6, 0xb7f0ff, 0, [['arch', 0, RINK_D / 2 + 1.7, 3.1, 5.0]], [[-9, RINK_D / 2 + 0.5, 0.8], [-4.2, RINK_D / 2 + 0.5, 0.8], [4.2, RINK_D / 2 + 0.5, 0.8], [9, RINK_D / 2 + 0.5, 0.8]]],
         ['pirate', '圣诞海盗船', '船', PIRATE_X, PIRATE_Z, 0, -8.2, 0xffc87d, Math.PI, [['arch', 0, 7.7, 2.75, 4.4], ['gifts', -3, 7.3, 0, 1.7]], [[3.2, 8.0, 0.87]]],
         ['pendulum', '雪花大摆锤', '摆', PENDULUM_X, PENDULUM_Z, 0, 10.8, 0xbbdeff, 0, [['stars', 0, 8.05, 3.7, 5.4], ['arch', 0, 8.0, 2.81, 6.3]], [[-4, 9, 0.88], [4, 9, 0.88]]],
-        ['bbq', '雪夜烧烤', '烤', BBQ_X, BBQ_Z, 0, 5.5, 0xffb175, 0, [['ribbons', 0, 4.6, 2.4, 5.7], ['gifts', -3.1, 3.7, 0, 1.25]], [[3.4, 4.1, 0.88]]],
+        ['bbq', '雪夜烧烤', '烤', BBQ_X, BBQ_Z, 0, 4.75, 0xffb175, 0, [['ribbons', 0, 4.6, 2.4, 5.7], ['gifts', -3.1, 3.7, 0, 1.25]], [[3.4, 4.1, 0.88]]],
         ['tea', '围炉煮茶院', '茶', TEA_X, TEA_Z, 0, 6.5, 0xffcd94, 0, [['garland', 0, 4.85, 1.95, 5.8], ['candles', 0, 3.5, 0.15, 2.30]], [[-3.6, 5.1, 0.76], [3.6, 5.1, 0.76]]],
         ['milk', '圣诞奶茶铺', '饮', MILKTEA_X, MILKTEA_Z, 0, 6.9, 0xffbdd4, 0, [['garland', 0, 2.62, 2.88, 7.0], ['gifts', 4.1, 3, 0, 1.45]], [[-4.0, 4.1, 0.85]]],
         ['store', '小卖部与贩卖机', '铺', STORE_X, STORE_Z, 0, 6.2, 0xffd48b, 0, [['garland', 0, 2.75, 2.53, 6.3], ['gifts', 3.25, 3.8, 0.03, 1.7]], [[-3.9, 4.5, 0.87]]],
@@ -10209,7 +10503,6 @@
         if (STATE.carriedStoolIdx >= 0) toggleCarryStool();
         vehicle.previousCamera = STATE.thirdPerson;
         vehicle.speed = vehicle.throttle = 0;
-        if (document.pointerLockElement === domEl) document.exitPointerLock();
         activeVillageVehicle = vehicle;
         STATE.thirdPerson = true;
         STATE.iceVx = STATE.iceVz = 0;
@@ -10225,13 +10518,12 @@
         syncWalkCamUI();
         AudioEngine.startVehicle(vehicle);
         showToast(touchControls ? `驾驶${vehicle.spec.label} · 左摇杆开车，拖动环顾` :
-          `驾驶${vehicle.spec.label} · WASD 开车，鼠标环顾，V 视角，E 下车`, 3200);
+          `驾驶${vehicle.spec.label} · WASD 开车，C 锁鼠标，V 切视角，E 下车`, 3200);
       }
       function leaveVillageVehicle() {
         const vehicle = activeVillageVehicle;
         AudioEngine.stopVehicle();
         setVehicleCockpit(vehicle, false);
-        if (document.pointerLockElement === domEl) document.exitPointerLock();
         const { x, y, z } = vehicle.group.position;
         const sideX = Math.cos(vehicle.yaw) * 1.95;
         const sideZ = -Math.sin(vehicle.yaw) * 1.95;
@@ -11764,6 +12056,8 @@
           const r = this.remotes.get(id);
           if (r) {
             r.avatar.root.parent?.remove(r.avatar.root);
+            r.santaSleigh?.parent?.remove(r.santaSleigh);
+            santaPilotSignals.delete(id);
             this.remotes.delete(id);
             skiParty.removePlayer(id);
             this.updateUI();
@@ -11804,6 +12098,15 @@
             spawnMeteor();
           } else if (msg.evt === 'santa') {
             launchSantaSleigh(true);
+          } else if (msg.evt === 'santa_pilot') {
+            if (msg.flying === true) {
+              santaPilotSignals.set(msg.id, performance.now() + 5000);
+              silenceNpcSanta();
+            } else {
+              santaPilotSignals.delete(msg.id);
+              const pilot = this.remotes.get(msg.id);
+              if (pilot?.data.ride?.type === 'santa-flight') pilot.data.ride = null;
+            }
           } else if (msg.evt === 'move_stool') {
             applyMoveStool(msg.idx, msg.x, msg.y, msg.z, msg.ry);
           } else if (msg.evt === 'pool_shot') {
@@ -12090,6 +12393,7 @@
           this.connected = false;
           this.isHost = false;
           this.localHostId = null;
+          santaPilotSignals.clear();
           skiParty.reset();
           this.roomCode = '';
           this.guestConns.forEach((c) => { try { c.close(); } catch (e) {} });
@@ -12116,9 +12420,9 @@
               type: 'state',
               id: this.myId,
               nick: this.myNick,
-              avatar: this.myAvatar,
-              headAcc: this.myHeadAcc,
-              backAcc: this.myBackAcc,
+              avatar: santaFlight ? 'santa' : this.myAvatar,
+              headAcc: santaFlight ? 'none' : this.myHeadAcc,
+              backAcc: santaFlight ? 'none' : this.myBackAcc,
               x: Number(px.toFixed(2)),
               y: Number(py.toFixed(2)),
               z: Number(pz.toFixed(2)),
@@ -12128,7 +12432,10 @@
               airborne: STATE.viewMode === 'walk' && !walkCtrl.grounded,
               vertical: Math.round(walkCtrl.velY * 10) / 10,
               ski: STATE.inSkiing,
-              ride: STATE.inFerris ? { type: 'ferris', seat: STATE.ferrisSeatSide } : (STATE.inCoaster ? { type: 'coaster', car: STATE.coasterCarIdx } : null)
+              ride: STATE.inFerris ? { type: 'ferris', seat: STATE.ferrisSeatSide }
+                : STATE.inCoaster ? { type: 'coaster', car: STATE.coasterCarIdx }
+                : STATE.inDropTower ? { type: 'drop', seat: dropRide.seat, mode: dropRide.mode }
+                : santaFlight ? { type: 'santa-flight', heading: playerSleigh.rotation.y } : null
             });
           }
 
@@ -12141,11 +12448,31 @@
             const prevX = r.avatar.root.position.x;
             const prevZ = r.avatar.root.position.z;
             const rideInfo = r.data.ride;
+            if (r.santaSleigh) r.santaSleigh.visible = rideInfo?.type === 'santa-flight' && !hauntedState.active;
             r.avatar.nameSprite.visible = rideInfo?.type !== 'ferris';
             let moveDist = 0;
             let motion = 'idle';
 
-            if (rideInfo && rideInfo.type === 'ferris' && ferrisCabins[0]) {
+            if (rideInfo?.type === 'santa-flight') {
+              const heading = Number.isFinite(rideInfo.heading) ? rideInfo.heading : 0;
+              if (!r.santaSleigh) r.santaSleigh = makeRiderSleigh();
+              const sleigh = r.santaSleigh;
+              const x = r.targetPos.x - Math.sin(heading) * 0.28;
+              const y = r.targetPos.y - 0.31;
+              const z = r.targetPos.z - Math.cos(heading) * 0.28;
+              if (!r.wasFlying) sleigh.position.set(x, y, z);
+              const blend = 1 - Math.exp(-dt * 13);
+              sleigh.position.x = THREE.MathUtils.lerp(sleigh.position.x, x, blend);
+              sleigh.position.y = THREE.MathUtils.lerp(sleigh.position.y, y, blend);
+              sleigh.position.z = THREE.MathUtils.lerp(sleigh.position.z, z, blend);
+              sleigh.rotation.y = heading;
+              sleigh.visible = !hauntedState.active;
+              sleigh.updateWorldMatrix(true, false);
+              r.avatar.root.position.copy(sleigh.localToWorld(new THREE.Vector3(0, 0.56, 0.29)));
+              r.avatar.root.scale.setScalar(0.84);
+              r.avatar.root.rotation.y = heading;
+              motion = 'seat';
+            } else if (rideInfo && rideInfo.type === 'ferris' && ferrisCabins[0]) {
               // Anchor directly onto the Ferris cabin velvet bench (no eyeHeight drop, no lerp lag!)
               const rSeatZ = rideInfo.seat === 1 ? -0.56 : 0.56;
               const rCabPos = new THREE.Vector3(0, ferrisRiderBaseY, rSeatZ);
@@ -12153,6 +12480,16 @@
               r.avatar.root.position.copy(rCabPos);
               r.avatar.root.scale.setScalar(ferrisRiderScale);
               r.avatar.root.rotation.y = ferrisGroup.rotation.y + (rideInfo.seat === 1 ? 0 : Math.PI);
+              motion = 'seat';
+            } else if (rideInfo && rideInfo.type === 'drop') {
+              const seat = Number.isInteger(rideInfo.seat) ? THREE.MathUtils.clamp(rideInfo.seat, 0, 7) : 6;
+              const angle = seat * Math.PI / 4;
+              const space = rideInfo.mode === 'space';
+              const altitude = dropMotion(Date.now() / 1000, space ? 'space' : 'classic').height;
+              r.avatar.root.position.set((space ? spacePad.x : DROP_X) + Math.cos(angle) * 2.55,
+                (space ? spacePadY : dropY) + altitude + 0.12, (space ? spacePad.z : DROP_Z) - Math.sin(angle) * 2.55);
+              r.avatar.root.scale.setScalar(0.88);
+              r.avatar.root.rotation.y = angle + Math.PI / 2;
               motion = 'seat';
             } else if (rideInfo && rideInfo.type === 'coaster' && coasterCars.length > 0) {
               // Anchor directly inside the player's coaster sleigh car (even if they use 3rd-person cam!)
@@ -12191,6 +12528,7 @@
             if (r.avatar.wasAir && !air && motion !== 'frozen') r.avatar.impact = 0.82;
             r.avatar.wasAir = air;
             r.avatar.impact = Math.max(0, (r.avatar.impact || 0) - dt * 4.5);
+            r.wasFlying = rideInfo?.type === 'santa-flight';
             SnowVillageFestival.poseAvatar(r.avatar, {
               motion, speed: Math.min(8.5, moveDist / Math.max(dt, 0.01)),
               impact: r.avatar.impact, vertical: Number.isFinite(r.data.vertical) ? r.data.vertical : 0
@@ -12339,7 +12677,128 @@
         trailTimer: 0
       };
 
+      const npcSantaParts = new Set([santaTorso, santaHead, santaBeard, santaHat, santaArmPivot]);
+      function makeRiderSleigh() {
+        const sleigh = new THREE.Group();
+        sleigh.name = 'Player Santa sleigh';
+        for (const part of santaGroup.children) if (!npcSantaParts.has(part)) sleigh.add(part.clone(true));
+        scene.add(sleigh);
+        return sleigh;
+      }
+      let santaFlight = null;
+      let playerSleigh = null;
+      let santaReturnFocus = null;
+      const santaFlightBtn = document.getElementById('santa-flight-btn');
+      const santaPilotSignals = new Map();
+      const santaFlightPoint = new THREE.Vector3(), santaFlightForward = new THREE.Vector3();
+      const santaFlightEye = new THREE.Vector3();
+      function silenceNpcSanta() {
+        santaState.active = false;
+        santaGroup.visible = false;
+        AudioEngine.stopSantaVoice('npc');
+      }
+      function hasSantaPilot() {
+        if (santaFlight) return true;
+        const now = performance.now();
+        for (const [id, expires] of santaPilotSignals) if (now >= expires) santaPilotSignals.delete(id);
+        if (santaPilotSignals.size) return true;
+        for (const remote of MP.remotes.values()) if (remote.data.ride?.type === 'santa-flight') return true;
+        return false;
+      }
+      function updateSantaFlightButton() {
+        santaFlightBtn.hidden = !STATE.inSleigh || Boolean(santaFlight) || STATE.viewMode !== 'walk' || photoState.active;
+      }
+      function flyAsSanta() {
+        if (!STATE.inSleigh || santaFlight || hauntedState.active || photoState.active || poolState.active ||
+            !kitchenModal.hidden || !skiModal.hidden || !dropModeModal.hidden || STATE.minimapOpen) return;
+        walkCtrl.keys.Space = false;
+        const previousThirdPerson = STATE.thirdPerson;
+        santaReturnFocus = document.activeElement;
+        STATE.thirdPerson = true;
+        const pad = parkSleigh.position.clone().add(new THREE.Vector3(0, 0.15, 0));
+        const path = new THREE.CatmullRomCurve3([
+          pad.clone(), pad.clone().add(new THREE.Vector3(0, 11, 5)),
+          new THREE.Vector3(19, 23, 41), new THREE.Vector3(55, 33, 19),
+          new THREE.Vector3(57, 36, -24), new THREE.Vector3(25, 31, -55),
+          new THREE.Vector3(-24, 31, -53), new THREE.Vector3(-58, 34, -13),
+          new THREE.Vector3(-41, 23, 31), pad.clone().add(new THREE.Vector3(-8, 15, 8)),
+          pad.clone().add(new THREE.Vector3(-2, 7, 3)), pad.clone()
+        ], false, 'catmullrom', 0.42);
+        path.arcLengthDivisions = 340;
+        playerSleigh ??= makeRiderSleigh();
+        playerSleigh.position.copy(pad);
+        playerSleigh.rotation.set(0, parkSleigh.rotation.y, 0);
+        playerSleigh.visible = true;
+        santaFlight = { path, time: 0, seconds: 32, previousThirdPerson, heading: null, trail: 0, returning: false };
+        walkCtrl.pitch = -0.27;
+        walkCtrl.yaw = parkSleigh.rotation.y + Math.PI;
+        syncWalkCamUI();
+        silenceNpcSanta();
+        updateSantaFlightButton();
+        standUpText.textContent = '返航';
+        standUpBtn.classList.add('show');
+        MP.broadcastEvent({ evt: 'santa_pilot', flying: true });
+        AudioEngine.playSantaHoHoHo('pilot');
+        showToast('你已扮成圣诞老人，驾雪橇飞越雪村 · V 切视角', 2900);
+      }
+      santaFlightBtn.addEventListener('click', flyAsSanta);
+      function clearSantaFlight() {
+        if (!santaFlight) return;
+        STATE.thirdPerson = santaFlight.previousThirdPerson;
+        playerSleigh.visible = false;
+        santaFlight = null;
+        santaState.nextAutoAt = Math.max(santaState.nextAutoAt, performance.now() + 12000);
+        MP.broadcastEvent({ evt: 'santa_pilot', flying: false });
+        syncWalkCamUI();
+        if (santaReturnFocus?.isConnected && santaReturnFocus !== santaFlightBtn) santaReturnFocus.focus({ preventScroll: true });
+        santaReturnFocus = null;
+      }
+      function returnSantaFlight() {
+        if (!santaFlight || santaFlight.returning) return;
+        const from = playerSleigh.position.clone();
+        const target = parkSleigh.position.clone().add(new THREE.Vector3(0, 0.15, 0));
+        santaFlight.path = new THREE.CatmullRomCurve3([
+          from, from.clone().lerp(target, 0.38).setY(Math.max(from.y, target.y + 15)),
+          target.clone().add(new THREE.Vector3(-3, 11, 5)), target
+        ], false, 'catmullrom', 0.38);
+        santaFlight.time = 0;
+        santaFlight.seconds = 6.5;
+        santaFlight.returning = true;
+        standUpText.textContent = '正在返航';
+        standUpBtn.disabled = true;
+      }
+      function animateSantaFlight(dt) {
+        const flight = santaFlight;
+        if (!flight) return;
+        flight.time = Math.min(flight.seconds, flight.time + dt);
+        const u = flight.time / flight.seconds;
+        const pos = flight.path.getPointAt(u, santaFlightPoint);
+        const dir = flight.path.getTangentAt(u, santaFlightForward);
+        const yaw = Math.atan2(dir.x, dir.z);
+        if (flight.heading !== null) walkCtrl.yaw += THREE.MathUtils.euclideanModulo(yaw - flight.heading + Math.PI, Math.PI * 2) - Math.PI;
+        else walkCtrl.yaw = yaw + Math.PI;
+        const turn = flight.heading === null ? 0 : THREE.MathUtils.euclideanModulo(yaw - flight.heading + Math.PI, Math.PI * 2) - Math.PI;
+        flight.heading = yaw;
+        playerSleigh.position.copy(pos);
+        playerSleigh.rotation.set(-Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) * 0.45, yaw, -turn * 3.8, 'YXZ');
+        playerSleigh.updateWorldMatrix(true, false);
+        walkCtrl.pos.copy(playerSleigh.localToWorld(santaFlightEye.set(0, 1.86, 0.28)));
+        flight.trail += dt;
+        if (flight.trail >= 0.14) {
+          flight.trail = 0;
+          spawnSparkBurst(santaFlightPoint, 0xffdb80, 2);
+        }
+        if (u === 1) {
+          standUpFromStool();
+          showToast('雪橇已返回广场', 1600);
+        }
+      }
+
       function launchSantaSleigh(fromRemote) {
+        if (hasSantaPilot()) {
+          if (!fromRemote) showToast('已有玩家扮演圣诞老人，抬头看他们的雪橇', 2100);
+          return;
+        }
         if (santaState.active || hauntedState.active) return;
         santaState.active = true;
         santaState.t = 0;
@@ -12648,7 +13107,8 @@
         standUpText.textContent = '走下圣诞雪橇';
         standUpBtn.classList.add('show');
         AudioEngine.playJingle();
-        showToast('已坐进红金圣诞大雪橇，按方向键或点按钮随时下来！');
+        updateSantaFlightButton();
+        showToast('已坐进红金雪橇 · 按空格或点按钮扮成圣诞老人起飞');
       }
 
       function dismountOrDropDeer() {
@@ -12774,6 +13234,8 @@
       }
 
       function standUpFromStool() {
+        clearDropWait();
+        clearSantaFlight();
         const wasDriving = Boolean(activeVillageVehicle);
         if (wasDriving) leaveVillageVehicle();
         if (!wasDriving && STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar && !STATE.inSkiing) return;
@@ -12781,13 +13243,24 @@
           walkCtrl.pos.set(FERRIS_X - 5.8, getSnowHeight(FERRIS_X - 5.8, FERRIS_Z + 4.5) + walkCtrl.eyeHeight, FERRIS_Z + 4.5);
         }
         if (STATE.inCoaster) {
-          walkCtrl.pos.set(COASTER_X - 18, getSnowHeight(COASTER_X - 18, COASTER_Z + 16.5) + walkCtrl.eyeHeight, COASTER_Z + 16.5);
+          const x = COASTER_X + coasterStation.x, z = COASTER_Z + coasterStation.entranceZ;
+          walkCtrl.pos.set(x, getSnowHeight(x, z) + walkCtrl.eyeHeight, z);
         }
         if (STATE.inCarousel) {
           walkCtrl.pos.set(CAROUSEL_X, getSnowHeight(CAROUSEL_X, CAROUSEL_Z + 8.6) + walkCtrl.eyeHeight, CAROUSEL_Z + 8.6);
         }
         if (STATE.inDropTower) {
-          walkCtrl.pos.set(DROP_X, getSnowHeight(DROP_X, DROP_Z + 7.2) + walkCtrl.eyeHeight, DROP_Z + 7.2);
+          dropRide.exitRequested = false;
+          dropHud.hidden = true;
+          spaceSpeedFx.style.opacity = 0;
+          updateSpaceView(camera, 0, false);
+          STATE.thirdPerson = dropRide.previousCamera;
+          walkCtrl.yaw = 0;
+          walkCtrl.pitch = 0;
+          const groundX = dropRide.mode === 'space' ? spacePad.x : DROP_X;
+          const groundZ = dropRide.mode === 'space' ? spacePad.z + 5.2 : DROP_Z + 7.2;
+          walkCtrl.pos.set(groundX, getSnowHeight(groundX, groundZ) + walkCtrl.eyeHeight, groundZ);
+          syncWalkCamUI();
         }
         if (STATE.inPirateShip) {
           walkCtrl.pos.set(PIRATE_X, getSnowHeight(PIRATE_X, PIRATE_Z - 7.8) + walkCtrl.eyeHeight, PIRATE_Z - 7.8);
@@ -12822,12 +13295,18 @@
         STATE.inSkiing = false;
         if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
         standUpText.textContent = '起身继续漫步';
+        standUpBtn.disabled = false;
         standUpBtn.classList.remove('show');
+        updateSantaFlightButton();
         walkCtrl.velY = 0;
         walkCtrl.pos.y = getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z) + walkCtrl.eyeHeight;
       }
 
-      standUpBtn.addEventListener('click', standUpFromStool);
+      standUpBtn.addEventListener('click', () => {
+        if (santaFlight) returnSantaFlight();
+        else if (STATE.inDropTower || dropRide.waiting) requestDropExit();
+        else standUpFromStool();
+      });
 
       function resolveCabinCollision(pos, vehicle = false) {
         const reach = Math.hypot(cabinW / 2, cabinD / 2) + 2.1;
@@ -12917,6 +13396,7 @@
       }
 
       function triggerJump() {
+        if (STATE.inSleigh) { if (!santaFlight) flyAsSanta(); return; }
         if (activeVillageVehicle) return;
         if (performance.now() < STATE.frozenUntil) return;
         if (Math.abs(walkCtrl.pos.x - RINK_X) < (RINK_W * 0.5 - 0.6) && Math.abs(walkCtrl.pos.z - RINK_Z) < (RINK_D * 0.5 - 0.6) && walkCtrl.grounded) {
@@ -12950,6 +13430,10 @@
 
       // Keyboard Controls (WASD auto-enters walk mode, E smart interact, F use item / carry stool, H hint toggle, Esc layered close)
       window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape' && document.pointerLockElement === domEl) {
+          document.exitPointerLock();
+          return;
+        }
         if (kitchenActive && e.code === 'Escape') {
           e.preventDefault();
           closeKitchenModal();
@@ -12959,11 +13443,12 @@
           const tool = { Digit1: stirKitchenDish, Digit2: shutKitchenFire, Digit3: serveKitchenDish }[e.code];
           if (tool) { tool(); return; }
         }
-        const festivalDialog = !kitchenModal.hidden ? kitchenModal : !skiModal.hidden ? skiModal : null;
+        const festivalDialog = !kitchenModal.hidden ? kitchenModal : !skiModal.hidden ? skiModal : !dropModeModal.hidden ? dropModeModal : null;
         if (festivalDialog) {
           if (e.code === 'Escape') {
             e.preventDefault();
             if (festivalDialog === kitchenModal) closeKitchenModal();
+            else if (festivalDialog === dropModeModal) closeDropModes();
             else closeSkiModal();
           } else if (e.key === 'Tab') {
             const buttons = [...festivalDialog.querySelectorAll('button:not(:disabled)')].filter((button) => button.getClientRects().length);
@@ -13005,8 +13490,16 @@
         if (hauntedState.active) {
           if (e.code === 'KeyE') tryReviveDownedTeammate();
         } else {
-          if (activeVillageVehicle && (e.code === 'KeyE' || e.code === 'Escape')) {
+          if (activeVillageVehicle && e.code === 'KeyE') {
             if (!e.repeat) standUpFromStool();
+            return;
+          }
+          if (santaFlight && e.code === 'KeyE') {
+            if (!e.repeat) returnSantaFlight();
+            return;
+          }
+          if ((STATE.inDropTower || dropRide.waiting) && e.code === 'KeyE') {
+            if (!e.repeat) requestDropExit();
             return;
           }
           if (e.code === 'KeyE' && !e.repeat) {
@@ -13075,7 +13568,7 @@
       // Pointer Lock
       const domEl = renderer.domElement;
       function requestWalkPointerLock() {
-        if (activeVillageVehicle || !domEl.requestPointerLock) return;
+        if (!domEl.requestPointerLock || document.pointerLockElement === domEl) return;
         try { domEl.requestPointerLock()?.catch(() => {}); } catch (_) {}
       }
       document.getElementById('pointer-lock-btn').addEventListener('click', requestWalkPointerLock);
@@ -13091,10 +13584,13 @@
       let localFerrisAvatar = null;
       let localFerrisAvatarKey = '';
       function ensureLocalFerrisAvatar() {
-        const key = `${MP.myAvatar || 'snowman'}|${MP.myNick || '我'}|${MP.myHeadAcc || 'none'}|${MP.myBackAcc || 'none'}`;
+        const type = santaFlight ? 'santa' : (MP.myAvatar || 'snowman');
+        const head = santaFlight ? 'none' : (MP.myHeadAcc || 'none');
+        const back = santaFlight ? 'none' : (MP.myBackAcc || 'none');
+        const key = `${type}|${MP.myNick || '我'}|${head}|${back}`;
         if (!localFerrisAvatar || localFerrisAvatarKey !== key) {
           if (localFerrisAvatar?.root.parent) localFerrisAvatar.root.parent.remove(localFerrisAvatar.root);
-          localFerrisAvatar = buildPlayerAvatar(MP.myAvatar || 'snowman', MP.myNick || '我', MP.myHeadAcc || 'none', MP.myBackAcc || 'none');
+          localFerrisAvatar = buildPlayerAvatar(type, MP.myNick || '我', head, back);
           localFerrisAvatar.root.visible = false;
           scene.add(localFerrisAvatar.root);
           localFerrisAvatarKey = key;
@@ -13436,7 +13932,7 @@
       // ============================================================
       const raycaster = new THREE.Raycaster();
       const pointerNDC = new THREE.Vector2();
-      const festivalInteractRange = { cooking_kitchen: 8.5, ski_resort: 15, village_vehicle: 4.7 };
+      const festivalInteractRange = { cooking_kitchen: 8.5, ski_resort: 15, village_vehicle: 4.7, bbq_seasoning: 4.5 };
       const festivalInteractBtn = document.getElementById('festival-touch-interact');
       festivalInteractBtn.addEventListener('click', () => {
         if (festivalInteractBtn.dataset.vehicle === 'true') boardVillageVehicle(nearbyVillageVehicle());
@@ -13444,7 +13940,7 @@
       });
 
       function handleSceneTap(clientX, clientY) {
-        if (STATE.inSkiing || activeVillageVehicle || !kitchenModal.hidden || !skiModal.hidden) return;
+        if (STATE.inSkiing || activeVillageVehicle || santaFlight || !kitchenModal.hidden || !skiModal.hidden || !dropModeModal.hidden) return;
         pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
         pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(pointerNDC, camera);
@@ -13542,16 +14038,7 @@
             return;
           }
           if (ud.type === 'drop_tower') {
-            if (STATE.viewMode === 'walk' && Math.hypot(DROP_X - walkCtrl.pos.x, DROP_Z - walkCtrl.pos.z) > 11.0) {
-              showToast('请走近跳楼机底座再登塔哦！', 1600); return;
-            }
-            if (STATE.viewMode !== 'walk') setViewMode('walk');
-            standUpFromStool();
-            STATE.inDropTower = true;
-            standUpText.textContent = '走下跳楼机';
-            standUpBtn.classList.add('show');
-            AudioEngine.playMagicChime();
-            showToast('已扣紧 38 米跳楼机安全压杆！即将升至极光高空自由落体！', 2400);
+            openDropModes();
             return;
           }
           if (ud.type === 'pirate_ship') {
@@ -13581,6 +14068,12 @@
             openHauntedSelectModal();
             return;
           }
+          if (ud.type === 'bbq_seasoning') {
+            if (hits[i].distance > festivalInteractRange.bbq_seasoning) showToast('走近调料罐再撒调料', 1400);
+            else if (handheldState.type !== 'bbq') showToast('先从烤炉拿一串，再挑调料', 1600);
+            else seasonHandheldSkewer(ud.id);
+            return;
+          }
           if (ud.type === 'bbq_grill') {
             if (STATE.viewMode === 'walk' && Math.hypot(BBQ_X - walkCtrl.pos.x, (BBQ_Z - 1.45) - walkCtrl.pos.z) > 6.5) {
               showToast('请走近烧烤炉（6 米内）再拿取烤串！', 1600); return;
@@ -13590,7 +14083,7 @@
             AudioEngine.playSnowStep(true, true);
             spawnSparkBurst(new THREE.Vector3(BBQ_X, bbqY + 1.5, BBQ_Z - 1.45), 0xff7b00, 18);
             equipHandheldItem('bbq', picked, { label: picked, maxUses: 3, actionText: '咬一口' });
-            showToast(`已拿起现烤【${picked}】！左键或点右下角按钮即可一口口吃掉！`, 2200);
+            showToast(`已拿起现烤【${picked}】。可以用调料罐或手持栏撒调料。`, 2300);
             return;
           }
           if (ud.type === 'fireside_tea') {
@@ -13703,7 +14196,7 @@
             return;
           }
           if (ud.type === 'roller_coaster') {
-            if (STATE.viewMode === 'walk' && Math.hypot((COASTER_X - 18) - walkCtrl.pos.x, (COASTER_Z + 12) - walkCtrl.pos.z) > 10.5) {
+            if (STATE.viewMode === 'walk' && Math.hypot(COASTER_X + coasterStation.x - walkCtrl.pos.x, COASTER_Z + coasterStation.z - walkCtrl.pos.z) > 10.5) {
               showToast('请走近过山车站台再登车哦！', 1800);
               return;
             }
@@ -13823,6 +14316,116 @@
       }
       const handheldUseBtn = document.getElementById('handheld-use-btn');
       const handheldStowBtn = document.getElementById('handheld-stow-btn');
+      const bbqSeasoningControls = document.getElementById('bbq-seasonings');
+      const bbqSeasoningButtons = bbqSeasonings.map(({ id, label }) => {
+        const button = document.createElement('button');
+        button.className = 'chip-btn';
+        button.type = 'button';
+        button.dataset.seasoning = id;
+        button.textContent = label;
+        button.setAttribute('aria-label', `撒${label}`);
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => seasonHandheldSkewer(id));
+        bbqSeasoningControls.append(button);
+        return button;
+      });
+      let bbqSeasoningAnimation = null;
+      let bbqShaker = null;
+      const bbqFleckGeo = new THREE.DodecahedronGeometry(1, 0);
+      const bbqFleckMat = new THREE.MeshStandardMaterial({ roughness: 0.90 });
+      const bbqFleckPose = new THREE.Object3D();
+
+      function canSeasonSkewer() {
+        return handheldState.type === 'bbq' && handheldState.usesLeft > 0 && STATE.viewMode === 'walk' &&
+          !hauntedState.active && !photoState.active && !poolState.active && !activeVillageVehicle &&
+          !STATE.inDropTower && !STATE.inCoaster && !STATE.inSkiing &&
+          Math.hypot(walkCtrl.pos.x - BBQ_X, walkCtrl.pos.z - BBQ_Z) <= 7.3;
+      }
+      function syncBbqSeasonings() {
+        const visible = canSeasonSkewer();
+        bbqSeasoningControls.hidden = !visible;
+        handheldHudEl.classList.toggle('bbq-seasoning-ready', visible);
+        if (!visible) return;
+        const applied = handheldState.mesh?.userData.seasonings;
+        for (const button of bbqSeasoningButtons) {
+          const used = Boolean(applied?.has(button.dataset.seasoning));
+          button.setAttribute('aria-pressed', String(used));
+          button.disabled = used || handheldState.animActive;
+        }
+      }
+      function seasonHandheldSkewer(id) {
+        if (!canSeasonSkewer() || handheldState.animActive) return;
+        const seasoning = bbqSeasonings.find((item) => item.id === id);
+        const refs = handheldState.mesh?.userData;
+        if (!seasoning || !refs || refs.seasonings.has(id)) return;
+        refs.seasonings.add(id);
+        const order = bbqSeasonings.indexOf(seasoning);
+        for (const chunk of refs.bbqChunks) {
+          if (!chunk.visible) continue;
+          const ring = new THREE.InstancedMesh(bbqFleckGeo, bbqFleckMat, 7);
+          for (let i = 0; i < ring.count; i++) {
+            const angle = (i * 2.40 + order * 1.713) % (2 * Math.PI);
+            const radius = refs.isCorn ? 0.043 : (0.036 / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))));
+            bbqFleckPose.position.set(Math.cos(angle) * radius, ((i % 3) - 1) * 0.019 + (order - 1.5) * 0.0045,
+              Math.sin(angle) * radius);
+            bbqFleckPose.rotation.set(i * 0.61, order * 0.32 + i, i * 0.14);
+            bbqFleckPose.scale.set(0.007, 0.004, 0.005);
+            bbqFleckPose.updateMatrix();
+            ring.setMatrixAt(i, bbqFleckPose.matrix);
+            ring.setColorAt(i, new THREE.Color(seasoning.color));
+          }
+          ring.frustumCulled = false;
+          chunk.add(ring);
+        }
+        if (!bbqShaker) {
+          const jarMat = new THREE.MeshStandardMaterial({ roughness: 0.47 });
+          const bottle = new THREE.Mesh(spiceJarGlass, jarMat);
+          const cap = new THREE.Mesh(spiceJarCap, chromeMat);
+          cap.position.y = 0.088;
+          const shaker = new THREE.Group();
+          shaker.add(bottle, cap);
+          const grainMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+          const grains = new THREE.InstancedMesh(bbqFleckGeo, grainMat, isMobile ? 13 : 19);
+          grains.frustumCulled = false;
+          bbqShaker = { shaker, grains, jarMat, grainMat };
+        }
+        bbqShaker.jarMat.color.setHex(seasoning.bottle);
+        bbqShaker.grainMat.color.setHex(seasoning.color);
+        bbqShaker.grains.count = 0;
+        handheldRoot.add(bbqShaker.shaker, bbqShaker.grains);
+        bbqSeasoningAnimation = seasoning;
+        handheldState.animActive = true;
+        handheldState.animT = 0;
+        handheldState.animDur = 0.64;
+        syncHandheldHUD();
+        AudioEngine.playSnowStep(false, true);
+        showToast(`撒了${seasoning.label} · 还剩 ${handheldState.usesLeft} 口`, 1450);
+      }
+      function animateSkewerSeasoning(u) {
+        const { shaker, grains } = bbqShaker;
+        const reach = Math.sin(u * Math.PI);
+        shaker.position.set(-0.12 - (1 - reach) * 0.21, 0.42 + reach * 0.236, -0.02);
+        shaker.rotation.z = -0.05 - reach * 1.95 + Math.sin(u * 28) * 0.16 * reach;
+        const count = isMobile ? 13 : 19;
+        let used = 0;
+        for (let i = 0; i < count; i++) {
+          const t = (u - 0.17 - i / count * 0.42) / 0.34;
+          if (t < 0 || t > 1) continue;
+          const jitter = Math.sin(i * 7.1);
+          bbqFleckPose.position.set(-0.042 + t * 0.073 + jitter * 0.024,
+            0.59 - t * t * (0.30 + (i % 3) * 0.08), -0.006 + Math.cos(i * 4.4) * (0.021 + t * 0.019));
+          bbqFleckPose.rotation.set(t * 2, i * 1.13, t * 4);
+          bbqFleckPose.scale.setScalar(0.007 - t * 0.003);
+          bbqFleckPose.updateMatrix();
+          grains.setMatrixAt(used++, bbqFleckPose.matrix);
+        }
+        grains.count = used;
+        if (used) grains.instanceMatrix.needsUpdate = true;
+      }
+      function finishSkewerSeasoning() {
+        if (bbqShaker) handheldRoot.remove(bbqShaker.shaker, bbqShaker.grains);
+        bbqSeasoningAnimation = null;
+      }
 
       const mobileUseItemBtn = document.getElementById('mobile-use-item-btn');
       const mobileUseItemTxt = document.getElementById('mobile-use-item-txt');
@@ -13843,23 +14446,28 @@
         handheldHudEl.classList.toggle('touch-food', touchFood);
         document.body.classList.toggle('holding-touch-food', touchFood);
         if (mobileUseItemBtn) mobileUseItemBtn.classList.toggle('active-prop', active && !touchFood);
+        syncBbqSeasonings();
         if (active) {
           handheldLabelEl.textContent = `${handheldState.label} (${handheldState.usesLeft}/${handheldState.maxUses})`;
           handheldRemaining.max = handheldState.maxUses;
           handheldRemaining.value = handheldState.usesLeft;
           handheldUseBtn.disabled = handheldState.animActive || handheldState.usesLeft === 0;
-          handheldUseBtn.textContent = handheldState.animActive ? '使用中…'
+          handheldUseBtn.textContent = handheldState.animActive ? (bbqSeasoningAnimation ? '撒调料中…' : '使用中…')
             : touchFood ? handheldState.actionText : `${handheldState.actionText} (左键/F)`;
           if (mobileUseItemTxt) mobileUseItemTxt.textContent = handheldState.actionText.slice(0, 3) || '使用';
         }
       }
       function clearHandheldItem() {
-        if (handheldState.type === 'dish' && handheldState.mesh) {
+        finishSkewerSeasoning();
+        if ((handheldState.type === 'dish' || handheldState.type === 'bbq') && handheldState.mesh) {
           const disposable = new Set();
           handheldState.mesh.traverse((object) => {
             if (object.isMesh) {
-              disposable.add(object.geometry);
-              disposable.add(object.material);
+              if (object.isInstancedMesh) object.dispose?.();
+              else {
+                disposable.add(object.geometry);
+                disposable.add(object.material);
+              }
             }
           });
           disposable.forEach((item) => item.dispose());
@@ -13891,6 +14499,8 @@
           chunks.push(piece);
         }
         g.userData.bbqChunks = chunks;
+        g.userData.isCorn = isCorn;
+        g.userData.seasonings = new Set();
         return g;
       }
       function equipHandheldItem(type, subId, opts) {
@@ -16907,7 +17517,7 @@
           }
 
           const inputMag = Math.hypot(moveF, moveR);
-          if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum)) {
+          if (inputMag > 0.12 && (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || (STATE.inSleigh && !santaFlight) || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inPirateShip || STATE.inPendulum)) {
             standUpFromStool();
           }
           const onIceRinkNow = !hauntedState.active && (Math.abs(walkCtrl.pos.x - RINK_X) < (RINK_W * 0.5 - 0.35) && Math.abs(walkCtrl.pos.z - RINK_Z) < (RINK_D * 0.5 - 0.35));
@@ -17080,9 +17690,13 @@
             const inCabinNow = !hauntedState.active && isInsideCabin(walkCtrl.pos.x, walkCtrl.pos.z);
             const inPavilionNow = !hauntedState.active && Math.hypot(walkCtrl.pos.x - PAVILION_X, walkCtrl.pos.z - PAVILION_Z) < 3.95;
             const onIceFloorNow = !hauntedState.active && Math.abs(walkCtrl.pos.x - RINK_X) < RINK_W * 0.5 && Math.abs(walkCtrl.pos.z - RINK_Z) < RINK_D * 0.5;
+            const stationDx = Math.abs(walkCtrl.pos.x - COASTER_X - coasterStation.x);
+            const stationDz = walkCtrl.pos.z - COASTER_Z - coasterStation.z;
+            const onCoasterDeck = stationDx < coasterStation.wide / 2 && Math.abs(stationDz) < coasterStation.deep / 2;
+            const onCoasterStep = stationDx < 1.5 && stationDz >= 2.06 && stationDz <= 2.60;
             const onKitchenDeck = !activeVillageVehicle && Math.abs(walkCtrl.pos.x - KITCHEN_X) < 2.5 &&
               Math.abs(walkCtrl.pos.z - KITCHEN_Z) < 1.8;
-            const floorHeight = hauntedState.active ? HAUNTED_BASE_Y : (inCabinNow ? (cabinY + 0.16) : (inPavilionNow ? (pavY + 0.44) : (onIceFloorNow ? (rinkY + 0.24) : (onKitchenDeck ? kitchenY + 0.16 : Math.max(
+            const floorHeight = hauntedState.active ? HAUNTED_BASE_Y : (inCabinNow ? (cabinY + 0.16) : (inPavilionNow ? (pavY + 0.44) : (onIceFloorNow ? (rinkY + 0.24) : (onCoasterDeck ? coasterY + 0.36 : onCoasterStep ? coasterY + 0.18 : onKitchenDeck ? kitchenY + 0.16 : Math.max(
               getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z), mountainGround(walkCtrl.pos.x, walkCtrl.pos.z))))));
             const targetEyeY = floorHeight + walkCtrl.eyeHeight;
 
@@ -17147,7 +17761,10 @@
           santaState.nextMeteorAt = nowMs + 11000 + Math.random() * 8000;
           spawnMeteor();
         }
-        if (!hauntedState.active && !santaState.active && nowMs > santaState.nextAutoAt) {
+        animateSantaFlight(Math.min(frameTime, 0.15));
+        const santaOccupied = hasSantaPilot();
+        if (santaOccupied && santaState.active) silenceNpcSanta();
+        if (!santaOccupied && !hauntedState.active && !santaState.active && nowMs > santaState.nextAutoAt) {
           santaState.nextAutoAt = nowMs + 30000 + Math.random() * 14000;
           launchSantaSleigh(false);
         }
@@ -17957,34 +18574,7 @@
           walkCtrl.pos.copy(hp);
         }
 
-        // 38m Drop Tower Global Clock Cycle (20s loop: climb -> hold -> FREEFALL -> brake -> board)
-        const dtCycle = nowSecG % 20.0;
-        let dtH = 2.2, dtPhase = 'board';
-        if (dtCycle < 10.5) {
-          dtPhase = 'climb';
-          dtH = 2.2 + (dtCycle / 10.5) * 33.0;
-        } else if (dtCycle < 12.8) {
-          dtPhase = 'hold';
-          dtH = 35.2;
-        } else if (dtCycle < 14.3) {
-          dtPhase = 'drop';
-          const p = (dtCycle - 12.8) / 1.5;
-          dtH = 35.2 - (p * p) * 33.0;
-        } else if (dtCycle < 15.8) {
-          dtPhase = 'brake';
-          const p = (dtCycle - 14.3) / 1.5;
-          dtH = 2.2 + Math.sin(p * Math.PI) * 1.4;
-        }
-        if (dtPhase === 'drop' && lastDropPhase !== 'drop' && STATE.inDropTower) {
-          AudioEngine.playDropWhoosh();
-        }
-        lastDropPhase = dtPhase;
-        dropCarriage.position.y = dtH;
-        if (STATE.inDropTower && STATE.viewMode === 'walk') {
-          const dp = new THREE.Vector3(2.55, 1.35, 0);
-          dropCarriage.localToWorld(dp);
-          walkCtrl.pos.copy(dp);
-        }
+        updateDropRide(nowSecG);
 
         // Bumper Cars 2D Elastic Collision Physics + Player Driving
         const halfBW = BUMP_W / 2 - 1.25, halfBD = BUMP_D / 2 - 1.25;
@@ -18091,7 +18681,7 @@
           }
         }
 
-        const showRideBtn = (STATE.inCoaster || STATE.inFerris || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum || STATE.inBumperCar || STATE.inSkiing) && STATE.viewMode === 'walk';
+        const showRideBtn = (santaFlight || STATE.inCoaster || STATE.inFerris || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum || STATE.inBumperCar || STATE.inSkiing) && STATE.viewMode === 'walk';
         document.body.classList.toggle('riding-mode', showRideBtn);
         const rideViewBtnEl = document.getElementById('ride-view-btn');
         if (rideViewBtnEl) {
@@ -18156,7 +18746,13 @@
             let camDist = STATE.walkCamDist || 4.6;
             let lookX = walkCtrl.pos.x, lookY = walkCtrl.pos.y - 0.15, lookZ = walkCtrl.pos.z;
 
-            if (activeVillageVehicle) {
+            if (santaFlight) {
+              const seat = playerSleigh.localToWorld(new THREE.Vector3(0, 0.56, 0.29));
+              feetX = seat.x; feetY = seat.y; feetZ = seat.z;
+              bodyYaw = playerSleigh.rotation.y;
+              camDist = Math.max(7.4, STATE.walkCamDist + 2.1);
+              avScale = 0.84;
+            } else if (activeVillageVehicle) {
               const car = activeVillageVehicle;
               feetY = car.group.position.y + 0.45;
               bodyYaw = car.yaw + Math.PI;
@@ -18199,10 +18795,9 @@
               bodyYaw = carouselPivot.rotation.y;
               avScale = 0.88;
             } else if (STATE.inDropTower) {
-              const dp = new THREE.Vector3(2.55, 0.12, 0);
-              dropCarriage.localToWorld(dp);
+              const dp = dropSeatPoint(0.12, dropRiderPosition);
               feetX = dp.x; feetY = dp.y; feetZ = dp.z;
-              bodyYaw = Math.PI * 0.5;
+              bodyYaw = Math.PI / 2 + dropRide.seat * Math.PI / 4;
               avScale = 0.88;
               camDist = Math.max(5.5, STATE.walkCamDist + 1.2);
             } else if (STATE.inPirateShip) {
@@ -18281,6 +18876,12 @@
               cy = THREE.MathUtils.lerp(lookY, cy, t);
               cz = THREE.MathUtils.lerp(lookZ, cz, t);
             }
+            if (STATE.inCoaster) {
+              const t = stationCameraFraction(cx, cy, cz, lookX, lookY, lookZ);
+              cx = THREE.MathUtils.lerp(lookX, cx, t);
+              cy = THREE.MathUtils.lerp(lookY, cy, t);
+              cz = THREE.MathUtils.lerp(lookZ, cz, t);
+            }
             camera.position.set(cx, cy, cz);
             camera.lookAt(lookX, lookY, lookZ);
           } else {
@@ -18318,6 +18919,8 @@
           tg.downProg += (tRot - tg.downProg) * 0.2;
           tg.pivot.rotation.x = tg.downProg;
         });
+
+        updateSpaceView(camera, spaceDropCarriage.position.y, STATE.inDropTower && dropRide.mode === 'space');
 
         // ---- TEA COURTYARD STEAM & CAROUSEL MARQUEE BULBS ----
         if (typeof teaSteamPuffs !== 'undefined' && !hauntedState.active) {
@@ -18469,6 +19072,8 @@
           sm.mat.opacity = (sm.life / sm.maxLife) * 0.2;
         }
 
+        if (handheldState.type === 'bbq' && bbqSeasoningControls.hidden === canSeasonSkewer()) syncBbqSeasonings();
+
         // ---- UNIFIED HANDHELD PROP POSITIONING & 3D ACTION ANIMATIONS ----
         if (handheldState.type && handheldState.mesh && STATE.viewMode === 'walk' && !hauntedState.active && !photoState.active && !poolState.active) {
           handheldRoot.visible = true;
@@ -18477,7 +19082,10 @@
             handheldState.animT += dt;
             const u = Math.min(1, handheldState.animT / handheldState.animDur);
             const wave = Math.sin(u * Math.PI);
-            if (handheldState.type === 'vending' && handheldState.subId === 'sparkler') {
+            if (bbqSeasoningAnimation) {
+              animLift = 0.075 * wave;
+              animateSkewerSeasoning(u);
+            } else if (handheldState.type === 'vending' && handheldState.subId === 'sparkler') {
               // Gentle graceful wave while burning down over 6 seconds
               animLift = 0.08 + Math.sin(handheldState.animT * 3.2) * 0.035;
               animTiltZ = Math.sin(handheldState.animT * 2.6) * 0.28;
@@ -18512,6 +19120,7 @@
               animTiltZ = wave * 0.35;
             }
             if (u >= 1) {
+              if (bbqSeasoningAnimation) finishSkewerSeasoning();
               handheldState.animActive = false;
               if (handheldState.pendingClear) clearHandheldItem();
               else syncHandheldHUD();
@@ -18548,15 +19157,15 @@
           window._promptLabels = {
             store_flap: ['掀开/合上吧台活板门', 5.2], mini_store: ['浏览半开放小卖部', 7.5],
             vending_machine: ['打开 24H 自动贩卖机', 6.5], milktea_shop: ['点单圣诞暖心奶茶', 6.8],
-            bbq_stall: ['拿取现烤圣诞烤串', 6.5], fireside_tea: ['围炉煮茶烤橘子', 6.5],
+            bbq_grill: ['拿取现烤圣诞烤串', 6.5], bbq_seasoning: ['撒烧烤调料', 4.5], fireside_tea: ['围炉煮茶烤橘子', 6.5],
             farm_plot: ['菜畦播种/浇水/收获', 6.5], cooking_kitchen: ['打开圣诞暖冬厨房做饭', 8.5],
             ski_resort: ['传送山顶开始高山滑雪', 15.0], haunted_door: ['进入哥特大鬼屋', 8.5],
             pirate_ship: ['乘坐圣诞驯鹿海盗船', 12.0], giant_pendulum: ['乘坐极光圣诞大摆锤', 12.0],
-            ferris_wheel: ['乘坐极光摩天轮', 12.0], coaster_ride: ['乘坐雪夜过山车', 12.0],
+            ferris_wheel: ['乘坐极光摩天轮', 12.0], roller_coaster: ['乘坐雪夜过山车', 12.0],
             carousel_ride: ['乘坐圣诞旋转木马', 10.0], drop_tower: ['乘坐圣诞跳楼机', 10.0],
             village_vehicle: ['上车驾驶', 4.7], bumper_car: ['驾驶雪地碰碰车', 8.5], pool_table: ['开始圣诞八球台球', 6.5],
             cabin_door: ['推开/关上大木屋门', 5.2], stool: ['坐下休息', 4.5],
-            hot_spring: ['泡进雪地温泉', 7.5], park_sleigh: ['坐上圣诞雪橇拍照', 5.5],
+            hot_spring: ['泡进雪地温泉', 7.5], park_sleigh: ['坐上圣诞飞行雪橇', 5.5],
             gift: ['打开圣诞礼盒/宝箱', 5.0], stocking: ['查看圣诞袜许愿签', 5.0],
             noticeboard: ['查看/编辑雪村告示牌', 5.5], consumable: ['品尝圣诞美食/热饮', 4.2]
           };

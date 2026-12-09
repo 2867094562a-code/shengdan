@@ -2799,6 +2799,18 @@
         <button id="kitchen-farm" type="button">去温室采摘</button>
       </div>
       <p id="kitchen-pantry-bar"></p>
+      <p id="kitchen-menu-message" role="status"></p>
+      <div class="festival-grid" id="kitchen-recipe-list"></div>
+      <section aria-labelledby="kitchen-order-title">
+        <h3 id="kitchen-order-title">平安夜订单</h3>
+        <div id="kitchen-order"></div>
+      </section>
+    </section>
+  </div>
+
+  <aside id="kitchen-workbench" aria-label="户外灶台操作" hidden>
+    <section class="festival-card">
+      <header><h2>户外灶台</h2><button id="kitchen-exit" type="button">离开灶台</button></header>
       <p id="kitchen-message" role="status"></p>
       <div id="kitchen-heat" hidden>
         <div class="festival-row kitchen-recipe-head"><span id="kitchen-dish-preview" class="kitchen-dish-preview" aria-hidden="true"></span><h3 id="kitchen-cooking-name"></h3></div>
@@ -2812,13 +2824,8 @@
           <button id="kitchen-reset" type="button">返回菜谱</button>
         </div>
       </div>
-      <div class="festival-grid" id="kitchen-recipe-list"></div>
-      <section aria-labelledby="kitchen-order-title">
-        <h3 id="kitchen-order-title">平安夜订单</h3>
-        <div id="kitchen-order"></div>
-      </section>
     </section>
-  </div>
+  </aside>
 
   <div class="festival-dialog" id="ski-modal" role="dialog" aria-modal="true" aria-labelledby="ski-heading" hidden>
     <section class="festival-card">
@@ -2835,6 +2842,24 @@
           <button id="ski-timed-btn" class="festival-primary" type="button">开始计时赛</button>
         </article>
       </div>
+      <section id="ski-party" aria-labelledby="ski-party-title">
+        <h3 id="ski-party-title">房间多人赛</h3>
+        <p id="ski-party-status" role="status"></p>
+        <ul id="ski-party-racers" aria-label="参赛名单和成绩"></ul>
+        <div class="festival-row">
+          <label for="ski-party-size">参赛人数</label>
+          <select id="ski-party-size">
+            <option>2</option><option>3</option><option>4</option><option>5</option>
+            <option>6</option><option>7</option><option>8</option>
+          </select>
+          <button id="ski-party-create" type="button" hidden>开放报名</button>
+          <button id="ski-party-join" type="button" hidden>参加</button>
+          <button id="ski-party-ready" type="button" hidden>准备</button>
+          <button id="ski-party-leave" type="button" hidden>退出报名</button>
+          <button id="ski-party-start" class="festival-primary" type="button" hidden>一起出发</button>
+          <button id="ski-party-cancel" type="button" hidden>取消报名</button>
+        </div>
+      </section>
       <p class="festival-key-label">A/D 或方向键转向 · W 加速 · S 刹车 · 空格起跳 · 空中再按空格或 X 空翻 · V 切视角</p>
       <p class="festival-touch-label">按住方向键转向，右侧加速或刹车，到跳台点起跳，腾空后再点空翻。</p>
     </section>
@@ -3589,7 +3614,8 @@
 
   <script src="./festival.js"></script>
   <script src="./winter-ski.js"></script>
-  <script src="./kitchen-stage.js"></script>
+  <script src="./ski-party.js"></script>
+  <script src="./outdoor-kitchen.js"></script>
   <script>
     (function () {
       'use strict';
@@ -4038,7 +4064,7 @@
             this.sfxGain.gain.value = 0.65;
             this.sfxGain.connect(this.masterGain);
           }
-          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
         },
 
         playBellNote(freq, time, dur, isBass) {
@@ -4189,6 +4215,87 @@
           g.gain.setValueAtTime(0.45, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
           src.connect(bp); bp.connect(g); g.connect(this.sfxGain);
           src.start(now);
+        },
+
+        vehicleSamples: null,
+        vehicleSession: null,
+        startVehicle(vehicle) {
+          this.stopVehicle();
+          if (!STATE.sfxEnabled || document.hidden) return;
+          this.init();
+          const ctx = this.ctx;
+          if (!ctx) return;
+          // Keep one decoded copy of each recording. The request can outlive the driver.
+          if (!this.vehicleSamples) {
+            this.vehicleSamples = Promise.all(['idle', 'rev'].map(async (name) => {
+              const response = await fetch(`sfx/village-engine-${name}.wav`);
+              if (!response.ok) throw new Error('Engine recording unavailable');
+              return ctx.decodeAudioData(await response.arrayBuffer());
+            })).catch(() => {
+              this.vehicleSamples = null;
+              return null;
+            });
+          }
+          const session = { vehicle, voice: null };
+          this.vehicleSession = session;
+          this.vehicleSamples.then((samples) => {
+            if (!samples || this.vehicleSession !== session || activeVillageVehicle !== vehicle ||
+                document.hidden || !STATE.sfxEnabled) return;
+            const output = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 870;
+            output.gain.value = 0;
+            filter.connect(output);
+            output.connect(this.sfxGain);
+            const layers = samples.map((buffer, i) => {
+              const source = ctx.createBufferSource();
+              const gain = ctx.createGain();
+              source.buffer = buffer;
+              source.loop = true;
+              source.playbackRate.value = vehicle.spec.pitch;
+              gain.gain.value = i === 0 ? 0.22 : 0;
+              source.connect(gain);
+              gain.connect(filter);
+              source.onended = () => { source.disconnect(); gain.disconnect(); };
+              source.start();
+              return { source, gain };
+            });
+            output.gain.setTargetAtTime(0.72, ctx.currentTime, 0.075);
+            session.voice = { layers, output, filter };
+          });
+        },
+        updateVehicle(vehicle) {
+          const session = this.vehicleSession;
+          if (session?.vehicle !== vehicle || !session.voice) return;
+          const { layers, filter } = session.voice;
+          const now = this.ctx.currentTime;
+          const speed = Math.min(1, Math.abs(vehicle.speed) / vehicle.spec.speed);
+          const load = Math.abs(vehicle.throttle);
+          const rev = Math.min(1, speed * 0.73 + load * 0.33);
+          const mix = THREE.MathUtils.smoothstep(rev, 0.14, 0.80);
+          layers[0].source.playbackRate.setTargetAtTime(vehicle.spec.pitch * (1 + rev * 0.45), now, 0.09);
+          layers[1].source.playbackRate.setTargetAtTime(vehicle.spec.pitch * (0.84 + rev * 0.43), now, 0.09);
+          layers[0].gain.gain.setTargetAtTime(0.21 * (1 - mix), now, 0.09);
+          layers[1].gain.gain.setTargetAtTime(0.24 * mix * (0.78 + load * 0.22), now, 0.09);
+          filter.frequency.setTargetAtTime((STATE.thirdPerson ? 880 : 680) + rev * 820, now, 0.09);
+        },
+        stopVehicle(immediate = false) {
+          const voice = this.vehicleSession?.voice;
+          this.vehicleSession = null;
+          if (!voice) return;
+          const now = this.ctx.currentTime;
+          const end = now + (immediate ? 0 : 0.16);
+          const { output, layers, filter } = voice;
+          output.gain.cancelScheduledValues(now);
+          output.gain.setTargetAtTime(0, now, immediate ? 0.005 : 0.037);
+          layers[0].source.onended = () => {
+            layers[0].source.disconnect();
+            layers[0].gain.disconnect();
+            filter.disconnect();
+            output.disconnect();
+          };
+          for (const layer of layers) layer.source.stop(end);
         },
 
         playSnowStep(isLeft, onWood) {
@@ -4676,8 +4783,7 @@
       function _pumpGlbRequests() {
         _glbTimer = 0;
         if (document.hidden || !_glbRequests.length) return;
-        if (kitchenActive) { _scheduleGlbPump(650); return; }
-        const maxActive = renderFrameMean > 40 || STATE.inSkiing ? 1 : isMobile ? 2 : 3;
+        const maxActive = renderFrameMean > 40 || STATE.inSkiing || kitchenActive ? 1 : isMobile ? 2 : 3;
         if (_glbActive >= maxActive) return;
         const warmingUp = performance.now() - _glbStartup < 1250;
         const loadRadius = warmingUp ? 21 : isMobile ? 37 : 48;
@@ -6020,15 +6126,49 @@
       const doorKnobIn = doorKnob.clone();
       doorKnobIn.position.z = -0.1;
 
-      const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 8, 18), pineMidMat);
-      wreath.position.set((doorW - 0.08) / 2, 2.25, 0.1);
-      const wreathBow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.1), btnRedMat);
-      wreathBow.position.set((doorW - 0.08) / 2, 1.85, 0.13);
+      const wreath = new THREE.Group();
+      wreath.name = 'Christmas wreath attached to the door';
+      wreath.position.set(doorLeaf.position.x, 2.17, 0.134);
+      wreath.add(new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.093, 8, 26), pineMidMat));
+      const wreathShape = new THREE.DodecahedronGeometry(1, 0);
+      const wreathBoughs = new THREE.InstancedMesh(wreathShape, pineMidMat, 26);
+      const wreathOrnaments = new THREE.InstancedMesh(wreathShape, new THREE.MeshStandardMaterial({ roughness: 0.42 }), 12);
+      const wreathStamp = new THREE.Object3D();
+      for (let i = 0; i < 26; i++) {
+        const angle = i * Math.PI * 2 / 26;
+        wreathStamp.position.set(Math.cos(angle) * 0.39, Math.sin(angle) * 0.39, 0.036 + Math.sin(i * 2.07) * 0.022);
+        wreathStamp.rotation.z = angle - 0.64;
+        wreathStamp.scale.set(0.135, 0.059, 0.059);
+        wreathStamp.updateMatrix();
+        wreathBoughs.setMatrixAt(i, wreathStamp.matrix);
+      }
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6 + 0.15;
+        wreathStamp.position.set(Math.cos(angle) * 0.385, Math.sin(angle) * 0.385, 0.107);
+        wreathStamp.scale.setScalar(i % 3 ? 0.051 : 0.066);
+        wreathStamp.updateMatrix();
+        wreathOrnaments.setMatrixAt(i, wreathStamp.matrix);
+        wreathOrnaments.setColorAt(i, new THREE.Color(i % 3 ? 0xbb213f : 0xffce77));
+      }
+      wreathBoughs.frustumCulled = wreathOrnaments.frustumCulled = false;
+      wreath.add(wreathBoughs, wreathOrnaments);
+      const ribbon = new THREE.SphereGeometry(1, 8, 6);
+      for (const side of [-1, 1]) {
+        const loop = new THREE.Mesh(ribbon, btnRedMat);
+        loop.position.set(side * 0.097, -0.36, 0.124);
+        loop.scale.set(0.115, 0.065, 0.037);
+        loop.rotation.z = side * 0.36;
+        wreath.add(loop);
+      }
+      const bowKnot = new THREE.Mesh(ribbon, btnRedMat);
+      bowKnot.position.set(0, -0.377, 0.151);
+      bowKnot.scale.set(0.054, 0.053, 0.05);
+      wreath.add(bowKnot);
 
       const doorHit = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.7), new THREE.MeshBasicMaterial({ visible: false }));
       doorHit.position.set(doorW / 2, doorH / 2, 0);
       doorHit.userData = { type: 'cabin_door' };
-      cabinDoorPivot.add(doorLeaf, doorKnob, doorKnobIn, wreath, wreathBow, doorHit);
+      cabinDoorPivot.add(doorLeaf, doorKnob, doorKnobIn, wreath, doorHit);
       interactables.push(doorHit);
       cabinGroup.add(cabinDoorPivot);
 
@@ -7737,6 +7877,9 @@
 
       // 12 Fully Enclosed Panoramic Crystal-Glass Cabins (with plush velvet seats & golden frames!)
       const ferrisCabins = [];
+      const ferrisRiderScale = 0.54;
+      const ferrisRiderBaseY = -2.18;
+      const ferrisRiderEyeY = -1.27;
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2;
         const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, fwRadius * 2, 7), fwPearlMat);
@@ -7795,33 +7938,81 @@
       coasterGroup.position.set(COASTER_X, coasterY, COASTER_Z);
       scene.add(coasterGroup);
 
-      // 30m Hypercoaster: Steep Chain Lift -> 30m Mega Summit -> 27m Plunge -> Double S-Curves -> High Spiral -> Neon Tunnel!
       const coasterPts = [
-        new THREE.Vector3(-18,  1.6,  12),  // Station
-        new THREE.Vector3( -4,  2.4,  19),  // Booster launch straight
-        new THREE.Vector3( 12, 15.0,  18),  // Steep chain lift
-        new THREE.Vector3( 24, 30.0,   6),  // 30m Mega Summit!
-        new THREE.Vector3( 23,  3.0, -12),  // Extreme 27m Plunge Drop!
-        new THREE.Vector3( 10, 18.0, -22),  // Giant Airtime Hill 1
-        new THREE.Vector3( -4,  3.6, -22),  // High-Speed S-Valley
-        new THREE.Vector3(-16, 15.5, -16),  // Overbanked Sky Turn
-        new THREE.Vector3(-24,  8.5,  -6),  // Sweeping Helix Curve
-        new THREE.Vector3(-22,  3.4,   4)   // Final Brake Run into Station
-      ];
-      const coasterCurve = new THREE.CatmullRomCurve3(coasterPts, true, 'catmullrom', 0.45);
+        [-18, 1.6, 12], [-9, 2.0, 17], [5, 8.0, 22], [20, 25, 17], [27, 40, 5],
+        [25, 27, -8], [17, 4.6, -21], [4, 4.1, -26], [-12, 12, -25], [-25, 18, -17],
+        [-29, 11, -2], [-22, 5.0, 8], [-9, 9, 10], [6, 16, 6], [16, 22, -3],
+        [14, 15, -13], [6, 7.5, -12], [-4, 6, -5], [-13, 10, -9], [-23, 12, -13],
+        [-29, 4.8, -6], [-30, 3.1, 3], [-27, 2.2, 10], [-23, 1.64, 12]
+      ].map((point) => new THREE.Vector3(...point));
+      const coasterCurve = new THREE.CatmullRomCurve3(coasterPts, true, 'catmullrom', 0.42);
+      coasterCurve.arcLengthDivisions = 1800;
+      const coasterLength = coasterCurve.getLength();
+      const liftEnd = coasterCurve.getLengths(coasterPts.length * 36)[4 * 36] / coasterLength;
+      const liftStart = 0.052;
+      const samples = Math.ceil(coasterLength / 0.35);
+      const coasterSeconds = new Float64Array(samples + 1);
+      const coasterSpeeds = new Float32Array(samples + 1);
+      coasterSpeeds[0] = 5.2;
+      {
+        const distance = coasterLength / samples;
+        let previous = coasterCurve.getPointAt(0);
+        for (let i = 1; i <= samples; i++) {
+          const t = i / samples;
+          const point = coasterCurve.getPointAt(t);
+          const speed = coasterSpeeds[i - 1];
+          const grade = (previous.y - point.y) / distance;
+          let acceleration = 9.81 * grade - 0.16 - 0.0041 * speed ** 2;
+          if (t < liftStart) acceleration = 1.7;
+          else if (t < liftEnd) acceleration = (7.0 - speed) * 1.8;
+          const remaining = coasterLength * (1 - t);
+          const brakingSpeed = Math.sqrt(5.2 ** 2 + 2 * 4.4 * remaining);
+          const v = Math.sqrt(Math.max(5.2 ** 2, speed ** 2 + 2 * acceleration * distance));
+          coasterSpeeds[i] = Math.min(v, 31, brakingSpeed);
+          coasterSeconds[i] = coasterSeconds[i - 1] + distance * 2 / (speed + coasterSpeeds[i]);
+          previous = point;
+        }
+      }
+      const coasterLoopSec = coasterSeconds[samples];
+      function coasterAtTime(clockTime) {
+        const time = THREE.MathUtils.euclideanModulo(clockTime, coasterLoopSec);
+        let lower = 0, upper = samples;
+        while (lower + 1 < upper) {
+          const mid = (lower + upper) >>> 1;
+          if (coasterSeconds[mid] <= time) lower = mid;
+          else upper = mid;
+        }
+        const blend = (time - coasterSeconds[lower]) / (coasterSeconds[upper] - coasterSeconds[lower]);
+        return (lower + blend) / samples;
+      }
+      const coasterForward = new THREE.Vector3(), coasterSide = new THREE.Vector3(), coasterUp = new THREE.Vector3();
+      const coasterNext = new THREE.Vector3(), coasterPrevious = new THREE.Vector3();
+      const coasterWorldUp = new THREE.Vector3(0, 1, 0);
+      const coasterBasis = new THREE.Matrix4();
+      function coasterFrame(t, orientation) {
+        coasterCurve.getTangentAt(t, coasterForward).normalize();
+        const delta = 1.4 / coasterLength;
+        coasterCurve.getTangentAt((t + delta) % 1, coasterNext);
+        coasterCurve.getTangentAt((t - delta + 1) % 1, coasterPrevious);
+        coasterSide.crossVectors(coasterForward, coasterWorldUp).normalize().negate();
+        const curvature = coasterNext.sub(coasterPrevious).dot(coasterSide) / 2.8;
+        const speed = coasterSpeeds[Math.min(samples, Math.round(t * samples))];
+        const bank = THREE.MathUtils.clamp(Math.atan(curvature * speed ** 2 / 9.81), -0.89, 0.89);
+        coasterSide.applyAxisAngle(coasterForward, -bank);
+        coasterUp.crossVectors(coasterForward, coasterSide).normalize();
+        if (orientation) orientation.setFromRotationMatrix(coasterBasis.makeBasis(coasterSide, coasterUp, coasterForward));
+      }
 
       // Real Parallel Twin Steel Rails + Central Spine + Cross-Ties!
       const railOffset = 0.52;
       const leftPts = [], rightPts = [];
-      const upVec = new THREE.Vector3(0, 1, 0);
-      const railSamples = 140;
+      const railSamples = 230;
       for (let i = 0; i < railSamples; i++) {
         const u = i / railSamples;
         const p = coasterCurve.getPointAt(u);
-        const tan = coasterCurve.getTangentAt(u).normalize();
-        const side = new THREE.Vector3().crossVectors(tan, upVec).normalize();
-        leftPts.push(p.clone().addScaledVector(side, -railOffset));
-        rightPts.push(p.clone().addScaledVector(side, railOffset));
+        coasterFrame(u);
+        leftPts.push(p.clone().addScaledVector(coasterSide, -railOffset));
+        rightPts.push(p.clone().addScaledVector(coasterSide, railOffset));
       }
       const leftCurve = new THREE.CatmullRomCurve3(leftPts, true);
       const rightCurve = new THREE.CatmullRomCurve3(rightPts, true);
@@ -7829,21 +8020,20 @@
       const railRedMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.4, metalness: 0.65, roughness: 0.22 });
       const spineGoldMat = new THREE.MeshStandardMaterial({ color: 0xf6c453, emissive: 0xb45309, emissiveIntensity: 0.28, metalness: 0.78, roughness: 0.25 });
       coasterGroup.add(
-        new THREE.Mesh(new THREE.TubeGeometry(leftCurve, 260, 0.11, 7, true), railRedMat),
-        new THREE.Mesh(new THREE.TubeGeometry(rightCurve, 260, 0.11, 7, true), railRedMat),
-        new THREE.Mesh(new THREE.TubeGeometry(coasterCurve, 220, 0.15, 7, true), spineGoldMat)
+        new THREE.Mesh(new THREE.TubeGeometry(leftCurve, 360, 0.11, 7, true), railRedMat),
+        new THREE.Mesh(new THREE.TubeGeometry(rightCurve, 360, 0.11, 7, true), railRedMat),
+        new THREE.Mesh(new THREE.TubeGeometry(coasterCurve, 360, 0.15, 7, true), spineGoldMat)
       );
 
       // Cross-ties, Support Pillars & 6 Glowing Color-Shifting Neon Tunnel Arches!
       const tieGeo = new THREE.BoxGeometry(1.18, 0.08, 0.12);
-      const tieInst = new THREE.InstancedMesh(tieGeo, spineGoldMat, 140);
+      const tieInst = new THREE.InstancedMesh(tieGeo, spineGoldMat, 232);
       const tmpM = new THREE.Object3D();
-      for (let i = 0; i < 140; i++) {
-        const u = i / 140;
+      for (let i = 0; i < 232; i++) {
+        const u = i / 232;
         const p = coasterCurve.getPointAt(u);
-        const pNext = coasterCurve.getPointAt((u + 0.005) % 1);
         tmpM.position.copy(p);
-        tmpM.lookAt(pNext);
+        coasterFrame(u, tmpM.quaternion);
         tmpM.updateMatrix();
         tieInst.setMatrixAt(i, tmpM.matrix);
       }
@@ -7851,27 +8041,29 @@
       coasterGroup.add(tieInst);
 
       const archCols = [0xffe066, 0x38bdf8, 0xf472b6, 0x34d399, 0xffe066, 0xc084fc];
+      const supportCount = 46;
+      const support = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.23, 1, 7), spineGoldMat, supportCount);
+      const rings = new THREE.TorusGeometry(2.38, 0.085, 7, 24);
       let archIdx = 0;
-      for (let i = 0; i < 40; i++) {
-        const u = i / 40;
+      for (let i = 0; i < supportCount; i++) {
+        const u = i / supportCount;
         const pt = coasterCurve.getPointAt(u);
-        if (pt.y > 1.5) {
-          const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, pt.y, 7), spineGoldMat);
-          pil.position.set(pt.x, pt.y / 2, pt.z);
-          coasterGroup.add(pil);
-        }
-        if ([13, 15, 17, 19, 23, 25, 27, 34].includes(i)) {
-          const pNext = coasterCurve.getPointAt((u + 0.01) % 1);
-          const arch = new THREE.Mesh(
-            new THREE.TorusGeometry(2.45, 0.1, 8, 28),
-            new THREE.MeshBasicMaterial({ color: archCols[archIdx++ % archCols.length], transparent: true, opacity: 0.88 })
-          );
+        const lower = getSnowHeight(COASTER_X + pt.x, COASTER_Z + pt.z) - coasterY;
+        tmpM.position.set(pt.x, (pt.y + lower) / 2, pt.z);
+        tmpM.scale.set(1, Math.max(0.08, pt.y - lower), 1);
+        tmpM.quaternion.identity();
+        tmpM.updateMatrix();
+        support.setMatrixAt(i, tmpM.matrix);
+        if ([8, 11, 13, 15, 19, 24, 29, 38].includes(i) && pt.y > 2.7) {
+          const arch = new THREE.Mesh(rings, new THREE.MeshBasicMaterial({ color: archCols[archIdx++ % archCols.length] }));
           arch.position.copy(pt);
-          arch.position.y += 1.25;
-          arch.lookAt(coasterGroup.localToWorld(pNext.clone()).add(new THREE.Vector3(0, 1.25, 0)));
+          arch.position.y += 1.12;
+          coasterFrame(u, arch.quaternion);
           coasterGroup.add(arch);
         }
       }
+      support.frustumCulled = false;
+      coasterGroup.add(support);
 
       // Grand Illuminated Coaster Station with Festive Canopy Roof
       const stDeck = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.48, 5.2), innerFloorMat);
@@ -7900,7 +8092,7 @@
         size: 0.52, map: glowTexSoft, vertexColors: true, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false
       })));
 
-      const stSign = createMountedSign('30米极速圣诞过山车', '双轨霓虹隧道 · 按V切视角', 3.8, 0.88, 'back');
+      const stSign = createMountedSign('雪夜双落差过山车', `${Math.round(coasterLength)} 米双轨 · 按 V 切视角`, 3.8, 0.88, 'back');
       stSign.position.set(-18, 3.15, 14.95);
       const stHit = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.6, 5.6), new THREE.MeshBasicMaterial({ visible: false }));
       stHit.position.set(-18, 1.8, 12); stHit.userData = { type: 'roller_coaster' };
@@ -7937,31 +8129,6 @@
       let coasterT = 0;
       let coasterClickAccum = 0;
       let coasterSparkAccum = 0;
-      // Precompute physics-integrated global-clock LUT so all multiplayer clients stay 100% phase-locked!
-      const COASTER_LUT_N = 512;
-      const coasterClockLut = new Float32Array(COASTER_LUT_N + 1);
-      const coasterSpdLut = new Float32Array(COASTER_LUT_N + 1);
-      let coasterLoopSec = 0;
-      {
-        const dtStep = 0.04;
-        let tSim = 0;
-        const samples = [];
-        while (tSim < 1.0 && samples.length < 4000) {
-          const p0 = coasterCurve.getPointAt(tSim % 1);
-          const p1 = coasterCurve.getPointAt((tSim + 0.015) % 1);
-          const climb = p1.y > p0.y + 0.12;
-          const spd = climb ? 0.030 : (0.045 + Math.max(0, (30.5 - p0.y) * 0.0048));
-          samples.push({ t: tSim, spd });
-          tSim += dtStep * spd;
-        }
-        coasterLoopSec = Math.max(10, samples.length * dtStep);
-        for (let k = 0; k <= COASTER_LUT_N; k++) {
-          const sIdx = Math.min(samples.length - 1, Math.floor((k / COASTER_LUT_N) * samples.length));
-          coasterClockLut[k] = samples[sIdx].t;
-          coasterSpdLut[k] = samples[sIdx].spd;
-        }
-      }
-
       // --- 3. SNOWBALL SHOOTING TARGET GALLERY (SOUTH-EAST PLAZA) ---
       const targetY = getSnowHeight(TARGET_X, TARGET_Z);
       const targetGroup = new THREE.Group();
@@ -8439,7 +8606,7 @@
       const bpTex = new THREE.CanvasTexture(bpCanvas); bpTex.wrapS = bpTex.wrapT = THREE.RepeatWrapping; bpTex.repeat.set(5, 4);
       const bpFloor = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W, 0.32, BUMP_D), new THREE.MeshStandardMaterial({ map: bpTex, roughness: 0.22, metalness: 0.55 }));
       bpFloor.position.y = 0.16;
-      // High open-air neon truss canopy (7.2m clearance so 3rd-person camera is NEVER blocked by ceiling!)
+      // Solid pitched canopy above the riding camera's 6.35 m upper limit.
       const bpTrussMat = new THREE.MeshStandardMaterial({ color: 0x312e81, emissive: 0x4338ca, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.5 });
       [[-BUMP_D / 2], [BUMP_D / 2]].forEach(([rz]) => {
         const beam = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W + 0.6, 0.28, 0.32), bpTrussMat);
@@ -8450,6 +8617,28 @@
         beam.position.set(rx, 7.2, 0); bumperGroup.add(beam);
       });
       bumperGroup.add(bpFloor);
+      const bumperRoof = new THREE.Group();
+      bumperRoof.name = 'Bumper arena snow canopy';
+      const roofPitch = 0.17;
+      const roofHalf = (BUMP_D / 2 + 0.7) / Math.cos(roofPitch);
+      const roofPaint = new THREE.MeshStandardMaterial({ color: 0x243e68, roughness: 0.7, side: THREE.DoubleSide });
+      const roofSnow = new THREE.MeshStandardMaterial({ color: 0xc9e6f5, roughness: 0.9 });
+      const roofPanel = new THREE.BoxGeometry(BUMP_W + 1.3, 0.22, roofHalf);
+      const roofCap = new THREE.BoxGeometry(BUMP_W + 1.18, 0.10, roofHalf - 0.06);
+      for (const side of [-1, 1]) {
+        const panel = new THREE.Mesh(roofPanel, roofPaint);
+        panel.rotation.x = side * roofPitch;
+        panel.position.set(0, 7.33 + Math.sin(roofPitch) * roofHalf * 0.5, side * (BUMP_D / 2 + 0.7) * 0.5);
+        const cap = new THREE.Mesh(roofCap, roofSnow);
+        cap.position.copy(panel.position);
+        cap.position.y += 0.157;
+        cap.rotation.copy(panel.rotation);
+        bumperRoof.add(panel, cap);
+      }
+      const ridgeRail = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W + 1.35, 0.18, 0.26), bpTrussMat);
+      ridgeRail.position.y = 7.49 + Math.sin(roofPitch) * roofHalf;
+      bumperRoof.add(ridgeRail);
+      bumperGroup.add(bumperRoof);
       // 7 tall glowing corner/side pillars + padded perimeter rails (leaving South entrance gap 5.2m wide!)
       [[-BUMP_W / 2, -BUMP_D / 2], [0, -BUMP_D / 2], [BUMP_W / 2, -BUMP_D / 2], [-BUMP_W / 2, BUMP_D / 2], [BUMP_W / 2, BUMP_D / 2], [-BUMP_W / 2, 0], [BUMP_W / 2, 0]].forEach(([px, pz]) => {
         const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 7.05, 8), fwGoldMat);
@@ -9620,12 +9809,21 @@
       const kitchenGroup = new THREE.Group();
       kitchenGroup.position.set(KITCHEN_X, kitchenY, KITCHEN_Z);
       scene.add(kitchenGroup);
-      let kitchenLadle = null;
+      const outdoorKitchen = SnowVillageFestival.makeOutdoorKitchenRig(kitchenGroup);
       loadGlbIntoGroup('models/cooking_hearth.glb', kitchenGroup, {
-        onReady: (model) => {
-          const ladle = model.getObjectByName('Ladle');
-          if (ladle) kitchenLadle = { mesh: ladle, x: ladle.rotation.x, y: ladle.rotation.y };
-        }
+        onReady: outdoorKitchen.useHearthModel
+      });
+      const kitchenWorkPosition = { x: KITCHEN_X - 0.54, z: KITCHEN_Z + 2.49 };
+      const kitchenTargets = [
+        ['stir', -1.15, 1.52, -0.45, 0.74, 0.46, 0.74],
+        ['shut', -0.81, 0.94, 0.16, 0.36, 0.30, 0.25],
+        ['serve', 0.05, 1.18, -0.14, 0.54, 0.32, 0.54]
+      ].map(([action, x, y, z, w, h, d]) => {
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(x, y, z);
+        hit.userData.action = action;
+        kitchenGroup.add(hit);
+        return hit;
       });
       loadGlbIntoGroup('models/festival_kitchen_counter.glb', kitchenGroup, { pos: [0.97, 1.075, -0.04], scale: 0.94 });
       const kitchenSteamPuffs = [];
@@ -9666,9 +9864,47 @@
         { name: '松林冲线', start: 0.704, color: 0x98efbb }
       ];
       const {
-        mountain, previewMountain, skiStrip, plants, trail: skiTrail, widthAt: skiWidthAt, setCourseView
-      } = SnowVillageFestival.makeMountain(SKI_LEN, SKI_TOP_H, SKI_W);
+        mountain, previewMountain, skiStrip, plants, trail: skiTrail, widthAt: skiWidthAt, setCourseView, villageSurface
+      } = SnowVillageFestival.makeMountain(SKI_LEN, SKI_TOP_H, SKI_W,
+        (x, z) => getSnowHeight(SKI_X + x, SKI_Z + z) - skiY);
       skiGroup.add(mountain, previewMountain, skiStrip, plants);
+      function mountainGround(x, z) {
+        if (x > SKI_X + SKI_LEN * 0.019 || Math.abs(z - SKI_Z) > 105) return -Infinity;
+        const surface = villageSurface(x - SKI_X, z - SKI_Z);
+        return Number.isFinite(surface) ? skiY + surface : -Infinity;
+      }
+      const mountainProbeDirections = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
+        [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707]];
+      function mountainObstruction(x, z, radius) {
+        if (x > SKI_X + SKI_LEN * 0.019 + radius || Math.abs(z - SKI_Z) > 105) return 0;
+        let rise = 0;
+        for (const [dx, dz] of mountainProbeDirections) {
+          const px = x + dx * radius, pz = z + dz * radius;
+          const ground = mountainGround(px, pz);
+          if (Number.isFinite(ground)) rise = Math.max(rise, ground - getSnowHeight(px, pz));
+        }
+        return rise;
+      }
+      function resolveMountainMotion(pos, beforeX, beforeZ, radius, vehicle) {
+        const allowance = vehicle ? 0.25 : 0.55;
+        const next = mountainObstruction(pos.x, pos.z, radius);
+        // Accept movement toward the edge if a player is already in the terrain after a reload or teleport.
+        if (next > allowance && next >= mountainObstruction(beforeX, beforeZ, radius) - 0.001) {
+          pos.x = beforeX;
+          pos.z = beforeZ;
+        }
+      }
+      function clipVehicleCamera(x, y, z, lookX, lookY, lookZ) {
+        for (let i = 1; i <= 12; i++) {
+          const t = i / 12;
+          const px = THREE.MathUtils.lerp(lookX, x, t);
+          const pz = THREE.MathUtils.lerp(lookZ, z, t);
+          if (mountainGround(px, pz) + 0.22 >= THREE.MathUtils.lerp(lookY, y, t)) {
+            return Math.max(0.12, (i - 1) / 12);
+          }
+        }
+        return 1;
+      }
       const skiLandscape = SnowVillageFestival.alpineScene(THREE, glowTexSoft, skiY);
       const skiEffects = SnowVillageFestival.makeSkiEffects(skiLandscape.world, glowTexSoft);
       const skiSnowMat = new THREE.MeshStandardMaterial({ color: 0xddeaf4, roughness: 0.88 });
@@ -9773,7 +10009,7 @@
       // Shared landmark data drives the map, arrivals and the decorations around each entrance.
       const villagePlaces = [
         ['plaza', '圣诞树广场', '树', 0, 0, 0, 10.6, 0xffdc91, 0, [['ribbons', 0, 13.5, 2.3, 8], ['gifts', 3.8, 5.2, 0.0, 2.0]], [[-4.3, 9.5, 1], [4.3, 9.5, 1]]],
-        ['cabin', '大木屋', '屋', CABIN_X, CABIN_Z, 6.5, 8.5, 0xffc582, CABIN_ROT, [['garland', 0, 5.47, 3.2, 8], ['wreath', 0, 5.55, 2.58, 0.49]], [[-4.9, 6.5, 1.05], [4.9, 6.5, 1.05]]],
+        ['cabin', '大木屋', '屋', CABIN_X, CABIN_Z, 6.5, 8.5, 0xffc582, CABIN_ROT, [['garland', 0, 5.56, 4.02, 7.8]], [[-4.9, 6.5, 1.05], [4.9, 6.5, 1.05]]],
         ['board', '圣诞邮局', '信', nbX, nbZ, 3, 4.5, 0xffdf97, CABIN_ROT, [['garland', 0, 0.45, 3.18, 4.4], ['gifts', 3.1, 0.55, 0, 1.6]], []],
         ['campfire', '广场篝火', '火', fireX, fireZ, 2.5, 5.6, 0xffb271, 0, [['candles', 2.8, 0.3, 0, 1.4]], [[-3.2, 3.1, 0.75]]],
         ['sleigh', '圣诞合照雪橇', '橇', slX, slZ, 3.5, 4.6, 0xffe0a1, parkSleigh.rotation.y, [['gifts', -1.7, 1.7, 0, 1.6], ['ribbons', 0, -2.6, 1.75, 3.8]], [[2.3, 1.2, 0.74]]],
@@ -9795,7 +10031,7 @@
         ['milk', '圣诞奶茶铺', '饮', MILKTEA_X, MILKTEA_Z, 0, 6.9, 0xffbdd4, 0, [['garland', 0, 2.62, 2.88, 7.0], ['gifts', 4.1, 3, 0, 1.45]], [[-4.0, 4.1, 0.85]]],
         ['store', '小卖部与贩卖机', '铺', STORE_X, STORE_Z, 0, 6.2, 0xffd48b, 0, [['garland', 0, 2.75, 2.53, 6.3], ['gifts', 3.25, 3.8, 0.03, 1.7]], [[-3.9, 4.5, 0.87]]],
         ['farm', '暖冬菜园温室', '菜', FARM_X, FARM_Z, 0, -7.8, 0xc6efb2, Math.PI, [['arch', 0, 6.1, 2.8, 3.85], ['ribbons', 0, 5.1, 1.7, 6.3]], [[-2.65, 6.05, 0.8], [2.65, 6.05, 0.8]]],
-        ['kitchen', '圣诞暖冬厨房', '灶', KITCHEN_X, KITCHEN_Z, 0, -5.9, 0xffc484, Math.PI, [['garland', 0, 1.92, 2.42, 4], ['wreath', 1.42, 1.92, 1.95, 0.25], ['gifts', -2.45, 1.95, 0.0, 1.35]], [[-2.8, 3.2, 0.83], [2.8, 3.2, 0.83]]],
+        ['kitchen', '圣诞暖冬厨房', '灶', KITCHEN_X, KITCHEN_Z, 0, 5.2, 0xffc484, Math.PI, [['garland', 0, 1.92, 2.42, 4], ['wreath', 1.42, 1.92, 1.95, 0.25], ['gifts', -2.45, 1.95, 0.0, 1.35]], [[-2.8, 3.2, 0.83], [2.8, 3.2, 0.83]]],
         ['ski', '极光高山滑雪', '雪', SKI_X, SKI_Z, 8.2, 1.1, 0xa9ecff, Math.PI / 2, [['arch', 0, 6.05, 3.25, 6.4], ['ribbons', 0, 6.35, 2.45, 7.2]], [[-4.1, 7.1, 0.85], [4.1, 7.1, 0.85]]],
         ['haunted', '雪夜鬼屋', '铃', HAUNTED_X, HAUNTED_Z, 0, -11.5, 0xdd9789, Math.PI, [['wreath', 0, 5.8, 3.00, 0.53], ['candles', 0, 6.3, 0.01, 4.2]], [[-3.4, 7.8, 0.61], [3.4, 7.8, 0.61]]]
       ].map(([id, label, glyph, x, z, dx, dz, color, yaw, fixtures, lights]) => ({
@@ -9808,9 +10044,9 @@
         { id: 'garage-ski', label: '雪场巡逻车', x: -61, z: 17, yaw: -Math.PI / 2, type: 'patrol' }
       ];
       const vehicleTypes = {
-        buggy: { asset: 'village_trail_buggy', color: 0xc42a3d, speed: 14.5, turn: 1.84, radius: 1.5, label: '越野车' },
-        crawler: { asset: 'village_snow_crawler', color: 0x27928a, speed: 16, turn: 1.56, radius: 1.65, label: '履带雪地车' },
-        patrol: { asset: 'village_ski_patrol', color: 0xba3447, speed: 15.5, turn: 1.71, radius: 1.57, label: '雪地巡逻车' }
+        buggy: { asset: 'village_trail_buggy', color: 0xc42a3d, speed: 14.5, turn: 1.84, radius: 1.5, pitch: 1.03, eye: 1.43, label: '越野车' },
+        crawler: { asset: 'village_snow_crawler', color: 0x27928a, speed: 16, turn: 1.56, radius: 1.65, pitch: 0.82, eye: 1.45, label: '履带雪地车' },
+        patrol: { asset: 'village_ski_patrol', color: 0xba3447, speed: 15.5, turn: 1.71, radius: 1.57, pitch: 0.93, eye: 1.33, label: '雪地巡逻车' }
       };
       const vehicleSkinLayouts = {
         buggy: { hood: [0.987, 0.755, 1.24, 0.79], flank: [0.834, 0.672, 0.12, 1.12, 0.25], rear: [0.685, -1.201, 1.09, 0.20] },
@@ -9893,14 +10129,25 @@
             fallback.add(tire);
           }
         }
-        const model = { ...stop, spec, group, wheels: [], speed: 0 };
+        const cockpit = new THREE.Group();
+        cockpit.visible = false;
+        const dashboard = new THREE.Mesh(new THREE.BoxGeometry(1.19, 0.10, 0.21), vehicleDark);
+        dashboard.position.set(0, 1.05, 0.42);
+        const controls = new THREE.Group();
+        controls.position.set(-0.27, 1.09, 0.32);
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 6, 18), vehicleDark);
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.03, 0.03), vehicleDark);
+        controls.rotation.x = -0.35;
+        controls.add(wheel, spoke);
+        cockpit.add(dashboard, controls);
+        const model = { ...stop, spec, group, cockpit, controls, windows: [], wheels: [], speed: 0, throttle: 0 };
         const hit = new THREE.Mesh(vehicleHitGeometry, vehicleHitMaterial);
         hit.position.y = 0.9;
         hit.userData = { type: 'village_vehicle', index };
         const ground = getSnowHeight(stop.x, stop.z);
         group.position.set(stop.x, ground, stop.z);
         group.rotation.y = stop.yaw + Math.PI;
-        group.add(fallback, modelGroup, hit);
+        group.add(fallback, modelGroup, cockpit, hit);
         scene.add(group);
         interactables.push(hit);
         const sign = new THREE.Group();
@@ -9922,6 +10169,10 @@
             modelGroup.add(makeVehicleSkin(stop.type));
             root.traverse((object) => {
               if (/^Wheel[LR](Front|Rear)$/.test(object.name)) model.wheels.push(object);
+              if (object.isMesh && (object.material.name === 'Blue-gray visor' || object.material.name === 'glass')) {
+                model.windows.push(object);
+                object.visible = !model.cockpit.visible;
+              }
             });
           }
         });
@@ -9931,6 +10182,16 @@
         });
         return model;
       });
+
+      function setVehicleCockpit(vehicle, visible) {
+        vehicle.cockpit.visible = visible;
+        for (const window of vehicle.windows) window.visible = !visible;
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) AudioEngine.stopVehicle(true);
+        else if (activeVillageVehicle) AudioEngine.startVehicle(activeVillageVehicle);
+      });
+      window.addEventListener('pagehide', () => AudioEngine.stopVehicle(true));
 
       function nearbyVillageVehicle() {
         let nearest = null, best = 3.7;
@@ -9947,7 +10208,8 @@
         if (STATE.ridingDeerIdx >= 0) dismountOrDropDeer();
         if (STATE.carriedStoolIdx >= 0) toggleCarryStool();
         vehicle.previousCamera = STATE.thirdPerson;
-        vehicle.speed = 0;
+        vehicle.speed = vehicle.throttle = 0;
+        if (document.pointerLockElement === domEl) document.exitPointerLock();
         activeVillageVehicle = vehicle;
         STATE.thirdPerson = true;
         STATE.iceVx = STATE.iceVz = 0;
@@ -9961,12 +10223,15 @@
         standUpText.textContent = touchControls ? '下车' : '下车 · E';
         standUpBtn.classList.add('show');
         syncWalkCamUI();
-        AudioEngine.playMagicChime();
-        showToast(touchControls ? `驾驶${vehicle.spec.label} · 左摇杆加速、倒车和转向` :
-          `驾驶${vehicle.spec.label} · W/S 前进倒车，A/D 转向，E 下车`, 3200);
+        AudioEngine.startVehicle(vehicle);
+        showToast(touchControls ? `驾驶${vehicle.spec.label} · 左摇杆开车，拖动环顾` :
+          `驾驶${vehicle.spec.label} · WASD 开车，鼠标环顾，V 视角，E 下车`, 3200);
       }
       function leaveVillageVehicle() {
         const vehicle = activeVillageVehicle;
+        AudioEngine.stopVehicle();
+        setVehicleCockpit(vehicle, false);
+        if (document.pointerLockElement === domEl) document.exitPointerLock();
         const { x, y, z } = vehicle.group.position;
         const sideX = Math.cos(vehicle.yaw) * 1.95;
         const sideZ = -Math.sin(vehicle.yaw) * 1.95;
@@ -9986,14 +10251,18 @@
       }
       function driveVillageVehicle(vehicle, forward, turn, dt, onIce) {
         const limit = vehicle.spec.speed * (onIce ? 0.6 : 1);
-        const throttle = THREE.MathUtils.clamp(forward, -1, 1);
+        const throttle = vehicle.throttle = THREE.MathUtils.clamp(forward, -1, 1);
         const target = throttle * limit * (throttle < 0 ? 0.35 : 1);
         const response = Math.abs(throttle) > 0.08 ? 2.65 : 4.5;
         vehicle.speed = THREE.MathUtils.lerp(vehicle.speed, target, 1 - Math.exp(-dt * response));
         const steer = THREE.MathUtils.clamp(turn, -1, 1);
         const grip = (0.45 + 0.55 * Math.min(1, Math.abs(vehicle.speed) / 6)) * (onIce ? 0.72 : 1);
-        if (Math.abs(vehicle.speed) > 0.28) vehicle.yaw -= steer * grip * vehicle.spec.turn * Math.sign(vehicle.speed) * dt;
-        walkCtrl.yaw = vehicle.yaw;
+        if (Math.abs(vehicle.speed) > 0.28) {
+          const headingChange = -steer * grip * vehicle.spec.turn * Math.sign(vehicle.speed) * dt;
+          vehicle.yaw += headingChange;
+          walkCtrl.yaw += headingChange;
+        }
+        vehicle.controls.rotation.z = -steer * 0.73;
         const distance = vehicle.speed * dt;
         return [-Math.sin(vehicle.yaw) * distance, -Math.cos(vehicle.yaw) * distance];
       }
@@ -10002,6 +10271,7 @@
         vehicle.group.position.set(walkCtrl.pos.x, ground, walkCtrl.pos.z);
         vehicle.group.rotation.y = vehicle.yaw + Math.PI;
         for (const wheel of vehicle.wheels) wheel.rotation.x += traveled * Math.sign(vehicle.speed) / 0.36;
+        AudioEngine.updateVehicle(vehicle);
       }
       const villagePlaceById = new Map(villagePlaces.map((place) => [place.id, place]));
       const villageRoutes = [
@@ -11374,6 +11644,7 @@
         isHost: false,
         connected: false,
         transport: '', // 'webrtc' | 'local'
+        localHostId: null,
         peer: null,
         hostConn: null,
         guestConns: new Map(), // peerId -> DataConnection (host only)
@@ -11494,12 +11765,18 @@
           if (r) {
             r.avatar.root.parent?.remove(r.avatar.root);
             this.remotes.delete(id);
+            skiParty.removePlayer(id);
             this.updateUI();
           }
         },
 
         handleMessage(msg, fromConn) {
           if (!msg || !msg.type) return;
+          if (msg.type === 'ski-party') {
+            // Host snapshots are authoritative. Guest commands stay on the host.
+            skiParty.receive(msg, Boolean(fromConn && fromConn === this.hostConn) || (!fromConn && msg.id === this.localHostId));
+            return;
+          }
           if (msg.type === 'state') {
             this.ensureRemote(msg.id, msg);
             if (this.isHost) this.relayToGuests(msg, fromConn);
@@ -11644,7 +11921,10 @@
               } else if (packet.type === 'local-confirm') {
                 if (packet.to !== this.myId || !this.joinAttempt) return;
                 if (packet.full) this.failRoomJoin(this.joinAttempt, '房间已满，请换一个联机码。');
-                else this.joinAttempt.localReady = true;
+                else {
+                  this.localHostId = packet.id;
+                  this.joinAttempt.localReady = true;
+                }
               } else if (this.connected) {
                 this.handleMessage(packet, null);
               }
@@ -11809,6 +12089,8 @@
           }
           this.connected = false;
           this.isHost = false;
+          this.localHostId = null;
+          skiParty.reset();
           this.roomCode = '';
           this.guestConns.forEach((c) => { try { c.close(); } catch (e) {} });
           this.guestConns.clear();
@@ -11822,6 +12104,7 @@
 
         tick(nowMs, dt) {
           if (!this.connected) return;
+          skiParty.maintain(nowMs);
           // Broadcast own state at ~18Hz
           if (nowMs - this.lastSendAt > 55) {
             this.lastSendAt = nowMs;
@@ -11858,16 +12141,17 @@
             const prevX = r.avatar.root.position.x;
             const prevZ = r.avatar.root.position.z;
             const rideInfo = r.data.ride;
+            r.avatar.nameSprite.visible = rideInfo?.type !== 'ferris';
             let moveDist = 0;
             let motion = 'idle';
 
             if (rideInfo && rideInfo.type === 'ferris' && ferrisCabins[0]) {
               // Anchor directly onto the Ferris cabin velvet bench (no eyeHeight drop, no lerp lag!)
               const rSeatZ = rideInfo.seat === 1 ? -0.56 : 0.56;
-              const rCabPos = new THREE.Vector3(0, -2.06, rSeatZ);
+              const rCabPos = new THREE.Vector3(0, ferrisRiderBaseY, rSeatZ);
               ferrisCabins[0].localToWorld(rCabPos);
               r.avatar.root.position.copy(rCabPos);
-              r.avatar.root.scale.setScalar(0.78);
+              r.avatar.root.scale.setScalar(ferrisRiderScale);
               r.avatar.root.rotation.y = ferrisGroup.rotation.y + (rideInfo.seat === 1 ? 0 : Math.PI);
               motion = 'seat';
             } else if (rideInfo && rideInfo.type === 'coaster' && coasterCars.length > 0) {
@@ -12596,6 +12880,7 @@
       }
 
       function setViewMode(mode) {
+        if (kitchenActive && mode !== 'walk') closeKitchenModal();
         STATE.viewMode = mode;
         const isWalk = mode === 'walk';
         document.body.classList.toggle('walk-mode', isWalk);
@@ -12665,6 +12950,15 @@
 
       // Keyboard Controls (WASD auto-enters walk mode, E smart interact, F use item / carry stool, H hint toggle, Esc layered close)
       window.addEventListener('keydown', (e) => {
+        if (kitchenActive && e.code === 'Escape') {
+          e.preventDefault();
+          closeKitchenModal();
+          return;
+        }
+        if (kitchenActive && !e.repeat) {
+          const tool = { Digit1: stirKitchenDish, Digit2: shutKitchenFire, Digit3: serveKitchenDish }[e.code];
+          if (tool) { tool(); return; }
+        }
         const festivalDialog = !kitchenModal.hidden ? kitchenModal : !skiModal.hidden ? skiModal : null;
         if (festivalDialog) {
           if (e.code === 'Escape') {
@@ -12716,6 +13010,7 @@
             return;
           }
           if (e.code === 'KeyE' && !e.repeat) {
+            if (kitchenActive) { handleSceneTap(innerWidth / 2, innerHeight / 2); return; }
             if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) {
               // Smart E interact: raycast center crosshair first; fallback to shakeChristmasTree near main tree!
               const cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.5;
@@ -12735,11 +13030,11 @@
               shakeChristmasTree(false);
             }
           }
-          if (e.code === 'KeyF') {
+          if (e.code === 'KeyF' && !kitchenActive) {
             if (handheldState && handheldState.type) useHandheldItem();
             else toggleCarryStool();
           }
-          if (e.code === 'KeyR' && !activeVillageVehicle) toggleDeerAction();
+          if (e.code === 'KeyR' && !activeVillageVehicle && !kitchenActive) toggleDeerAction();
           if (e.code === 'KeyM') toggleMinimap();
           if (e.code === 'KeyQ') playerThrowSnowball();
           if (e.code === 'KeyG') { launchFirework(); launchFirework(); showToast('圣诞烟花在极光夜空绽放！', 1800); }
@@ -12780,7 +13075,8 @@
       // Pointer Lock
       const domEl = renderer.domElement;
       function requestWalkPointerLock() {
-        if (domEl.requestPointerLock) { try { domEl.requestPointerLock(); } catch (e) {} }
+        if (activeVillageVehicle || !domEl.requestPointerLock) return;
+        try { domEl.requestPointerLock()?.catch(() => {}); } catch (_) {}
       }
       document.getElementById('pointer-lock-btn').addEventListener('click', requestWalkPointerLock);
       const hauntedLockBtn = document.getElementById('haunted-lock-btn');
@@ -12830,11 +13126,16 @@
       }
 
       function toggleThirdPerson() {
+        if (kitchenActive) closeKitchenModal();
         if (hauntedState.active) {
           showToast('鬼屋探险锁定第一人称手电视角，沉浸感拉满！', 1800);
           return;
         }
         STATE.thirdPerson = !STATE.thirdPerson;
+        if (activeVillageVehicle) {
+          setVehicleCockpit(activeVillageVehicle, !STATE.thirdPerson);
+          walkCtrl.pitch = THREE.MathUtils.clamp(walkCtrl.pitch + (STATE.thirdPerson ? -0.25 : 0.25), -0.95, 0.95);
+        }
         if (STATE.inFerris) {
           if (STATE.thirdPerson) walkCtrl.pitch = -0.18;
           else {
@@ -13038,6 +13339,11 @@
           walkCtrl.pitch = THREE.MathUtils.clamp(walkCtrl.pitch - e.movementY * 0.0022 * STATE.lookSens, -1.15, 1.35);
           return;
         }
+        if (activeVillageVehicle && e.pointerType === 'mouse' && !activePointers.has(e.pointerId) && !STATE.minimapOpen) {
+          walkCtrl.yaw -= e.movementX * 0.0038 * STATE.lookSens;
+          walkCtrl.pitch = THREE.MathUtils.clamp(walkCtrl.pitch - e.movementY * 0.0033 * STATE.lookSens, -1.15, 1.15);
+          return;
+        }
         if (!activePointers.has(e.pointerId)) return;
         activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (activePointers.size === 1 && lastSinglePos) {
@@ -13143,6 +13449,13 @@
         pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(pointerNDC, camera);
 
+        if (kitchenActive) {
+          const hit = raycaster.intersectObjects(kitchenTargets, false)[0];
+          if (!hit || hit.distance > 4.1) return;
+          const actions = { stir: stirKitchenDish, shut: shutKitchenFire, serve: serveKitchenDish };
+          actions[hit.object.userData.action]();
+          return;
+        }
         const hits = raycaster.intersectObjects(interactables, false);
         for (let i = 0; i < hits.length; i++) {
           const ud = hits[i].object.userData;
@@ -13770,6 +14083,7 @@
 
       const kitchenModal = document.getElementById('kitchen-modal');
       const kitchenMenu = document.getElementById('kitchen-recipe-list');
+      const kitchenWorkbench = document.getElementById('kitchen-workbench');
       const kitchenHeat = document.getElementById('kitchen-heat');
       const kitchenZone = document.querySelector('.festival-heat-zone');
       const kitchenNeedle = document.querySelector('.festival-heat-needle');
@@ -13780,7 +14094,7 @@
       const kitchenMeter = document.getElementById('kitchen-meter');
       const kitchenDishPreview = document.getElementById('kitchen-dish-preview');
       let kitchenActive = null;
-      let kitchenStage = null;
+      let kitchenPreviousCamera = null;
       let kitchenReturnFocus = null;
 
       function switchFestivalDialog(dialog, open) {
@@ -13789,6 +14103,13 @@
       }
       function stopKitchenHeating() {
         kitchenActive = null;
+        outdoorKitchen.setActive(false);
+        kitchenWorkbench.hidden = true;
+        if (kitchenPreviousCamera !== null) {
+          STATE.thirdPerson = kitchenPreviousCamera;
+          kitchenPreviousCamera = null;
+          syncWalkCamUI();
+        }
         document.body.classList.remove('kitchen-cooking');
         kitchenHeat.dataset.stage = 'heat';
         kitchenMeter.setAttribute('aria-label', '炉温');
@@ -13823,7 +14144,7 @@
         }
         const learned = Object.keys(kitchenSave.cooked).length;
         document.getElementById('kitchen-book').textContent = `鲜采菜谱 ${learned}/${kitchenRecipes.length}`;
-        kitchenStatus.textContent = message;
+        document.getElementById('kitchen-menu-message').textContent = message;
         kitchenMenu.replaceChildren();
         for (const recipe of kitchenRecipes) {
           const card = document.createElement('article');
@@ -13861,17 +14182,33 @@
         switchFestivalDialog(kitchenModal, true);
         document.getElementById('kitchen-close-btn').focus({ preventScroll: true });
       }
+      const kitchenFov = () => innerWidth / innerHeight < 0.8 ? 79 : 58;
       function startKitchenHeating(recipe, fresh) {
         if (fresh && !hasKitchenIngredients(recipe)) return;
         stopKitchenHeating();
-        if (!kitchenStage) kitchenStage = SnowVillageFestival.makeKitchenStage();
+        standUpFromStool();
+        if (STATE.ridingDeerIdx >= 0) dismountOrDropDeer();
+        if (STATE.carriedStoolIdx >= 0) toggleCarryStool();
+        if (STATE.viewMode !== 'walk') setViewMode('walk');
+        kitchenPreviousCamera = STATE.thirdPerson;
+        STATE.thirdPerson = false;
+        syncWalkCamUI();
+        walkCtrl.pos.set(kitchenWorkPosition.x, kitchenY + 0.16 + walkCtrl.eyeHeight, kitchenWorkPosition.z);
+        walkCtrl.velY = 0;
+        walkCtrl.yaw = 0;
+        walkCtrl.pitch = -0.24;
+        camera.fov = kitchenFov();
+        camera.updateProjectionMatrix();
+        releaseControlsForModal();
+        switchFestivalDialog(kitchenModal, false);
+        outdoorKitchen.setActive(true);
+        kitchenWorkbench.hidden = false;
         kitchenActive = {
           recipe, fresh, phase: 'heat', value: 0, phaseTime: 0, animTime: 0,
           animDuration: 0, animation: '', heatStatus: '', stirs: [false, false], failedStirs: 0
         };
         kitchenMenu.hidden = true;
         kitchenHeat.hidden = false;
-        kitchenModal.firstElementChild.scrollTop = 0;
         document.body.classList.add('kitchen-cooking');
         kitchenNeedle.style.transform = 'translateX(-50%)';
         kitchenMeter.value = 0;
@@ -13971,6 +14308,7 @@
       }
       function failKitchen(message) {
         renderKitchenMenu(message);
+        switchFestivalDialog(kitchenModal, true);
         document.getElementById('kitchen-close-btn').focus({ preventScroll: true });
       }
       function stirKitchenDish() {
@@ -13986,7 +14324,6 @@
           heating.value = Math.min(1, heating.value + 0.033);
           noticeKitchen(heating, '搅拌时机偏了，温度上升');
         }
-        heating.stirAt = performance.now();
         kitchenStir.disabled = true;
         kitchenHeat.classList.remove('stir-window', 'shut-window');
         kitchenShut.disabled = true;
@@ -14049,6 +14386,7 @@
       }
 
       document.getElementById('kitchen-close-btn').addEventListener('click', closeKitchenModal);
+      document.getElementById('kitchen-exit').addEventListener('click', closeKitchenModal);
       kitchenModal.addEventListener('click', (event) => { if (event.target === kitchenModal) closeKitchenModal(); });
       document.getElementById('kitchen-farm').addEventListener('click', () => {
         closeKitchenModal();
@@ -14056,6 +14394,7 @@
       });
       document.getElementById('kitchen-reset').addEventListener('click', () => {
         renderKitchenMenu();
+        switchFestivalDialog(kitchenModal, true);
         document.getElementById('kitchen-close-btn').focus({ preventScroll: true });
       });
       kitchenServe.addEventListener('click', serveKitchenDish);
@@ -14085,6 +14424,20 @@
         if (!skiRecord.time) return '还没有计时赛成绩';
         return `最快 ${skiRecord.time.toFixed(2)} 秒 · 最佳旗门 ${skiRecord.gates}/${skiSlalomGates.length} · ${skiMedals[skiRecord.medal] || '完赛'}`;
       }
+      const skiParty = SnowVillageFestival.makeSkiParty(MP, {
+        gateCount: skiSlalomGates.length,
+        begin(data) {
+          if (photoState.active) exitPhotoMode();
+          if (poolState.active) exitPoolGame();
+          if (hauntedState.active) exitHauntedMansion(false);
+          if (kitchenActive || !kitchenModal.hidden) closeKitchenModal();
+          enterSkiCourse('party', data);
+        },
+        abort(id) {
+          if (STATE.inSkiing && skiState.party?.id === id) standUpFromStool();
+        }
+      });
+
       function openSkiModal(result = '') {
         releaseControlsForModal();
         skiReturnFocus = document.activeElement;
@@ -14092,6 +14445,7 @@
         document.getElementById('ski-result').textContent = result;
         document.getElementById('ski-result').hidden = !result;
         switchFestivalDialog(skiModal, true);
+        skiParty.open();
         document.getElementById('ski-timed-btn').focus({ preventScroll: true });
       }
       function closeSkiModal() {
@@ -14102,7 +14456,7 @@
         skiHoldInputs.clear();
         skiTouch.querySelectorAll('[aria-pressed="true"]').forEach((button) => button.setAttribute('aria-pressed', 'false'));
       }
-      function enterSkiCourse(mode) {
+      function enterSkiCourse(mode, party = null) {
         closeSkiModal();
         if (STATE.viewMode !== 'walk') setViewMode('walk');
         standUpFromStool();
@@ -14111,8 +14465,8 @@
         skiState.previousThirdPerson = STATE.thirdPerson;
         STATE.thirdPerson = true;
         Object.assign(skiState, {
-          mode, t: 0, z: 0, vz: 0, speed: 5.8 / SKI_LEN, gatesPassed: 0, nextGate: 0, streak: 0,
-          elapsed: 0, countdown: 3, accumulator: 0, airY: 0, airVel: 0, jumps: 0, flips: 0,
+          mode, party, partyReported: false, t: 0, z: party ? (party.lane - (party.racers - 1) * 0.5) * 1.2 : 0, vz: 0, speed: 5.8 / SKI_LEN, gatesPassed: 0, nextGate: 0, streak: 0,
+          elapsed: 0, countdown: party ? Math.max(0, (party.startAt - skiParty.now()) / 1000) : 3, accumulator: 0, airY: 0, airVel: 0, jumps: 0, flips: 0,
           flipElapsed: 0, flipProgress: 0, flipping: false, jumpRequested: false, lastRamp: -1,
           recovery: 0, penalty: 0, heading: null, lastHud: '', braking: 0, lean: 0,
           sprayClock: 0, feedbackUntil: 0, rampContact: -1, rampArmed: false, rampLift: 0,
@@ -14141,6 +14495,7 @@
         updateSkiHud();
       }
       function clearSkiRun() {
+        if (skiState.party && !skiState.partyReported) skiParty.finish(skiState.party.id, null);
         clearSkiTouchInputs();
         STATE.thirdPerson = skiState.previousThirdPerson;
         skiEquipment.visible = false;
@@ -14197,6 +14552,11 @@
         const elapsed = skiState.elapsed + penalty;
         const gateResult = `${gatesPassed}/${skiSlalomGates.length} 门 · ${jumps} 次起跳 · ${flips} 次空翻${penalty ? ` · 罚时 ${penalty.toFixed(1)} 秒` : ''}`;
         let result = `练习完成 · ${elapsed.toFixed(2)} 秒 · ${gateResult}`;
+        if (mode === 'party') {
+          skiState.partyReported = true;
+          skiParty.finish(skiState.party.id, { seconds: elapsed, gates: gatesPassed });
+          result = `多人赛完赛 · ${elapsed.toFixed(2)} 秒 · ${gateResult}`;
+        }
         if (mode === 'timed') {
           const medal = gatesPassed === skiSlalomGates.length && elapsed <= 86 ? 3 : (gatesPassed >= 19 ? 2 : (gatesPassed >= 12 ? 1 : 0));
           const newTime = !skiRecord.time || elapsed < skiRecord.time;
@@ -14266,7 +14626,9 @@
       }
       function stepSkiRun(step, steer, tuck) {
         if (skiState.countdown > 0) {
-          skiState.countdown = Math.max(0, skiState.countdown - step);
+          skiState.countdown = skiState.party
+            ? Math.max(0, (skiState.party.startAt - skiParty.now()) / 1000)
+            : Math.max(0, skiState.countdown - step);
           skiState.jumpRequested = false;
           return;
         }
@@ -15369,6 +15731,7 @@
       function toggleMinimap() {
         if (hauntedState.active) { showToast('鬼屋迷宫内无雷达信号，请靠手电寻找 5 枚封印逃出！', 2000); return; }
         STATE.minimapOpen = !STATE.minimapOpen;
+        if (STATE.minimapOpen && (activeVillageVehicle || kitchenActive)) releaseControlsForModal();
         minimapWrap.classList.toggle('open', STATE.minimapOpen);
         mapToggleBtn.classList.toggle('active', STATE.minimapOpen);
       }
@@ -15533,6 +15896,7 @@
       });
 
       function travelToVillagePlace(id) {
+        if (kitchenActive) closeKitchenModal();
         const place = villagePlaceById.get(id);
         if (!place) return;
         if (hauntedState.active) exitHauntedMansion(false);
@@ -15907,6 +16271,7 @@
       }
 
       function enterPhotoMode() {
+        if (kitchenActive) closeKitchenModal();
         if (hauntedState.active) { showToast('鬼屋探险中无法打开相机，请先逃出或点上方「撤离鬼屋」！', 2000); return; }
         if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) {} }
         if (poolState.active) exitPoolGame();
@@ -16396,7 +16761,12 @@
         document.getElementById('walk-speed-val').textContent = `${v}%`;
       });
       document.getElementById('rhythm-toggle').addEventListener('click', (e) => { STATE.rhythmEnabled = !STATE.rhythmEnabled; e.currentTarget.classList.toggle('active', STATE.rhythmEnabled); });
-      document.getElementById('sfx-toggle').addEventListener('click', (e) => { STATE.sfxEnabled = !STATE.sfxEnabled; e.currentTarget.classList.toggle('active', STATE.sfxEnabled); });
+      document.getElementById('sfx-toggle').addEventListener('click', (e) => {
+        STATE.sfxEnabled = !STATE.sfxEnabled;
+        e.currentTarget.classList.toggle('active', STATE.sfxEnabled);
+        if (STATE.sfxEnabled && activeVillageVehicle) AudioEngine.startVehicle(activeVillageVehicle);
+        else AudioEngine.stopVehicle();
+      });
       document.getElementById('respawn-toggle').addEventListener('click', (e) => {
         STATE.autoRespawn = !STATE.autoRespawn; e.currentTarget.classList.toggle('active', STATE.autoRespawn);
         showToast(STATE.autoRespawn ? '已开启：碎裂的圣诞球 10 秒后自动魔法重生' : '已关闭彩球自动重生');
@@ -16424,13 +16794,6 @@
         const elapsed = clock.elapsedTime;
         const nowMs = performance.now();
         sampleRenderBudget(frameTime, nowMs);
-        if (kitchenActive) {
-          updateKitchenChallenge(Math.min(frameTime, 0.24));
-          if (kitchenActive) kitchenStage.draw(renderer, kitchenActive, elapsed);
-          MusicPlayer.tick();
-          if (MP.connected) MP.tick(nowMs, dt);
-          return;
-        }
         if (STATE.inSkiing && STATE.viewMode === 'walk') {
           animateSkiFrame(frameTime, elapsed);
           return;
@@ -16619,6 +16982,7 @@
             const subSteps = Math.max(1, Math.min(16, Math.ceil(stepDist / 0.18)));
             const subDx = stepDx / subSteps, subDz = stepDz / subSteps;
             for (let s = 0; s < subSteps; s++) {
+              const beforeX = walkCtrl.pos.x, beforeZ = walkCtrl.pos.z;
               walkCtrl.pos.x += subDx;
               walkCtrl.pos.z += subDz;
 
@@ -16678,6 +17042,7 @@
                   }
                   resolveCabinCollision(walkCtrl.pos, Boolean(activeVillageVehicle));
                 }
+                resolveMountainMotion(walkCtrl.pos, beforeX, beforeZ, PLAYER_R, Boolean(activeVillageVehicle));
               } else {
                 // 13x13 Labyrinth AABB wall sliding collision (2-pass, zero wall clipping!)
                 const pRad = 0.52;
@@ -16715,7 +17080,10 @@
             const inCabinNow = !hauntedState.active && isInsideCabin(walkCtrl.pos.x, walkCtrl.pos.z);
             const inPavilionNow = !hauntedState.active && Math.hypot(walkCtrl.pos.x - PAVILION_X, walkCtrl.pos.z - PAVILION_Z) < 3.95;
             const onIceFloorNow = !hauntedState.active && Math.abs(walkCtrl.pos.x - RINK_X) < RINK_W * 0.5 && Math.abs(walkCtrl.pos.z - RINK_Z) < RINK_D * 0.5;
-            const floorHeight = hauntedState.active ? HAUNTED_BASE_Y : (inCabinNow ? (cabinY + 0.16) : (inPavilionNow ? (pavY + 0.44) : (onIceFloorNow ? (rinkY + 0.24) : getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z))));
+            const onKitchenDeck = !activeVillageVehicle && Math.abs(walkCtrl.pos.x - KITCHEN_X) < 2.5 &&
+              Math.abs(walkCtrl.pos.z - KITCHEN_Z) < 1.8;
+            const floorHeight = hauntedState.active ? HAUNTED_BASE_Y : (inCabinNow ? (cabinY + 0.16) : (inPavilionNow ? (pavY + 0.44) : (onIceFloorNow ? (rinkY + 0.24) : (onKitchenDeck ? kitchenY + 0.16 : Math.max(
+              getSnowHeight(walkCtrl.pos.x, walkCtrl.pos.z), mountainGround(walkCtrl.pos.x, walkCtrl.pos.z))))));
             const targetEyeY = floorHeight + walkCtrl.eyeHeight;
 
             if (activeVillageVehicle) {
@@ -16734,6 +17102,16 @@
           }
 
           walkCtrl._lastInputMag = inputMag;
+        }
+
+        if (kitchenActive) {
+          if (Math.hypot(walkCtrl.pos.x - kitchenWorkPosition.x, walkCtrl.pos.z - kitchenWorkPosition.z) > 2.35) {
+            closeKitchenModal();
+            showToast('已离开灶台，食材已保留。', 1800);
+          } else if (!STATE.minimapOpen) {
+            updateKitchenChallenge(Math.min(frameTime, 0.24));
+            if (kitchenActive) outdoorKitchen.update(kitchenActive, elapsed);
+          }
         }
 
         // ---- NEARBY / CARRIED STOOL UPDATE ----
@@ -17672,24 +18050,25 @@
         // ---- FERRIS WHEEL, ROLLER COASTER & SHOOTING TARGETS ANIMATION ----
         ferrisWheelPivot.rotation.z = ((Date.now() * 0.001) * 0.18) % (Math.PI * 2);
         ferrisCabins.forEach((cab) => { cab.rotation.z = -ferrisWheelPivot.rotation.z; });
+        if (STATE.inFerris) ferrisWheelPivot.updateWorldMatrix(true, true);
         if (STATE.inFerris && STATE.viewMode === 'walk') {
           const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;
-          const cabPos = new THREE.Vector3(0, -1.26, seatZ);
+          const cabPos = new THREE.Vector3(0, ferrisRiderEyeY, seatZ);
           ferrisCabins[0].localToWorld(cabPos);
           walkCtrl.pos.copy(cabPos);
         }
 
         // Deluxe Coaster Physics: Chain-Lift Clicks, Extreme Plunge Speed, Stardust Trail & 1st/3rd-Person Cam!
-        const leadPt = coasterCurve.getPointAt(coasterT % 1);
-        const nextPt = coasterCurve.getPointAt((coasterT + 0.015) % 1);
-        const isClimbing = nextPt.y > leadPt.y + 0.12;
-        const coasterSpd = isClimbing ? 0.030 : (0.045 + Math.max(0, (30.5 - leadPt.y) * 0.0048));
+        coasterT = coasterAtTime(Date.now() / 1000);
+        const leadPt = STATE.inCoaster ? coasterCurve.getPointAt(coasterT) : null;
+        const isClimbing = coasterT >= liftStart && coasterT < liftEnd;
+        const coasterSpd = coasterSpeeds[Math.min(samples, Math.round(coasterT * samples))];
         const coasterHudEl = document.getElementById('coaster-hud');
         if (coasterHudEl) {
           coasterHudEl.classList.toggle('show', STATE.inCoaster && STATE.viewMode === 'walk');
           if (STATE.inCoaster) {
-            const kmh = Math.round(coasterSpd * 980);
-            document.getElementById('coaster-speed-val').textContent = `极速 ${kmh} km/h`;
+            const kmh = Math.round(coasterSpd * 3.6);
+            document.getElementById('coaster-speed-val').textContent = `车速 ${kmh} km/h`;
             document.getElementById('coaster-alt-val').textContent = `海拔 ${Math.max(1, Math.round(leadPt.y))} m`;
           }
         }
@@ -17723,29 +18102,24 @@
         if (ferrisSeatBtnEl) {
           ferrisSeatBtnEl.classList.toggle('show', STATE.inFerris && STATE.viewMode === 'walk');
         }
-        const targetFov = photoState.active ? focalToFov(photoState.focalMm) : (STATE.inCoaster ? (48 + Math.max(0, (25 - leadPt.y) * 0.92)) : 48);
+        const targetFov = kitchenActive ? kitchenFov()
+          : photoState.active ? focalToFov(photoState.focalMm)
+          : STATE.inCoaster ? 52 + Math.min(18, Math.max(0, coasterSpd - 9) * 0.88) : 48;
         if (Math.abs(camera.fov - targetFov) > 0.15) {
           camera.fov += (targetFov - camera.fov) * 0.08;
           camera.updateProjectionMatrix();
         }
-        const cPhase = ((Date.now() * 0.001) % coasterLoopSec) / coasterLoopSec;
-        const cIdxF = cPhase * COASTER_LUT_N;
-        const cIdx0 = Math.floor(cIdxF) % COASTER_LUT_N;
-        const cFrac = cIdxF - Math.floor(cIdxF);
-        const tA = coasterClockLut[cIdx0];
-        const tB = coasterClockLut[cIdx0 + 1] < tA ? coasterClockLut[cIdx0 + 1] + 1 : coasterClockLut[cIdx0 + 1];
-        coasterT = (tA + (tB - tA) * cFrac) % 1;
-        coasterCars.forEach((car, idx) => {
-          const ct = (coasterT - idx * 0.0145 + 1) % 1;
-          const p = coasterCurve.getPointAt(ct);
-          const pNext = coasterCurve.getPointAt((ct + 0.008) % 1);
-          car.position.copy(p);
-          car.lookAt(coasterGroup.localToWorld(pNext.clone()));
+        const coasterNear = STATE.inCoaster || Math.hypot(camera.position.x - COASTER_X, camera.position.z - COASTER_Z) < 73;
+        if (coasterNear) coasterCars.forEach((car, idx) => {
+          const t = (coasterT - idx * 2.75 / coasterLength + 1) % 1;
+          coasterCurve.getPointAt(t, car.position);
+          coasterFrame(t, car.quaternion);
+          car.updateWorldMatrix(true, false);
         });
 
         // Subtle festive stardust trail behind the 5-car coaster train
         coasterSparkAccum += dt;
-        if (coasterSparkAccum > 0.18 && !isClimbing) {
+        if (coasterSparkAccum > 0.18 && !isClimbing && coasterNear) {
           coasterSparkAccum = 0;
           const tailW = new THREE.Vector3(0, 0.6, -1.0);
           coasterCars[coasterCars.length - 1].localToWorld(tailW);
@@ -17762,11 +18136,11 @@
           myCar.localToWorld(cp);
           walkCtrl.pos.copy(cp);
           if (!STATE.thirdPerson) {
-            const lookAhead = coasterCurve.getPointAt((coasterT + 0.026) % 1);
-            coasterGroup.localToWorld(lookAhead);
-            const dir = lookAhead.sub(cp);
-            walkCtrl.yaw = Math.atan2(-dir.x, -dir.z);
-            walkCtrl.pitch = THREE.MathUtils.clamp(Math.atan2(dir.y, Math.hypot(dir.x, dir.z)), -0.72, 0.72);
+            const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(myCar.quaternion);
+            const yaw = Math.atan2(-dir.x, -dir.z);
+            const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+            walkCtrl.yaw += THREE.MathUtils.euclideanModulo(yaw - walkCtrl.yaw + Math.PI, Math.PI * 2) - Math.PI;
+            walkCtrl.pitch = THREE.MathUtils.clamp(pitch, -1.05, 1.05);
           }
         }
 
@@ -17785,16 +18159,17 @@
             if (activeVillageVehicle) {
               const car = activeVillageVehicle;
               feetY = car.group.position.y + 0.45;
+              bodyYaw = car.yaw + Math.PI;
               avScale = 0.82;
               camDist = Math.max(6.5, STATE.walkCamDist + 1.4);
               lookY = car.group.position.y + 1.25;
             } else if (STATE.inFerris) {
               const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;
-              const avPos = new THREE.Vector3(0, -1.94, seatZ);
+              const avPos = new THREE.Vector3(0, ferrisRiderBaseY, seatZ);
               ferrisCabins[0].localToWorld(avPos);
               feetX = avPos.x; feetY = avPos.y; feetZ = avPos.z;
               bodyYaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 1 ? 0 : Math.PI);
-              avScale = 0.78;
+              avScale = ferrisRiderScale;
               camDist = THREE.MathUtils.clamp(STATE.walkCamDist + 0.6, 3.4, 7.5);
               const cabCenter = new THREE.Vector3(0, -1.42, 0);
               ferrisCabins[0].localToWorld(cabCenter);
@@ -17878,16 +18253,14 @@
             if (!walkCtrl.grounded && !isSeatedAny) motion = 'air';
             if (isSeatedAny) motion = STATE.inPirateShip || STATE.inPendulum || STATE.inCoaster ? 'thrill' : 'seat';
             if (handheldState.animActive && ['dish', 'bbq', 'milktea'].includes(handheldState.type) && motion === 'idle') motion = 'eat';
-            if (kitchenActive && motion === 'idle') motion = 'cook';
             if (STATE.frozenUntil > nowMs) motion = 'frozen';
             if (!wasGrounded && walkCtrl.grounded) selfAv.impact = 0.92;
             selfAv.impact = Math.max(0, (selfAv.impact || 0) - dt * 4.5);
-            const stirBend = kitchenActive ? Math.max(0, 1 - (nowMs - kitchenActive.stirAt) / 1050) : 0;
             SnowVillageFestival.poseAvatar(selfAv, {
-              motion, speed, vertical: walkCtrl.velY, impact: selfAv.impact, bend: stirBend
+              motion, speed, vertical: walkCtrl.velY, impact: selfAv.impact
             }, dt, elapsed);
             selfAv.root.visible = activeVillageVehicle?.type !== 'patrol';
-            selfAv.nameSprite.visible = !STATE.inSkiing;
+            selfAv.nameSprite.visible = !STATE.inSkiing && !STATE.inFerris;
 
             const pMin = STATE.inFerris ? -1.05 : (STATE.inBumperCar ? -0.82 : -0.78);
             const pMax = STATE.inFerris ? 1.05 : (STATE.inBumperCar ? 0.72 : 0.78);
@@ -17902,15 +18275,35 @@
               cz = THREE.MathUtils.clamp(cz, BUMPER_Z - BUMP_D * 0.5 + 0.9, BUMPER_Z + BUMP_D * 0.5 - 0.9);
               cy = THREE.MathUtils.clamp(cy, bumperY + 1.1, bumperY + 6.35);
             }
+            if (activeVillageVehicle && Math.min(cx, lookX) < SKI_X + SKI_LEN * 0.019) {
+              const t = clipVehicleCamera(cx, cy, cz, lookX, lookY, lookZ);
+              cx = THREE.MathUtils.lerp(lookX, cx, t);
+              cy = THREE.MathUtils.lerp(lookY, cy, t);
+              cz = THREE.MathUtils.lerp(lookZ, cz, t);
+            }
             camera.position.set(cx, cy, cz);
             camera.lookAt(lookX, lookY, lookZ);
           } else {
             if (localFerrisAvatar && !photoState.active) localFerrisAvatar.root.visible = false;
             const lastMag = walkCtrl._lastInputMag || 0;
             const bobOffset = (!isSeatedAny && lastMag > 0.08 && walkCtrl.grounded) ? Math.sin(walkCtrl.bobPhase) * 0.055 : 0;
-            camera.position.set(walkCtrl.pos.x, walkCtrl.pos.y + bobOffset, walkCtrl.pos.z);
+            if (activeVillageVehicle) {
+              const car = activeVillageVehicle;
+              camera.position.set(-0.27, car.spec.eye, -0.37);
+              car.group.localToWorld(camera.position);
+            } else {
+              camera.position.set(walkCtrl.pos.x, walkCtrl.pos.y + (kitchenActive ? 0.42 : bobOffset), walkCtrl.pos.z);
+            }
             eulerWalk.set(walkCtrl.pitch, walkCtrl.yaw, 0, 'YXZ');
             camera.quaternion.setFromEuler(eulerWalk);
+            if (STATE.inCoaster) {
+              const car = coasterCars[STATE.coasterCarIdx] || coasterCars[0];
+              const up = new THREE.Vector3(0, 1, 0).applyQuaternion(car.quaternion);
+              const target = new THREE.Vector3(0, 0, 1).applyQuaternion(car.quaternion).add(camera.position);
+              camera.up.copy(up);
+              camera.lookAt(target);
+              camera.up.set(0, 1, 0);
+            }
           }
         } else if (localFerrisAvatar && !photoState.active) {
           localFerrisAvatar.root.visible = false;
@@ -17939,14 +18332,9 @@
         }
         const kitchenNear = !hauntedState.active && Math.hypot(camera.position.x - KITCHEN_X, camera.position.z - KITCHEN_Z) < 38;
         kitchenHearthGlow.visible = kitchenNear;
-        const heatEnergy = kitchenActive ? 0.53 + kitchenActive.value * 0.74
-          + Math.max(0, 1 - (nowMs - kitchenActive.stirAt) / 1050) * 0.62 : 0.38;
+        const heatEnergy = !kitchenActive ? 0.38 : kitchenActive.phase === 'heat'
+          ? 0.53 + kitchenActive.value * 0.74 + (kitchenActive.animation === 'stir' ? 0.42 : 0) : 0.16;
         kitchenHearthGlow.material.opacity = Math.min(0.68, heatEnergy * (0.40 + Math.sin(elapsed * 9.4) * 0.068));
-        if (kitchenLadle && kitchenNear) {
-          const mixing = kitchenActive ? Math.max(0, 1 - (nowMs - kitchenActive.stirAt) / 1050) : 0;
-          kitchenLadle.mesh.rotation.x = kitchenLadle.x + Math.sin(elapsed * 15) * mixing * 0.21;
-          kitchenLadle.mesh.rotation.y = kitchenLadle.y + Math.cos(elapsed * 15) * mixing * 0.32;
-        }
         for (const kp of kitchenSteamPuffs) {
           kp.mesh.visible = kitchenNear;
           if (!kitchenNear) continue;
@@ -18176,7 +18564,7 @@
         if (window._promptEl && nowMs - window._promptLastAt > 110) {
           window._promptLastAt = nowMs;
           let pTxt = '', pFar = false, touchLabel = '', parkPrompt = false;
-          if (!activeVillageVehicle && STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active && STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar && !STATE.inSkiing) {
+          if (!kitchenActive && !activeVillageVehicle && STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active && STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar && !STATE.inSkiing) {
             pointerNDC.set(0, 0);
             raycaster.setFromCamera(pointerNDC, camera);
             const pHits = raycaster.intersectObjects(interactables, false);

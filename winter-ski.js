@@ -2,11 +2,12 @@
 (() => {
   'use strict';
 
-  function makeMountain(length, height, width) {
+  function makeMountain(length, height, width, villageBaseAt) {
     const pi = Math.PI;
     const chunks = 9;
     const snow = new THREE.Color(0xe0ebf4), shade = new THREE.Color(0x819eb6), stone = new THREE.Color(0x4b6075);
     const ice = new THREE.Color(0xa7d5f0), fresh = new THREE.Color(0xf0f4f8), groom = new THREE.Color(0xcfe0ed);
+    const villageSnow = new THREE.Color(0xdce8f8);
     const terrainMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 });
     const tint = new THREE.Color();
     const mountain = new THREE.Group(), skiStrip = new THREE.Group(), plants = new THREE.Group();
@@ -49,7 +50,7 @@
       return Math.max(-0.24, (course.y * (1 - fade) + foothill * endFade) * edgeFade - 0.18 * fade);
     }
 
-    function makeSurface(from, to, rows, cols, paved) {
+    function makeSurface(from, to, rows, cols, paved, village = false) {
       const positions = [], colors = [], indices = [];
       for (let row = 0; row <= rows; row++) {
         const t = THREE.MathUtils.lerp(from, to, row / rows);
@@ -74,7 +75,16 @@
               tint.lerp(stone, Math.min(0.83, (grain - 0.26) * 1.68));
             }
           }
-          positions.push(pt.x, y, pt.z + u * half);
+          const z = pt.z + u * half;
+          if (village) {
+            const base = villageBaseAt(pt.x, z);
+            const foot = THREE.MathUtils.smoothstep(t, paved ? 0.956 : 0.907, paved ? 1 : 1.010);
+            const skirt = THREE.MathUtils.smoothstep(Math.abs(u), paved ? 0.83 : 0.69, 1);
+            const blend = Math.max(foot, paved ? skirt * foot : skirt * THREE.MathUtils.smoothstep(t, 0.82, 0.94));
+            y = THREE.MathUtils.lerp(y, base - 0.14, blend);
+            tint.lerp(villageSnow, blend * 0.79);
+          }
+          positions.push(pt.x, y, z);
           colors.push(tint.r, tint.g, tint.b);
           if (row && col) {
             const a = (row - 1) * (cols + 1) + col - 1;
@@ -92,10 +102,40 @@
       return new THREE.Mesh(geo, terrainMaterial);
     }
 
-    const previewMountain = makeSurface(-0.042, 1.019, 120, 26, false);
+    const previewMountain = makeSurface(-0.042, 1.019, 120, 26, false, true);
     previewMountain.name = 'Village view of Alpine mountain';
-    const previewStrip = makeSurface(0, 1, 220, 6, true);
+    const previewStrip = makeSurface(0, 1, 220, 6, true, true);
     skiStrip.add(previewStrip);
+    function sampleSurface(mesh, x, z, from, to, rows, cols) {
+      const t = x / length + 1;
+      if (t < from || t > to) return -Infinity;
+      const rowAt = (t - from) / (to - from) * rows;
+      const row = Math.min(rows - 1, Math.floor(rowAt));
+      const f = rowAt - row;
+      const points = mesh.geometry.attributes.position.array;
+      const a = row * (cols + 1) * 3;
+      const b = a + (cols + 1) * 3;
+      const mix = THREE.MathUtils.lerp;
+      const left = mix(points[a + 2], points[b + 2], f);
+      const right = mix(points[a + cols * 3 + 2], points[b + cols * 3 + 2], f);
+      if (z < left || z > right) return -Infinity;
+      const col = Math.min(cols - 1, Math.floor((z - left) / (right - left) * cols)) * 3;
+      const loA = a + col, loB = b + col, hiA = loA + 3, hiB = loB + 3;
+      const diagonalZ = mix(points[hiA + 2], points[loB + 2], f);
+      const diagonalY = mix(points[hiA + 1], points[loB + 1], f);
+      if (z <= diagonalZ && f < 1) {
+        const edge = mix(points[loA + 2], points[loB + 2], f);
+        return mix(mix(points[loA + 1], points[loB + 1], f), diagonalY, (z - edge) / (diagonalZ - edge));
+      }
+      if (f === 0) return diagonalY;
+      const edge = mix(points[hiA + 2], points[hiB + 2], f);
+      return mix(diagonalY, mix(points[hiA + 1], points[hiB + 1], f), (z - diagonalZ) / (edge - diagonalZ));
+    }
+    function villageSurface(x, z) {
+      return Math.max(sampleSurface(previewMountain, x, z, -0.042, 1.019, 120, 26),
+        sampleSurface(previewStrip, x, z, 0, 1, 220, 6));
+    }
+
     const firGeo = new THREE.ConeGeometry(1, 2.4, 7);
     const snowGeo = new THREE.ConeGeometry(0.78, 0.94, 7);
     const trunkGeo = new THREE.CylinderGeometry(0.095, 0.14, 1, 5);
@@ -166,7 +206,7 @@
       });
     }
     setCourseView(null);
-    return { mountain, previewMountain, skiStrip, plants, trail, widthAt, setCourseView };
+    return { mountain, previewMountain, skiStrip, plants, trail, widthAt, setCourseView, villageSurface };
   }
 
 

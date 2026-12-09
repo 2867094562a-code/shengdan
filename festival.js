@@ -207,6 +207,24 @@
         root.add(piece);
         pieces.push(piece);
       }
+    } else if (kind === 'plate') {
+      add(new THREE.CylinderGeometry(0.174, 0.142, 0.025, 22), body, 0, 0.014, 0);
+      const rim = add(new THREE.TorusGeometry(0.165, 0.008, 6, 22), body, 0, 0.027, 0);
+      rim.rotation.x = -Math.PI / 2;
+      for (let i = 0; i < 5; i++) {
+        const angle = i * Math.PI * 2 / 5;
+        const portion = new THREE.Group();
+        portion.position.set(Math.sin(angle) * .087, .048, Math.cos(angle) * .087);
+        portion.rotation.y = angle;
+        const food = new THREE.Mesh(new THREE.SphereGeometry(.044, 12, 8), filling);
+        food.scale.set(.83, .68, 1.42);
+        const herb = new THREE.Mesh(new THREE.SphereGeometry(.012, 7, 5), garnish);
+        herb.scale.set(.64, .30, 1.72);
+        herb.position.set(.01, .029, .008);
+        portion.add(food, herb);
+        root.add(portion);
+        pieces.push(portion);
+      }
     } else {
       const isCup = kind === 'cup';
       const profile = isCup ? [[0, 0], [0.075, 0], [0.078, 0.03], [0.10, 0.208], [0.093, 0.215], [0.085, 0.044], [0, 0.044]]

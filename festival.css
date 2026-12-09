@@ -97,6 +97,11 @@
   height: 22px;
   border-radius: 20% 20% 42% 42%;
 }
+.kitchen-dish-preview[data-kind="plate"] {
+  border-radius: 52%;
+  height: 14px;
+  border-color: #fff0ce;
+}
 #kitchen-heat { margin-top: 12px; }
 #kitchen-heat-instructions { margin-top: 5px; }
 .festival-heat-track {

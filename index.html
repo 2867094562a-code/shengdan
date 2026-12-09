@@ -4651,13 +4651,55 @@
       const _glbCache = new Map();
       const _glbPending = [];
       const _glbRequests = [];
+      const _glbDistancePoint = new THREE.Vector3();
+      const _glbStartup = performance.now();
+      const _glbMainModels = new Set([
+        'models/christmas_tree_hero.glb', 'models/christmas_star.glb', 'models/santa_sleigh.glb'
+      ]);
       let _glbActive = 0;
-      function _pumpGlbRequests() {
-        while (_glbActive < 5 && _glbRequests.length) {
-          _glbActive++;
-          _glbRequests.shift()();
-        }
+      let _glbTimer = 0;
+      function _scheduleGlbPump(delay = 90) {
+        if (_glbTimer) clearTimeout(_glbTimer);
+        _glbTimer = setTimeout(_pumpGlbRequests, delay);
       }
+      function _pumpGlbRequests() {
+        _glbTimer = 0;
+        if (document.hidden || !_glbRequests.length) return;
+        const maxActive = isMobile ? 2 : 3;
+        if (_glbActive >= maxActive) return;
+        const warmingUp = performance.now() - _glbStartup < 1250;
+        const loadRadius = warmingUp ? 21 : isMobile ? 37 : 48;
+        const focus = STATE.viewMode === 'walk' ? walkCtrl.pos : camera.position;
+        let best = -1, bestPriority = Infinity;
+        for (let i = 0; i < _glbRequests.length; i++) {
+          const request = _glbRequests[i];
+          const raceModel = request.url.includes('ski') || request.url.startsWith('models/avatar_');
+          if (STATE.inSkiing && !raceModel) continue;
+          let distance = _glbMainModels.has(request.url) ? -80 : Infinity;
+          if (raceModel && STATE.inSkiing) distance = -50;
+          if (distance >= 0) {
+            for (const target of request.entry.targets) {
+              if (!target.parent) continue;
+              target.getWorldPosition(_glbDistancePoint);
+              const dy = _glbDistancePoint.y - focus.y;
+              if (Math.abs(dy) > 35) continue;
+              distance = Math.min(distance, Math.hypot(_glbDistancePoint.x - focus.x, _glbDistancePoint.z - focus.z));
+              if (distance < 5) break;
+            }
+          }
+          if (distance <= loadRadius && distance < bestPriority) {
+            best = i;
+            bestPriority = distance;
+          }
+        }
+        if (best < 0) { _scheduleGlbPump(430); return; }
+        _glbActive++;
+        _glbRequests.splice(best, 1)[0].start();
+        if (_glbActive < maxActive && _glbRequests.length) _scheduleGlbPump(135);
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && _glbRequests.length) _scheduleGlbPump(0);
+      });
       let _gltfScriptStarted = false;
       function _flushGlbQueue() {
         if (!_gltfLoader && typeof THREE.GLTFLoader === 'function') { _gltfLoader = new THREE.GLTFLoader(); }
@@ -4710,15 +4752,18 @@
         if (_glbCache.has(url)) {
           const cached = _glbCache.get(url);
           if (cached.scene) applyModel(cached.scene);
-          else cached.waiters.push(applyModel);
+          else {
+            cached.waiters.push(applyModel);
+            cached.targets.add(targetGroup);
+          }
           return;
         }
-        const entry = { scene: null, waiters: [applyModel] };
+        const entry = { scene: null, waiters: [applyModel], targets: new Set([targetGroup]) };
         _glbCache.set(url, entry);
-        _glbRequests.push(() => {
+        const start = () => {
           const complete = () => {
             _glbActive--;
-            _pumpGlbRequests();
+            _scheduleGlbPump();
           };
           const failed = () => {
             _glbCache.delete(url);
@@ -4728,6 +4773,7 @@
             _gltfLoader.load(url, (gltf) => {
               entry.scene = gltf.scene;
               const waiters = entry.waiters.splice(0);
+              entry.targets.clear();
               try {
                 waiters.forEach((fn) => fn(entry.scene));
               } finally {
@@ -4737,8 +4783,9 @@
           } catch (_) {
             failed();
           }
-        });
-        _pumpGlbRequests();
+        };
+        _glbRequests.push({ url, entry, start });
+        if (!_glbTimer) _scheduleGlbPump(0);
       }
 
       const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 560);
@@ -9573,8 +9620,8 @@
       skiGroup.position.set(SKI_X, skiY, SKI_Z);
       scene.add(skiGroup);
       const SKI_LEN = 276, SKI_TOP_H = 94, SKI_W = 16.0;
-      const { mountain, skiStrip, plants, trail: skiTrail } = SnowVillageFestival.makeMountain(SKI_LEN, SKI_TOP_H, SKI_W);
-      skiGroup.add(mountain, skiStrip, plants);
+      const { mountain, previewMountain, skiStrip, plants, trail: skiTrail } = SnowVillageFestival.makeMountain(SKI_LEN, SKI_TOP_H, SKI_W);
+      skiGroup.add(mountain, previewMountain, skiStrip, plants);
       const skiLandscape = SnowVillageFestival.alpineScene(THREE, glowTexSoft, skiY);
       const skiEffects = SnowVillageFestival.makeSkiEffects(skiLandscape.world, glowTexSoft);
       const skiSnowMat = new THREE.MeshStandardMaterial({ color: 0xddeaf4, roughness: 0.88 });
@@ -9588,40 +9635,51 @@
       const skiRaceDetails = new THREE.Group();
       skiRaceDetails.visible = false;
       skiGroup.add(skiRaceDetails);
-      const gateFractions = [0.083, 0.157, 0.234, 0.303, 0.444, 0.518, 0.594, 0.674, 0.815, 0.900];
-      for (let index = 0; index < gateFractions.length; index++) {
-        const t = gateFractions[index];
+      const skiGateFractions = [0.083, 0.157, 0.234, 0.303, 0.444, 0.518, 0.594, 0.674, 0.815, 0.900];
+      const gateSurface = new THREE.MeshBasicMaterial();
+      const gatePoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.063, 0.10, 2.15, 7), gateSurface, skiGateFractions.length * 2);
+      const gateBars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.23, 4.31), gateSurface, skiGateFractions.length);
+      const gateWrap = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.087, 0.088, 0.13, 7), skiSnowMat, skiGateFractions.length * 6);
+      const gateTint = new THREE.Color();
+      function tintSkiGate(gate, hex) {
+        gateTint.setHex(hex);
+        gatePoles.setColorAt(gate.index * 2, gateTint);
+        gatePoles.setColorAt(gate.index * 2 + 1, gateTint);
+        gateBars.setColorAt(gate.index, gateTint);
+        gatePoles.instanceColor.needsUpdate = true;
+        gateBars.instanceColor.needsUpdate = true;
+      }
+      skiGateFractions.forEach((t, index) => {
         const z = index % 2 ? 3.55 : -3.55;
         const pt = skiTrail(t, z);
-        const color = index % 2 ? 0x6ed9ed : 0xea5f72;
-        const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.64, roughness: 0.48 });
-        for (const side of [-1, 1]) {
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.063, 0.10, 2.15, 7), mat);
-          pole.position.set(pt.x, pt.y + 1.37, pt.z + 2.08 * side);
-          skiRaceDetails.add(pole);
-          for (let strip = 0; strip < 3; strip++) {
-            const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.087, 0.088, 0.13, 7), skiSnowMat);
-            stripe.position.set(pt.x, pt.y + 0.75 + strip * 0.55, pt.z + 2.08 * side);
-            skiRaceDetails.add(stripe);
+        const gate = { t, z, index, color: index % 2 ? 0x6ed9ed : 0xea5f72 };
+        for (let side = 0; side < 2; side++) {
+          const poleZ = pt.z + (side ? 2.08 : -2.08);
+          gatePoles.setMatrixAt(index * 2 + side, new THREE.Matrix4().makeTranslation(pt.x, pt.y + 1.37, poleZ));
+          for (let stripe = 0; stripe < 3; stripe++) {
+            gateWrap.setMatrixAt(index * 6 + side * 3 + stripe,
+              new THREE.Matrix4().makeTranslation(pt.x, pt.y + 0.75 + stripe * 0.55, poleZ));
           }
         }
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.23, 4.31), mat);
-        bar.position.set(pt.x, pt.y + 2.51, pt.z);
-        skiRaceDetails.add(bar);
-        skiSlalomGates.push({ t, z, mat, color });
+        gateBars.setMatrixAt(index, new THREE.Matrix4().makeTranslation(pt.x, pt.y + 2.51, pt.z));
+        skiSlalomGates.push(gate);
+        tintSkiGate(gate, gate.color);
+      });
+      for (const group of [gateBars, gatePoles, gateWrap]) {
+        group.frustumCulled = false;
+        skiRaceDetails.add(group);
       }
-      const skiRamps = [0.366, 0.741];
-      for (const rampT of skiRamps) {
-        const pt = skiTrail(rampT);
-        const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.27, 4.7), skiSnowMat);
-        ramp.rotation.z = 0.135;
-        ramp.position.set(pt.x, pt.y + 0.32, pt.z);
-        skiGroup.add(ramp);
-        for (const side of [-1, 1]) {
-          const beam = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.085, 0.11), skiGold);
-          beam.position.set(pt.x, pt.y + 0.49, pt.z + side * 2.26);
-          beam.rotation.z = 0.135;
-          skiGroup.add(beam);
+      const skiRamps = [0.366, 0.741].map((at) => SnowVillageFestival.makeJumpRamp(skiTrail, at, 7.8, 6.1, skiSnowMat));
+      for (const ramp of skiRamps) {
+        skiRaceDetails.add(ramp.mesh);
+        const length = ramp.bounds.max.x - ramp.bounds.min.x;
+        const x = (ramp.bounds.max.x + ramp.bounds.min.x) * 0.5;
+        const tilt = Math.atan2(ramp.top(ramp.bounds.max.x) - ramp.top(ramp.bounds.min.x), length);
+        for (const z of [ramp.bounds.min.z + 0.13, ramp.bounds.max.z - 0.13]) {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(length - 0.14, 0.085, 0.11), skiGold);
+          beam.position.set(x, ramp.top(x) + 0.041, z);
+          beam.rotation.z = tilt;
+          skiRaceDetails.add(beam);
         }
       }
       for (const [t, color] of [[0.289, 0x9de3ee], [0.632, 0xf2c477], [0.973, 0x99e4b6]]) {
@@ -13676,13 +13734,9 @@
           elapsed: 0, countdown: 3, accumulator: 0, airY: 0, airVel: 0, jumps: 0, flips: 0,
           flipElapsed: 0, flipProgress: 0, flipping: false, jumpRequested: false, lastRamp: -1,
           recovery: 0, penalty: 0, heading: null, lastHud: '', braking: 0, lean: 0,
-          sprayClock: 0, feedbackUntil: 0
+          sprayClock: 0, feedbackUntil: 0, rampContact: -1, rampArmed: false, rampLift: 0
         });
-        skiSlalomGates.forEach((gate) => {
-          gate.mat.color.setHex(gate.color);
-          gate.mat.emissive.setHex(gate.color);
-          gate.mat.emissiveIntensity = 0.38;
-        });
+        skiSlalomGates.forEach((gate) => tintSkiGate(gate, gate.color));
         highlightNextSkiGate();
         walkCtrl.yaw = -Math.PI / 2;
         walkCtrl.pitch = -0.32;
@@ -13693,6 +13747,8 @@
         syncRideViewLabels();
         skiLandscape.world.add(skiGroup, skiEquipment);
         skiRaceDetails.visible = true;
+        mountain.visible = true;
+        previewMountain.visible = false;
         skiEquipment.visible = true;
         skiEffects.clear();
         skiHud.hidden = false;
@@ -13712,6 +13768,8 @@
         skiTrickFx.hidden = true;
         skiBackdrop.classList.remove('fast');
         skiRaceDetails.visible = false;
+        mountain.visible = false;
+        previewMountain.visible = true;
         scene.add(skiGroup, skiEquipment);
         MP.remotes.forEach((remote) => {
           if (remote.avatar.root.parent === skiLandscape.world) scene.add(remote.avatar.root);
@@ -13721,11 +13779,7 @@
           localFerrisAvatar.root.rotation.set(0, localFerrisAvatar.root.rotation.y, 0);
           scene.add(localFerrisAvatar.root);
         }
-        skiSlalomGates.forEach((gate) => {
-          gate.mat.color.setHex(gate.color);
-          gate.mat.emissive.setHex(gate.color);
-          gate.mat.emissiveIntensity = 0.64;
-        });
+        skiSlalomGates.forEach((gate) => tintSkiGate(gate, gate.color));
       }
       function positionSkiRider() {
         const pt = skiTrail(skiState.t, skiState.z);
@@ -13737,19 +13791,22 @@
         if (skiState.heading !== null) walkCtrl.yaw += heading - skiState.heading;
         skiState.heading = heading;
         skiState.coursePoint = { forwardZ };
-        const surfaceY = skiY + pt.y + 0.33 + skiState.airY;
+        let surfaceY = skiY + pt.y + 0.33 + skiState.airY + skiState.rampLift;
+        if (skiState.rampContact >= 0) {
+          const ramp = skiRamps[skiState.rampContact];
+          surfaceY = skiY + Math.max(pt.y + 0.33, ramp.top(pt.x));
+        }
         walkCtrl.pos.set(SKI_X + pt.x, surfaceY + walkCtrl.eyeHeight, SKI_Z + pt.z);
         skiEquipment.position.set(walkCtrl.pos.x, surfaceY + 0.016, walkCtrl.pos.z);
+        const ramp = skiRamps[skiState.rampContact];
+        const surfacePitch = ramp ? Math.atan2(ramp.top(ramp.bounds.max.x) - ramp.top(ramp.bounds.min.x),
+          ramp.bounds.max.x - ramp.bounds.min.x) : pitch;
         skiEquipment.rotation.set(0, -Math.atan(forwardZ + skiState.vz / Math.max(1, skiState.speed * SKI_LEN)),
-          pitch + Math.min(0.32, skiState.airVel * 0.035) + skiState.flipProgress * Math.PI * 2, 'YXZ');
+          surfacePitch + Math.min(0.32, skiState.airVel * 0.035) + skiState.flipProgress * Math.PI * 2, 'YXZ');
       }
       function highlightNextSkiGate() {
         const gate = skiSlalomGates[skiState.nextGate];
-        if (gate) {
-          gate.mat.color.setHex(0xffe19b);
-          gate.mat.emissive.setHex(0xffc86a);
-          gate.mat.emissiveIntensity = 0.92;
-        }
+        if (gate) tintSkiGate(gate, 0xffda80);
       }
       function finishSkiRun() {
         const { mode, gatesPassed, jumps, flips, penalty } = skiState;
@@ -13782,9 +13839,46 @@
         return [THREE.MathUtils.clamp(Number(!!right) - Number(!!left) + walkCtrl.joyX, -1, 1),
           THREE.MathUtils.clamp(Number(!!accelerate) - Number(!!brake) - walkCtrl.joyY, -1, 1)];
       }
-      function rampAt(t, lateral) {
-        if (Math.abs(lateral) > 3.15) return -1;
-        return skiRamps.findIndex((at) => Math.abs(t - at) <= 0.029);
+      function rampAt(t, lateral, lead = 0) {
+        const point = skiTrail(t, lateral);
+        return skiRamps.findIndex(({ bounds }) => point.x >= bounds.min.x - lead && point.x <= bounds.max.x
+          && point.z >= bounds.min.z + 0.14 && point.z <= bounds.max.z - 0.14);
+      }
+      function skiRampContact(previousT, previousZ) {
+        if (skiState.airY > 0 || skiState.airVel > 0) {
+          skiState.rampLift = 0;
+          skiState.rampContact = -1;
+          return;
+        }
+        const previous = skiTrail(previousT, previousZ);
+        const point = skiTrail(skiState.t, skiState.z);
+        const former = skiState.rampContact;
+        const current = rampAt(skiState.t, skiState.z);
+        if (skiState.jumpRequested && rampAt(skiState.t, skiState.z, 3.6) >= 0) skiState.rampArmed = true;
+        skiState.rampContact = current;
+        if (current >= 0) {
+          skiState.rampLift = Math.max(0, skiRamps[current].top(point.x) - point.y - 0.33);
+          return;
+        }
+        skiState.rampLift = 0;
+        if (former >= 0) {
+          const ramp = skiRamps[former];
+          const crossedLip = previous.x <= ramp.bounds.max.x && point.x > ramp.bounds.max.x
+            && point.z >= ramp.bounds.min.z && point.z <= ramp.bounds.max.z;
+          const releaseX = crossedLip ? ramp.bounds.max.x : previous.x;
+          skiState.airY = Math.max(0, ramp.top(releaseX) - point.y - 0.33);
+          if (crossedLip && skiState.lastRamp !== former) {
+            skiState.lastRamp = former;
+            skiState.airVel = skiState.rampArmed ? 7.25 : 3.15;
+            skiState.jumps++;
+            skiState.flipElapsed = 0;
+            skiState.flipProgress = 0;
+            showSkiTrick('腾空！再按一次可以空翻', 'air');
+            AudioEngine.playMagicChime();
+          }
+        }
+        // A queued jump can only follow the next physical contact in the same approach lane.
+        if (former >= 0 || rampAt(skiState.t, skiState.z, 3.6) < 0) skiState.rampArmed = false;
       }
       function stepSkiRun(step, steer, tuck) {
         if (skiState.countdown > 0) {
@@ -13807,16 +13901,7 @@
         const steerSpeed = skiState.airY > 0 ? 3.85 : 8.2;
         skiState.vz += (steer * steerSpeed - skiState.vz) * Math.min(1, step * (ice ? 5.0 : 8.0));
         skiState.z = THREE.MathUtils.clamp(previousZ + skiState.vz * step, -SKI_W * 0.46, SKI_W * 0.46);
-        const ramp = rampAt(skiState.t, skiState.z);
-        if (skiState.jumpRequested && skiState.airY === 0 && ramp >= 0 && ramp !== skiState.lastRamp) {
-          skiState.lastRamp = ramp;
-          skiState.airVel = 8.3;
-          skiState.jumps++;
-          skiState.flipElapsed = 0;
-          skiState.flipProgress = 0;
-          showSkiTrick('腾空！再按一次可以空翻', 'air');
-          AudioEngine.playMagicChime();
-        }
+        skiRampContact(previousT, previousZ);
         skiState.jumpRequested = false;
         if (skiState.airY > 0 || skiState.airVel > 0) {
           skiState.airVel -= 13.9 * step;
@@ -13850,9 +13935,7 @@
         if (gate && previousT <= gate.t && skiState.t >= gate.t) {
           const ratio = (gate.t - previousT) / (skiState.t - previousT);
           const through = Math.abs(THREE.MathUtils.lerp(previousZ, skiState.z, ratio) - gate.z) <= 2.1;
-          gate.mat.color.setHex(through ? 0x7af0ad : 0x7e8fba);
-          gate.mat.emissive.copy(gate.mat.color);
-          gate.mat.emissiveIntensity = 0.53;
+          tintSkiGate(gate, through ? 0x7af0ad : 0x7e8fba);
           skiState.nextGate++;
           if (through) {
             skiState.gatesPassed++;
@@ -13873,12 +13956,12 @@
         const title = count ? `${mode} · ${count} 秒后出发`
           : `${section} · ${(skiState.elapsed + skiState.penalty).toFixed(1)} 秒 · ${skiState.gatesPassed}/${skiSlalomGates.length} 门`;
         const gate = skiSlalomGates[skiState.nextGate];
-        const jumpReady = rampAt(skiState.t, skiState.z) >= 0 && skiState.airY === 0;
+        const jumpReady = rampAt(skiState.t, skiState.z, 3.6) >= 0 && skiState.airY === 0;
         const touch = isTouchDevice;
         let detail;
         if (count) detail = '前方 276 米 · 朝金色旗门滑行';
         else if (skiState.airY > 0) detail = skiState.flipping ? '翻转中 · 准备落地' : (touch ? '点空翻' : '空格或 X 空翻');
-        else if (jumpReady) detail = touch ? '点起跳' : '现在按空格起跳';
+        else if (jumpReady) detail = skiState.rampArmed ? '已蓄力 · 滑到台沿起跳' : touch ? '点起跳蓄力' : '空格蓄力 · 台沿起跳';
         else if (gate) detail = `${Math.round(skiState.speed * SKI_LEN * 3.6)} km/h · 下一门在${gate.z > 0 ? '右' : '左'}侧${skiState.streak >= 2 ? ` · 连过 ${skiState.streak} 门` : ''}`;
         else detail = '最后直道 · 冲过终点';
         const next = title + '|' + detail;
@@ -15057,6 +15140,7 @@
         standUpFromStool();
         if (poolState.active) exitPoolGame();
         const [x, z] = place.arrive;
+        if (_glbRequests.length) _scheduleGlbPump(0);
         walkCtrl.pos.set(x, getSnowHeight(x, z) + walkCtrl.eyeHeight, z);
         if (id === 'plaza') walkCtrl.yaw = 0;
         else walkCtrl.yaw = Math.atan2(x - place.x, z - place.z);
@@ -15285,20 +15369,34 @@
       // 25B. QUALITY TIERS, PHOTO SNAP, EMOTES, SNOWMAN FREEZE & SCOREBOARD
       // ============================================================
       // 1) 3-Tier Quality & Dynamic Pixel Ratio
+      let renderResolutionScale = 1;
+      let renderFrameMean = 16.7;
+      let renderBudgetSamples = 0;
+      let renderBudgetCheckAt = 0;
+      function qualityPixelRatio() {
+        const ceiling = { low: 1.0, mid: 1.5, high: 2.0 }[STATE.qualityTier];
+        return Math.min(window.devicePixelRatio || 1, ceiling) * renderResolutionScale;
+      }
+      function sampleRenderBudget(frameTime, now) {
+        if (frameTime <= 0) return;
+        renderFrameMean += (Math.min(135, frameTime * 1000) - renderFrameMean) * 0.09;
+        renderBudgetSamples++;
+        if (renderBudgetSamples < 12 || now < renderBudgetCheckAt) return;
+        renderBudgetCheckAt = now + 1700;
+        const previous = renderResolutionScale;
+        const floor = isMobile ? 0.67 : 0.73;
+        if (renderFrameMean > 36) renderResolutionScale = Math.max(floor, previous - 0.09);
+        else if (renderFrameMean < 23) renderResolutionScale = Math.min(1, previous + 0.045);
+        if (previous !== renderResolutionScale) renderer.setPixelRatio(qualityPixelRatio());
+      }
       function applyQualityTier(tier, savePref = true) {
         const valid = (tier === 'low' || tier === 'mid' || tier === 'high') ? tier : 'mid';
         STATE.qualityTier = valid;
-        const dpr = window.devicePixelRatio || 1;
-        if (valid === 'low') {
-          renderer.setPixelRatio(Math.min(dpr, 1.0));
-          STATE.qualitySnowScale = 0.52;
-        } else if (valid === 'mid') {
-          renderer.setPixelRatio(Math.min(dpr, 1.5));
-          STATE.qualitySnowScale = 0.85;
-        } else {
-          renderer.setPixelRatio(Math.min(dpr, 2.0));
-          STATE.qualitySnowScale = 1.0;
-        }
+        renderResolutionScale = 1;
+        renderBudgetSamples = 0;
+        renderFrameMean = 16.7;
+        renderer.setPixelRatio(qualityPixelRatio());
+        STATE.qualitySnowScale = { low: 0.52, mid: 0.85, high: 1.0 }[valid];
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.querySelectorAll('#quality-chips .chip-btn').forEach((b) => {
           b.classList.toggle('active', b.dataset.quality === valid);
@@ -15925,6 +16023,7 @@
         const dt = Math.min(frameTime, 0.05);
         const elapsed = clock.elapsedTime;
         const nowMs = performance.now();
+        sampleRenderBudget(frameTime, nowMs);
         if (STATE.inSkiing && STATE.viewMode === 'walk') {
           animateSkiFrame(frameTime, elapsed);
           return;

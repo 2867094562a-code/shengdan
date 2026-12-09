@@ -11,6 +11,12 @@
       const ground = height * (eased * 0.60 + (1 - t) * 0.40) + 2.2 * Math.sin(t * pi * 7.0) * Math.sin(t * pi);
       return { x: -length * (1 - rawT), y: ground, z: center + sideways, center };
     }
+    function mountainHalfWidth(t) {
+      const distanceFromVillage = Math.max(0, (1 - t) * length);
+      const widening = THREE.MathUtils.smoothstep(distanceFromVillage, 12, 54);
+      const broad = 64 + Math.sin(Math.max(0, Math.min(1, t)) * pi) * 34;
+      return THREE.MathUtils.lerp(width * 0.61, broad, widening);
+    }
 
     function ridgeHeight(t, u, course) {
       const off = Math.abs(u);
@@ -32,7 +38,7 @@
     for (let row = 0; row <= terrainRows; row++) {
       const t = -0.105 + row / terrainRows * 1.134;
       const center = trail(t);
-      const flank = 64 + Math.sin(Math.max(0, Math.min(1, t)) * pi) * 34;
+      const flank = mountainHalfWidth(t);
       for (let col = 0; col <= terrainCols; col++) {
         const u = col / terrainCols * 2 - 1;
         const wobble = Math.sin(t * 106 + u * 47) * 0.34 + Math.sin(t * 64 - u * 19) * 0.28;
@@ -64,6 +70,22 @@
     }
     const mountain = surface(terrainPositions, terrainFaces, terrainColors);
     mountain.name = 'Sculpted Alpine snow terrain';
+    const previewPositions = [], previewColors = [], previewFaces = [];
+    for (let row = 0; row <= terrainRows; row += 2) {
+      for (let col = 0; col <= terrainCols; col += 2) {
+        const at = 3 * (row * (terrainCols + 1) + col);
+        previewPositions.push(terrainPositions[at], terrainPositions[at + 1], terrainPositions[at + 2]);
+        previewColors.push(terrainColors[at], terrainColors[at + 1], terrainColors[at + 2]);
+        if (row && col) {
+          const prev = (row / 2 - 1) * (terrainCols / 2 + 1) + col / 2 - 1;
+          const next = prev + terrainCols / 2 + 1;
+          previewFaces.push(prev, prev + 1, next, prev + 1, next + 1, next);
+        }
+      }
+    }
+    const previewMountain = surface(previewPositions, previewFaces, previewColors);
+    previewMountain.name = 'Village view of the Alpine mountain';
+    mountain.visible = false;
     const routePositions = [], routeColors = [], routeFaces = [];
     const sections = 132, lanes = 8;
     const ice = new THREE.Color(0xb0daf0), fresh = new THREE.Color(0xf0f4f8), groom = new THREE.Color(0xcfe0ed);
@@ -99,11 +121,11 @@
       instances.setMatrixAt(i, marker.matrix);
     }
     for (let i = 0; i < treeCounts; i++) {
-      const t = 0.15 + (i + 0.5) / treeCounts * 0.79;
+      const t = 0.15 + (i + 0.5) / treeCounts * 0.72;
       const sign = i % 2 ? -1 : 1;
-      const offset = sign * (width * 0.79 + (0.5 + Math.sin(i * 7.79) * 0.5) * 23);
+      const half = mountainHalfWidth(t);
+      const offset = sign * Math.min(half * 0.81, width * 0.79 + (0.5 + Math.sin(i * 7.79) * 0.5) * 23);
       const p = trail(t, offset);
-      const half = 64 + Math.sin(t * pi) * 34;
       const base = ridgeHeight(t, offset / half, p);
       const size = 0.70 + (0.5 + Math.sin(i * 5.31) * 0.5) * 1.0;
       place(trunk, i, p.x, base + size * 0.47, p.z, size);
@@ -117,7 +139,39 @@
     // The instanced forests span the entire run, so a single-origin bound would cull them incorrectly in r128.
     for (const trees of [evergreen, frosted, trunk]) trees.frustumCulled = false;
     plants.add(evergreen, frosted, trunk);
-    return { mountain, skiStrip, plants, trail };
+    return { mountain, previewMountain, skiStrip, plants, trail };
+  }
+
+  function makeJumpRamp(trail, at, length, width, material) {
+    const middle = trail(at);
+    const halfLength = length * 0.5, halfWidth = width * 0.5;
+    const slope = (trail(at + 0.003).y - trail(at - 0.003).y) /
+      (trail(at + 0.003).x - trail(at - 0.003).x);
+    const x0 = middle.x - halfLength, x1 = middle.x + halfLength;
+    const z0 = middle.z - halfWidth, z1 = middle.z + halfWidth;
+    const y0 = middle.y - halfLength * slope + 0.33;
+    const y1 = y0 + 0.77;
+    const bottom = middle.y + Math.min(0, halfLength * slope) - 0.11;
+    const bounds = new THREE.Box3(new THREE.Vector3(x0, bottom, z0), new THREE.Vector3(x1, y1, z1));
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+      x0, bottom, z0, x0, bottom, z1, x1, bottom, z0, x1, bottom, z1,
+      x0, y0, z0, x0, y0, z1, x1, y1, z0, x1, y1, z1
+    ], 3));
+    geometry.setIndex([
+      4, 5, 6, 5, 7, 6,
+      0, 2, 1, 1, 2, 3,
+      0, 4, 2, 4, 6, 2,
+      1, 3, 5, 5, 3, 7,
+      0, 1, 4, 1, 5, 4,
+      2, 6, 3, 3, 6, 7
+    ]);
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'Ski jump ramp and collision surface';
+    return {
+      at, mesh, bounds, top: x => THREE.MathUtils.lerp(y0, y1, THREE.MathUtils.clamp((x - x0) / length, 0, 1))
+    };
   }
 
   function alpineScene(THREE, glowTex, baseY) {
@@ -241,5 +295,5 @@
     return { burst, update, clear };
   }
 
-  Object.assign(window.SnowVillageFestival, { makeMountain, alpineScene, makeSkiEffects });
+  Object.assign(window.SnowVillageFestival, { makeMountain, makeJumpRamp, alpineScene, makeSkiEffects });
 })();

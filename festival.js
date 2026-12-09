@@ -280,6 +280,15 @@
         spread = input.motion === 'thrill' ? 0.18 : 0.045;
         lean = 0.03;
         break;
+      case 'coaster':
+        bob = -0.025;
+        lean = 0.075;
+        a = b = -1.28;
+        arms = -0.73;
+        // The stick arms originate much farther out than the sleeves and flippers.
+        spread = rigType === 'snowman' ? -0.83
+          : rigType === 'treesprite' || rigType === 'gingerbread' ? -0.39 : -0.19;
+        break;
       case 'ski':
         bob = -0.08 - Math.min(0.12, (input.impact || 0) * 0.28);
         a = b = -0.25;
@@ -302,7 +311,7 @@
         bob = 0;
         break;
     }
-    if (input.motion !== 'ski' && input.impact) {
+    if (input.motion !== 'ski' && input.motion !== 'coaster' && input.impact) {
       const impact = Math.min(1, input.impact);
       bob -= impact * 0.085;
       a -= impact * 0.23;

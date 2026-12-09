@@ -4810,7 +4810,8 @@
       const _glbDistancePoint = new THREE.Vector3();
       const _glbStartup = performance.now();
       const _glbMainModels = new Set([
-        'models/christmas_tree_hero.glb', 'models/christmas_star.glb', 'models/santa_sleigh.glb'
+        'models/christmas_tree_hero.glb', 'models/christmas_star.glb', 'models/santa_sleigh.glb',
+        'models/avatar_santa_flight.glb'
       ]);
       let _glbActive = 0;
       let _glbTimer = 0;
@@ -5418,6 +5419,33 @@
         return g;
       }
 
+      // Full-length alpine course. The same terrain is used at the village edge and in the race.
+      const skiY = getSnowHeight(SKI_X, SKI_Z);
+      const skiGroup = new THREE.Group();
+      skiGroup.name = 'Aurora mountain';
+      skiGroup.position.set(SKI_X, skiY, SKI_Z);
+      scene.add(skiGroup);
+      const SKI_LEN = 864, SKI_TOP_H = 267, SKI_W = 17.0;
+      const skiSections = [
+        { name: '风脊', start: 0, color: 0xabe8f5 },
+        { name: '冰峡', start: 0.235, color: 0x75d6ff },
+        { name: '断崖跳台', start: 0.461, color: 0xffcf81 },
+        { name: '松林冲线', start: 0.704, color: 0x98efbb }
+      ];
+      const {
+        mountain, previewMountain, skiStrip, plants, trail: skiTrail, widthAt: skiWidthAt, setCourseView, villageSurface
+      } = SnowVillageFestival.makeMountain(SKI_LEN, SKI_TOP_H, SKI_W,
+        (x, z) => getSnowHeight(SKI_X + x, SKI_Z + z) - skiY);
+      skiGroup.add(mountain, previewMountain, skiStrip, plants);
+      function mountainGround(x, z) {
+        if (x > SKI_X + SKI_LEN * 0.019 || Math.abs(z - SKI_Z) > 105) return -Infinity;
+        const surface = villageSurface(x - SKI_X, z - SKI_Z);
+        return Number.isFinite(surface) ? skiY + surface : -Infinity;
+      }
+      function villageTreeBuried(x, z, base) {
+        return mountainGround(x, z) - base > 0.35;
+      }
+
       // 12 Big Decorated Secondary Christmas Trees (all verified strictly clear of all 21 landmarks!)
       [
         { x: 13.5, z: -15.5, s: 1.55 }, { x: 28.5, z: 16.5, s: 1.48 },
@@ -5427,10 +5455,12 @@
         { x: -36.0, z: -28.0, s: 1.7 }, { x: -58.0, z: 10.0, s: 1.6 },
         { x: -10.0, z: -46.0, s: 1.75 }, { x: 28.0, z: 36.0, s: 1.65 }
       ].forEach((bt) => {
+        const y = getSnowHeight(bt.x, bt.z) - 0.05;
+        if (villageTreeBuried(bt.x, bt.z, y)) return;
         const tree = createDecoratedTree(bt.s, true);
         const secTreeFallback = tree.children.slice();
         loadGlbIntoGroup('models/pine_tree_decor.glb', tree, { scale: bt.s, hideFallback: secTreeFallback });
-        tree.position.set(bt.x, getSnowHeight(bt.x, bt.z) - 0.05, bt.z);
+        tree.position.set(bt.x, y, bt.z);
         scene.add(tree);
         COLLIDERS.push({ x: bt.x, z: bt.z, r: 1.3 * bt.s });
       });
@@ -5465,9 +5495,11 @@
         if (Math.hypot(x - 7.2, z - 3.8) < 6.5) continue;
         if (Math.abs(x) < 4.5 && z > 2 && z < 20) continue;
 
+        const y = getSnowHeight(x, z) - 0.04;
+        if (villageTreeBuried(x, z, y)) continue;
         const sc = 0.52 + Math.random() * 0.45;
         const smallTree = createDecoratedTree(sc, Math.random() < 0.35);
-        smallTree.position.set(x, getSnowHeight(x, z) - 0.04, z);
+        smallTree.position.set(x, y, z);
         scene.add(smallTree);
         COLLIDERS.push({ x, z, r: 0.75 * sc });
       }
@@ -5495,28 +5527,35 @@
         edgeTransform.updateMatrix();
         mesh.setMatrixAt(id, edgeTransform.matrix);
       }
+      let edgeTreeCount = 0, edgeStarCount = 0;
       for (let index = 0; index < 84; index++) {
         const inner = index < 48;
         const a = (inner ? index / 48 : (index - 48) / 36) * Math.PI * 2 + (Math.random() - 0.5) * (inner ? 0.06 : 0.1);
         const r = FENCE_RADIUS + (inner ? 5.5 + Math.random() * 14 : 22 + Math.random() * 34);
         const x = Math.cos(a) * r, z = Math.sin(a) * r, y = getSnowHeight(x, z) - 0.15;
         const size = inner ? 1.25 + Math.random() * 0.75 : 1.75 + Math.random() * 1.15;
-        plantAt(edgeTrunks, index, x, y + 0.9 * size, z, size, size, size);
+        if (villageTreeBuried(x, z, y)) continue;
+        const treeIndex = edgeTreeCount++;
+        plantAt(edgeTrunks, treeIndex, x, y + 0.9 * size, z, size, size, size);
         for (let tier = 0; tier < 3; tier++) {
           const radius = (2.15 - tier * 0.55) * size;
           const height = (2.7 - tier * 0.35) * size;
           const level = y + (2.4 + tier * 1.55) * size;
-          plantAt(tier === 1 ? edgeMid : edgeDark, tier === 1 ? index : index * 2 + tier / 2, x, level, z, radius, height, radius);
-          plantAt(edgeSnow, index * 3 + tier, x, level + height * 0.30, z, radius * 0.74, height * 0.44, radius * 0.74);
+          plantAt(tier === 1 ? edgeMid : edgeDark, tier === 1 ? treeIndex : treeIndex * 2 + tier / 2, x, level, z, radius, height, radius);
+          plantAt(edgeSnow, treeIndex * 3 + tier, x, level + height * 0.30, z, radius * 0.74, height * 0.44, radius * 0.74);
         }
         if (inner && index % 2 === 0) {
-          plantAt(edgeStars, index / 2, x, y + 7.05 * size, z, 0.28 * size, 0.28 * size, 0.28 * size);
+          plantAt(edgeStars, edgeStarCount++, x, y + 7.05 * size, z, 0.28 * size, 0.28 * size, 0.28 * size);
           const halo = new THREE.Sprite(bgStarHaloMat);
           halo.position.set(x, y + 7.05 * size, z);
           halo.scale.set(2.1 * size, 2.1 * size, 1);
           edgeForest.add(halo);
         }
       }
+      edgeTrunks.count = edgeMid.count = edgeTreeCount;
+      edgeDark.count = edgeTreeCount * 2;
+      edgeSnow.count = edgeTreeCount * 3;
+      edgeStars.count = edgeStarCount;
       scene.add(edgeForest);
 
       // ============================================================
@@ -8180,20 +8219,34 @@
 
       // 5 Deluxe Sleigh-Style Coaster Cars (Windshield, Safety Bar, Velvet Seat, Star Headlight!)
       const coasterCars = [];
+      const coasterSeatAnchor = new THREE.Vector3(0, 0.54, -0.15);
+      const coasterEyeAnchor = new THREE.Vector3(0, 1.50, -0.10);
+      const coasterLookAnchor = new THREE.Vector3(0, 1.07, -0.08);
+      const coasterPassengerScale = 0.79;
+      function placeCoasterPassenger(avatar, car) {
+        car.updateWorldMatrix(true, false);
+        car.localToWorld(avatar.root.position.copy(coasterSeatAnchor));
+        car.getWorldQuaternion(avatar.root.quaternion);
+        avatar.root.scale.setScalar(coasterPassengerScale);
+      }
       const windGlassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.36, roughness: 0.1, metalness: 0.5 });
       for (let c = 0; c < 5; c++) {
         const car = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.64, 1.88), fwSteelRed);
-        body.position.y = 0.5;
-        const rim = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.1, 1.96), fwGoldMat);
-        rim.position.y = 0.84;
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.55, 0.32), stoolCushionMat);
-        seat.position.set(0, 0.88, -0.58);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.48, 2.25), fwSteelRed);
+        body.position.y = 0.38;
+        const railL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 2.18), fwGoldMat);
+        railL.position.set(-0.70, 0.64, 0);
+        const railR = railL.clone();
+        railR.position.x = 0.70;
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.18, 0.72), stoolCushionMat);
+        seat.position.set(0, 0.56, -0.15);
+        const seatBack = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.72, 0.22), stoolCushionMat);
+        seatBack.position.set(0, 0.96, -0.62);
         const lapBar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.08, 8), fwGoldMat);
-        lapBar.rotation.z = Math.PI / 2; lapBar.position.set(0, 0.96, 0.25);
+        lapBar.rotation.z = Math.PI / 2; lapBar.position.set(0, 0.93, 0.25);
         const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.38, 0.08), windGlassMat);
         windshield.position.set(0, 1.0, 0.85); windshield.rotation.x = -0.45;
-        car.add(body, rim, seat, lapBar, windshield);
+        car.add(body, railL, railR, seat, seatBack, lapBar, windshield);
         if (c === 0) {
           const noseStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), miniGoldStarMat);
           noseStar.position.set(0, 0.65, 1.05);
@@ -8201,7 +8254,13 @@
           hl.position.set(0, 0.68, 1.15); hl.scale.set(2.4, 2.4, 1);
           car.add(noseStar, hl);
         }
-        loadGlbIntoGroup('models/coaster_car.glb', car, { hideFallback: [body, rim, seat, lapBar, windshield] });
+        loadGlbIntoGroup('models/coaster_car.glb', car, {
+          hideFallback: [body, railL, railR, seat, seatBack, lapBar, windshield],
+          onReady(model) {
+            const restraint = model.getObjectByName('LapBar');
+            if (restraint) restraint.position.y = lapBar.position.y;
+          }
+        });
         coasterGroup.add(car);
         coasterCars.push(car);
       }
@@ -8604,6 +8663,7 @@
         const launch = dropMotion(time, 'space');
         dropCarriage.position.y = regular.height;
         spaceDropCarriage.position.y = launch.height;
+        updateSpaceExhaust(launch, time);
         spaceDropCarriage.visible = launch.height < 560 || (STATE.inDropTower && dropRide.mode === 'space');
         const motion = dropRide.mode === 'space' ? launch : regular;
         spaceSpeedFx.style.opacity = STATE.inDropTower && dropRide.mode === 'space'
@@ -8683,6 +8743,7 @@
       spaceDropCarriage.add(boostRing, rocketBelly);
       for (const part of dropFallback.slice(1)) spaceDropCarriage.add(part.clone());
       launchSite.add(spaceDropCarriage);
+      const updateSpaceExhaust = SnowVillageFestival.makeSpaceExhaust(spaceDropCarriage);
       const launchTarget = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 4.0, 12),
         new THREE.MeshBasicMaterial({ visible: false }));
       launchTarget.position.y = 2;
@@ -10144,29 +10205,6 @@
       interactables.push(kitchenHit);
       addBoxCollider(KITCHEN_X, KITCHEN_Z - 0.55, 4.5, 1.5, { exact: true });
 
-      // Full-length alpine course. The same terrain is used at the village edge and in the race.
-      const skiY = getSnowHeight(SKI_X, SKI_Z);
-      const skiGroup = new THREE.Group();
-      skiGroup.name = 'Aurora mountain';
-      skiGroup.position.set(SKI_X, skiY, SKI_Z);
-      scene.add(skiGroup);
-      const SKI_LEN = 864, SKI_TOP_H = 267, SKI_W = 17.0;
-      const skiSections = [
-        { name: '风脊', start: 0, color: 0xabe8f5 },
-        { name: '冰峡', start: 0.235, color: 0x75d6ff },
-        { name: '断崖跳台', start: 0.461, color: 0xffcf81 },
-        { name: '松林冲线', start: 0.704, color: 0x98efbb }
-      ];
-      const {
-        mountain, previewMountain, skiStrip, plants, trail: skiTrail, widthAt: skiWidthAt, setCourseView, villageSurface
-      } = SnowVillageFestival.makeMountain(SKI_LEN, SKI_TOP_H, SKI_W,
-        (x, z) => getSnowHeight(SKI_X + x, SKI_Z + z) - skiY);
-      skiGroup.add(mountain, previewMountain, skiStrip, plants);
-      function mountainGround(x, z) {
-        if (x > SKI_X + SKI_LEN * 0.019 || Math.abs(z - SKI_Z) > 105) return -Infinity;
-        const surface = villageSurface(x - SKI_X, z - SKI_Z);
-        return Number.isFinite(surface) ? skiY + surface : -Infinity;
-      }
       const mountainProbeDirections = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
         [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707]];
       function mountainObstruction(x, z, radius) {
@@ -11703,7 +11741,7 @@
         return g;
       }
 
-      function buildPlayerAvatar(type, nickname, headAcc, backAcc) {
+      function buildPlayerAvatar(type, nickname, headAcc, backAcc, highDetail = false) {
         const root = new THREE.Group();
         const bodyPivot = new THREE.Group();
         root.add(bodyPivot);
@@ -11857,7 +11895,8 @@
         const rightArmFallback = rightArm.children.slice();
         const validAvatarTypes = ['snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'polarbear', 'deerboy', 'treesprite'];
         const avatarKey = validAvatarTypes.indexOf(type) >= 0 ? type : 'gingerbread';
-        loadGlbIntoGroup('models/avatar_' + avatarKey + '.glb', bodyPivot, {
+        const modelKey = avatarKey === 'santa' && highDetail ? 'santa_flight' : avatarKey;
+        loadGlbIntoGroup('models/avatar_' + modelKey + '.glb', bodyPivot, {
           hideFallback: avatarBodyFallback,
           onReady: (clone) => {
             const armLNode = clone.getObjectByName('ArmL');
@@ -11919,7 +11958,7 @@
 
         return {
           root, bodyPivot, leftArm, rightArm, leftLeg, rightLeg, nameSprite, chatSprite,
-          chatUntil: 0, walkPhase: 0, lastStepDist: 0, stepLeft: true, rigType: avatarKey,
+          chatUntil: 0, walkPhase: 0, lastStepDist: 0, stepLeft: true, rigType: avatarKey, highDetail,
           poseOffset: Math.random() * Math.PI * 2, rest: { legY: 0.26 }
         };
       }
@@ -12014,9 +12053,11 @@
         ensureRemote(id, data) {
           if (id === this.myId) return null;
           let r = this.remotes.get(id);
+          const ride = data.ride === undefined ? r?.data.ride : data.ride;
+          const highDetail = ride?.type === 'santa-flight';
           if (!r) {
             if (this.remotes.size >= MAX_PLAYERS - 1) return null;
-            const av = buildPlayerAvatar(data.avatar || 'snowman', data.nick || '圣诞好友', data.headAcc || 'none', data.backAcc || 'none');
+            const av = buildPlayerAvatar(data.avatar || 'snowman', data.nick || '圣诞好友', data.headAcc || 'none', data.backAcc || 'none', highDetail);
             av.root.position.set(data.x || 0, getSnowHeight(data.x || 0, data.z || 8), data.z || 8);
             scene.add(av.root);
             r = {
@@ -12031,12 +12072,12 @@
             showToast(`${data.nick || '新好友'} 加入了圣诞雪村！`);
           } else {
             const accChanged = (data.headAcc !== undefined && data.headAcc !== r.data.headAcc) || (data.backAcc !== undefined && data.backAcc !== r.data.backAcc);
-            if ((data.avatar && data.avatar !== r.data.avatar) || accChanged) {
+            if ((data.avatar && data.avatar !== r.data.avatar) || accChanged || highDetail !== r.avatar.highDetail) {
               if (r.frozenUntil && performance.now() < r.frozenUntil) {
                 if (data.avatar) r.origAvatarType = data.avatar;
               } else {
                 r.avatar.root.parent?.remove(r.avatar.root);
-                r.avatar = buildPlayerAvatar(data.avatar || r.data.avatar, data.nick || r.data.nick, data.headAcc !== undefined ? data.headAcc : r.data.headAcc, data.backAcc !== undefined ? data.backAcc : r.data.backAcc);
+                r.avatar = buildPlayerAvatar(data.avatar || r.data.avatar, data.nick || r.data.nick, data.headAcc !== undefined ? data.headAcc : r.data.headAcc, data.backAcc !== undefined ? data.backAcc : r.data.backAcc, highDetail);
                 r.avatar.root.position.copy(r.targetPos);
                 scene.add(r.avatar.root);
               }
@@ -12492,15 +12533,9 @@
               r.avatar.root.rotation.y = angle + Math.PI / 2;
               motion = 'seat';
             } else if (rideInfo && rideInfo.type === 'coaster' && coasterCars.length > 0) {
-              // Anchor directly inside the player's coaster sleigh car (even if they use 3rd-person cam!)
-              const rCar = coasterCars[rideInfo.car || 0] || coasterCars[0];
-              const rCarPos = new THREE.Vector3(0, 0.34, -0.05);
-              rCar.localToWorld(rCarPos);
-              r.avatar.root.position.copy(rCarPos);
-              r.avatar.root.scale.setScalar(0.82);
-              const carFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(rCar.getWorldQuaternion(new THREE.Quaternion()));
-              r.avatar.root.rotation.y = Math.atan2(carFwd.x, carFwd.z);
-              motion = 'thrill';
+              const rCar = coasterCars[rideInfo.car] || coasterCars[0];
+              placeCoasterPassenger(r.avatar, rCar);
+              motion = 'coaster';
             } else {
               r.avatar.root.scale.setScalar(1);
               const blend = 1 - Math.exp(-dt * 12);
@@ -12523,7 +12558,7 @@
               }
             }
             if (r.frozenUntil && nowMs >= r.frozenUntil) thawRemotePlayer(r);
-            else if (r.frozenUntil && nowMs < r.frozenUntil) motion = 'frozen';
+            else if (r.frozenUntil && nowMs < r.frozenUntil && motion !== 'coaster') motion = 'frozen';
             const air = motion === 'air';
             if (r.avatar.wasAir && !air && motion !== 'frozen') r.avatar.impact = 0.82;
             r.avatar.wasAir = air;
@@ -12535,7 +12570,7 @@
             }, dt, nowMs * 0.001);
 
             // Remote Quick-Emote body/arm animations
-            if (r.emoteKind && nowMs < (r.emoteUntil || 0)) {
+            if (motion !== 'coaster' && r.emoteKind && nowMs < (r.emoteUntil || 0)) {
               const ep = (nowMs - (r.emoteStart || nowMs)) * 0.012;
               if (r.emoteKind === 'wave') {
                 r.avatar.rightArm.rotation.x = -2.35;
@@ -13587,10 +13622,11 @@
         const type = santaFlight ? 'santa' : (MP.myAvatar || 'snowman');
         const head = santaFlight ? 'none' : (MP.myHeadAcc || 'none');
         const back = santaFlight ? 'none' : (MP.myBackAcc || 'none');
-        const key = `${type}|${MP.myNick || '我'}|${head}|${back}`;
+        const highDetail = Boolean(santaFlight);
+        const key = `${type}|${MP.myNick || '我'}|${head}|${back}|${highDetail}`;
         if (!localFerrisAvatar || localFerrisAvatarKey !== key) {
           if (localFerrisAvatar?.root.parent) localFerrisAvatar.root.parent.remove(localFerrisAvatar.root);
-          localFerrisAvatar = buildPlayerAvatar(type, MP.myNick || '我', head, back);
+          localFerrisAvatar = buildPlayerAvatar(type, MP.myNick || '我', head, back, highDetail);
           localFerrisAvatar.root.visible = false;
           scene.add(localFerrisAvatar.root);
           localFerrisAvatarKey = key;
@@ -17312,7 +17348,8 @@
         const oldPos = r.avatar.root.position.clone();
         const oldRot = r.avatar.root.rotation.y;
         r.avatar.root.parent?.remove(r.avatar.root);
-        r.avatar = buildPlayerAvatar(restoreType, r.data.nick || '圣诞好友', r.data.headAcc || 'none', r.data.backAcc || 'none');
+        r.avatar = buildPlayerAvatar(restoreType, r.data.nick || '圣诞好友', r.data.headAcc || 'none', r.data.backAcc || 'none',
+          r.data.ride?.type === 'santa-flight');
         r.avatar.root.position.copy(oldPos);
         r.avatar.root.rotation.y = oldRot;
         scene.add(r.avatar.root);
@@ -17795,6 +17832,15 @@
 
         // ---- MUSIC & SKY LYRICS TICK ----
         MusicPlayer.tick();
+
+        coasterT = coasterAtTime(Date.now() / 1000);
+        const coasterNear = STATE.inCoaster || Math.hypot(camera.position.x - COASTER_X, camera.position.z - COASTER_Z) < 73;
+        if (coasterNear) coasterCars.forEach((car, idx) => {
+          const t = (coasterT - idx * 2.75 / coasterLength + 1) % 1;
+          coasterCurve.getPointAt(t, car.position);
+          coasterFrame(t, car.quaternion);
+          car.updateWorldMatrix(true, false);
+        });
 
         // ---- MULTIPLAYER TICK ----
         MP.tick(nowMs, dt);
@@ -18649,7 +18695,6 @@
         }
 
         // Deluxe Coaster Physics: Chain-Lift Clicks, Extreme Plunge Speed, Stardust Trail & 1st/3rd-Person Cam!
-        coasterT = coasterAtTime(Date.now() / 1000);
         const leadPt = STATE.inCoaster ? coasterCurve.getPointAt(coasterT) : null;
         const isClimbing = coasterT >= liftStart && coasterT < liftEnd;
         const coasterSpd = coasterSpeeds[Math.min(samples, Math.round(coasterT * samples))];
@@ -18699,13 +18744,6 @@
           camera.fov += (targetFov - camera.fov) * 0.08;
           camera.updateProjectionMatrix();
         }
-        const coasterNear = STATE.inCoaster || Math.hypot(camera.position.x - COASTER_X, camera.position.z - COASTER_Z) < 73;
-        if (coasterNear) coasterCars.forEach((car, idx) => {
-          const t = (coasterT - idx * 2.75 / coasterLength + 1) % 1;
-          coasterCurve.getPointAt(t, car.position);
-          coasterFrame(t, car.quaternion);
-          car.updateWorldMatrix(true, false);
-        });
 
         // Subtle festive stardust trail behind the 5-car coaster train
         coasterSparkAccum += dt;
@@ -18722,9 +18760,7 @@
             if (coasterClickAccum > 0.24) { coasterClickAccum = 0; AudioEngine.playCoasterClick(); }
           }
           const myCar = coasterCars[STATE.coasterCarIdx] || coasterCars[0];
-          const cp = new THREE.Vector3(0, 1.48, 0.18);
-          myCar.localToWorld(cp);
-          walkCtrl.pos.copy(cp);
+          walkCtrl.pos.copy(coasterEyeAnchor).applyMatrix4(myCar.matrixWorld);
           if (!STATE.thirdPerson) {
             const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(myCar.quaternion);
             const yaw = Math.atan2(-dir.x, -dir.z);
@@ -18772,12 +18808,8 @@
               lookX = cabCenter.x; lookY = cabCenter.y; lookZ = cabCenter.z;
             } else if (STATE.inCoaster) {
               const myCar = coasterCars[STATE.coasterCarIdx] || coasterCars[0];
-              const avPos = new THREE.Vector3(0, 0.35, 0.15);
-              myCar.localToWorld(avPos);
-              feetX = avPos.x; feetY = avPos.y; feetZ = avPos.z;
-              const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(myCar.getWorldQuaternion(new THREE.Quaternion()));
-              bodyYaw = Math.atan2(fwd.x, fwd.z);
-              avScale = 0.85;
+              const target = coasterLookAnchor.clone().applyMatrix4(myCar.matrixWorld);
+              lookX = target.x; lookY = target.y; lookZ = target.z;
               camDist = Math.max(5.8, STATE.walkCamDist + 1.6);
             } else if (STATE.inBumperCar) {
               const bc = bumperCars[STATE.bumperCarIdx];
@@ -18829,7 +18861,9 @@
 
             selfAv.root.position.set(feetX, feetY, feetZ);
             selfAv.root.scale.setScalar(avScale);
-            if (STATE.inPirateShip && typeof pirateShipHull !== 'undefined') {
+            if (STATE.inCoaster) {
+              placeCoasterPassenger(selfAv, coasterCars[STATE.coasterCarIdx] || coasterCars[0]);
+            } else if (STATE.inPirateShip && typeof pirateShipHull !== 'undefined') {
               const rQ = new THREE.Quaternion();
               pirateShipHull.getWorldQuaternion(rQ);
               const seatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI * 0.5, 0));
@@ -18846,9 +18880,9 @@
             const speed = actualMove > 2.5 ? 0 : Math.min(8.5, actualMove / Math.max(dt, 0.01));
             let motion = speed > 4.8 ? 'run' : speed > 0.26 ? 'walk' : 'idle';
             if (!walkCtrl.grounded && !isSeatedAny) motion = 'air';
-            if (isSeatedAny) motion = STATE.inPirateShip || STATE.inPendulum || STATE.inCoaster ? 'thrill' : 'seat';
+            if (isSeatedAny) motion = STATE.inCoaster ? 'coaster' : STATE.inPirateShip || STATE.inPendulum ? 'thrill' : 'seat';
             if (handheldState.animActive && ['dish', 'bbq', 'milktea'].includes(handheldState.type) && motion === 'idle') motion = 'eat';
-            if (STATE.frozenUntil > nowMs) motion = 'frozen';
+            if (STATE.frozenUntil > nowMs && motion !== 'coaster') motion = 'frozen';
             if (!wasGrounded && walkCtrl.grounded) selfAv.impact = 0.92;
             selfAv.impact = Math.max(0, (selfAv.impact || 0) - dt * 4.5);
             SnowVillageFestival.poseAvatar(selfAv, {

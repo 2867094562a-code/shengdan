@@ -152,6 +152,33 @@
       target.setMatrixAt(idx, matrix.matrix);
     }
 
+    function makeForest(trees, heightAt) {
+      const fir = new THREE.InstancedMesh(firGeo, firMat, trees.length * 2);
+      const frosted = new THREE.InstancedMesh(snowGeo, snowMat, trees.length * 2);
+      const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
+      let count = 0;
+      for (const { x, z, size, turn } of trees) {
+        const base = heightAt(x, z);
+        if (!Number.isFinite(base)) continue;
+        stamp(trunks, count, x, base + size * 0.47, z, size);
+        for (let tier = 0; tier < 2; tier++) {
+          const y = base + size * (1.62 + tier * 0.83);
+          const s = size * (1 - tier * 0.24);
+          stamp(fir, count * 2 + tier, x, y, z, s, turn);
+          stamp(frosted, count * 2 + tier, x, y + s * 0.48, z, s, turn);
+        }
+        count++;
+      }
+      const forest = new THREE.Group();
+      if (count) {
+        fir.count = frosted.count = count * 2;
+        trunks.count = count;
+        forest.add(trunks, fir, frosted);
+      }
+      plants.add(forest);
+      return forest;
+    }
+
     for (let section = 0; section < chunks; section++) {
       const start = section / chunks, end = (section + 1) / chunks;
       const meshStart = section === 0 ? -0.042 : start;
@@ -159,17 +186,10 @@
       const terrain = makeSurface(meshStart, meshEnd, 38, 48, false);
       const distant = makeSurface(meshStart, meshEnd, 15, 21, false);
       const strip = makeSurface(start, end, 45, 8, true);
-      const forest = new THREE.Group();
       mountain.add(terrain, distant);
       skiStrip.add(strip);
-      plants.add(forest);
-      sections.push({ terrain, distant, strip, forest });
-      if (section === 0) continue;
-
-      const count = section === 8 ? 17 : 26;
-      const fir = new THREE.InstancedMesh(firGeo, firMat, count * 2);
-      const frosted = new THREE.InstancedMesh(snowGeo, snowMat, count * 2);
-      const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+      const count = section === 0 ? 0 : section === chunks - 1 ? 17 : 26;
+      const trees = [];
       for (let i = 0; i < count; i++) {
         const t = THREE.MathUtils.lerp(start, Math.min(end, 0.936), (i + 0.5) / count);
         const side = i % 2 ? -1 : 1;
@@ -177,18 +197,16 @@
         const half = mountainHalfWidth(t);
         const offset = side * Math.min(half * 0.80, widthAt(t) * 0.76 + (0.5 + Math.sin(phase * 7.79) * 0.5) * 25);
         const p = trail(t, offset);
-        const base = ridgeHeight(t, offset / half, p);
         const size = 0.73 + (0.5 + Math.sin(phase * 5.31) * 0.5) * 1.07;
-        stamp(trunks, i, p.x, base + size * 0.47, p.z, size);
-        for (let tier = 0; tier < 2; tier++) {
-          const y = base + size * (1.62 + tier * 0.83);
-          const s = size * (1 - tier * 0.24);
-          stamp(fir, i * 2 + tier, p.x, y, p.z, s, i * 0.17);
-          stamp(frosted, i * 2 + tier, p.x, y + s * 0.48, p.z, s, i * 0.17);
-        }
+        trees.push({ x: p.x, z: p.z, size, turn: i * 0.17 });
       }
-      for (const mesh of [fir, frosted, trunks]) mesh.frustumCulled = false;
-      forest.add(fir, frosted, trunks);
+      const forest = makeForest(trees, (x, z) => sampleSurface(terrain, x, z, meshStart, meshEnd, 38, 48));
+      const farForest = makeForest(trees, (x, z) => sampleSurface(distant, x, z, meshStart, meshEnd, 15, 21));
+      const previewForest = section >= chunks - 2 ? makeForest(trees, (x, z) => {
+        const base = villageSurface(x, z);
+        return base > villageBaseAt(x, z) + 0.14 ? base : -Infinity;
+      }) : null;
+      sections.push({ terrain, distant, strip, forest, farForest, previewForest });
     }
 
     let activeChunk = null;
@@ -197,12 +215,14 @@
       if (current === activeChunk && current !== null) return;
       activeChunk = current;
       previewStrip.visible = current === null;
-      sections.forEach(({ terrain, distant, strip, forest }, i) => {
+      sections.forEach(({ terrain, distant, strip, forest, farForest, previewForest }, i) => {
         const relative = current === null ? -Infinity : i - current;
         terrain.visible = relative >= -1 && relative <= 1;
         distant.visible = relative >= 2 && relative <= 5;
         strip.visible = relative >= -1 && relative <= 5;
-        forest.visible = current === null ? i >= chunks - 2 : relative >= -1 && relative <= 3;
+        forest.visible = terrain.visible;
+        farForest.visible = relative >= 2 && relative <= 3;
+        if (previewForest) previewForest.visible = current === null;
       });
     }
     setCourseView(null);

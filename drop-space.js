@@ -112,21 +112,90 @@
         }`
     });
     const planet = new THREE.Mesh(new THREE.SphereGeometry(197, 34, 19), planetMat);
-    planet.position.set(0, -220, 0);
+    planet.name = 'Space Earth';
     planet.renderOrder = -7;
     space.add(planet);
     const unit = THREE.MathUtils.smoothstep;
+    const earthBearing = new THREE.Vector3();
+    let hasBearing = false;
     return function update(view, altitude, active) {
+      if (!active) hasBearing = false;
       clouds.visible = active && altitude > 44 && altitude < 381;
       if (clouds.visible) cloudMaterial.opacity = unit(altitude, 44, 83) * (1 - unit(altitude, 276, 381));
       space.visible = active && altitude > 154;
       if (!space.visible) return;
       space.position.copy(view.position);
+      if (!hasBearing) {
+        view.getWorldDirection(earthBearing);
+        earthBearing.y = 0;
+        if (earthBearing.lengthSq() < 0.01) earthBearing.set(0, 0, 1);
+        earthBearing.normalize();
+        hasBearing = true;
+      }
+      // The star field stays at infinity. Earth keeps its bearing and recedes as the capsule climbs.
+      const earthDepth = 216 + Math.max(0, altitude - 360) * 0.161;
+      planet.position.set(x + earthBearing.x * 207 - view.position.x, -earthDepth,
+        z + earthBearing.z * 207 - view.position.z);
       sky.material.uniforms.alpha.value = unit(altitude, 154, 470);
       starMaterial.opacity = unit(altitude, 212, 570);
       planetMat.uniforms.alpha.value = unit(altitude, 360, 680);
     };
   }
 
+  function makeSpaceExhaust(carriage) {
+    const fire = new THREE.Group();
+    fire.name = 'Space capsule exhaust';
+    fire.visible = false;
+    carriage.add(fire);
+    const additive = (color) => new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+    });
+    const orange = additive(0xff681f);
+    const core = additive(0xffdf8a);
+    const reentryMaterial = additive(0xff812e);
+    const plume = new THREE.ConeGeometry(0.31, 1, 9);
+    const jets = new THREE.Group();
+    fire.add(jets);
+    for (let i = 0; i < 3; i++) {
+      const jet = new THREE.Group();
+      const angle = i * Math.PI * 2 / 3;
+      jet.position.set(Math.sin(angle) * 0.62, -0.49, Math.cos(angle) * 0.62);
+      const outer = new THREE.Mesh(plume, orange);
+      outer.rotation.z = Math.PI;
+      outer.position.y = -0.50;
+      const inner = new THREE.Mesh(plume, core);
+      inner.rotation.z = Math.PI;
+      inner.position.y = -0.23;
+      inner.scale.set(0.53, 0.48, 0.53);
+      jet.add(outer, inner);
+      jets.add(jet);
+    }
+    const reentry = new THREE.Mesh(new THREE.TorusGeometry(2.22, 0.14, 7, 28), reentryMaterial);
+    reentry.rotation.x = -Math.PI / 2;
+    reentry.position.y = -0.24;
+    fire.add(reentry);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    return (motion, seconds) => {
+      const lift = motion.phase === 'lift';
+      const braking = motion.phase === 'brake';
+      const reentering = motion.phase === 'fall' || braking;
+      const speed = Math.abs(motion.velocity);
+      const plumePower = lift ? THREE.MathUtils.smoothstep(speed, 1.2, 42)
+        : braking ? 0.58 * THREE.MathUtils.smoothstep(speed, 2, 80) : 0;
+      const heat = reentering ? THREE.MathUtils.smoothstep(speed, 28, 115) *
+        (1 - THREE.MathUtils.smoothstep(motion.height, 325, 680)) : 0;
+      fire.visible = plumePower + heat > 0.013;
+      if (!fire.visible) return;
+      const pulse = reduced.matches ? 1 : 0.89 + Math.sin(seconds * 17) * 0.11;
+      jets.visible = plumePower > 0.013;
+      for (const jet of jets.children) jet.scale.y = (0.35 + plumePower * 2.45) * pulse;
+      orange.opacity = 0.47 * plumePower;
+      core.opacity = 0.78 * plumePower * pulse;
+      reentry.visible = heat > 0.013;
+      reentryMaterial.opacity = heat * 0.47 * pulse;
+    };
+  }
+
   SnowVillageFestival.makeSpaceView = makeSpaceView;
+  SnowVillageFestival.makeSpaceExhaust = makeSpaceExhaust;
 })();

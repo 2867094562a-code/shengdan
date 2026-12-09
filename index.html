@@ -2682,6 +2682,7 @@
       .context-action-bar { bottom: calc(68px + var(--safe-bottom)); }
     }
   </style>
+  <link rel="stylesheet" href="./festival.css">
 </head>
 <body>
   <!-- Custom SVG Icon Sprite Sheet (Zero Emojis) -->
@@ -2785,14 +2786,66 @@
     </div>
   </div>
 
-  <div class="village-modal-backdrop" id="kitchen-modal" role="dialog" aria-modal="true">
-    <div class="village-modal-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <h3 style="margin:0;font-size:16px;color:#fde68a;">圣诞暖冬厨房 · 采摘烹饪灶台</h3>
-        <button class="chip-btn" id="kitchen-close-btn" type="button" style="padding:4px 10px;font-size:11px;">关闭</button>
+  <div class="festival-dialog" id="kitchen-modal" role="dialog" aria-modal="true" aria-labelledby="kitchen-heading" hidden>
+    <section class="festival-card">
+      <header><h2 id="kitchen-heading">圣诞暖冬厨房</h2><button id="kitchen-close-btn" type="button">关闭</button></header>
+      <div class="festival-row">
+        <p id="kitchen-book"></p>
+        <button id="kitchen-farm" type="button">去温室采摘</button>
       </div>
-      <div id="kitchen-pantry-bar" style="margin-top:8px;font-size:12px;color:#86efac;line-height:1.45;">菜篮子：暂无采摘食材（可先去温室采摘，或用厨房免费基础香料试煮）</div>
-      <div class="vm-grid-2" id="kitchen-recipe-list" style="margin-top:8px;"></div>
+      <p id="kitchen-pantry-bar"></p>
+      <p id="kitchen-message" role="status"></p>
+      <div id="kitchen-heat" hidden>
+        <div class="festival-row kitchen-recipe-head"><span id="kitchen-dish-preview" class="kitchen-dish-preview" aria-hidden="true"></span><h3 id="kitchen-cooking-name"></h3></div>
+        <p id="kitchen-heat-instructions">升温时可搅拌一次。指针进入亮框后出锅。</p>
+        <div class="festival-heat-track" aria-hidden="true"><div class="festival-heat-zone"></div><div class="festival-heat-needle"></div></div>
+        <div class="festival-row">
+          <button id="kitchen-serve" class="festival-primary" type="button">出锅</button>
+          <button id="kitchen-stir" type="button" disabled>搅拌</button>
+          <button id="kitchen-reset" type="button">返回菜谱</button>
+        </div>
+      </div>
+      <div class="festival-grid" id="kitchen-recipe-list"></div>
+      <section aria-labelledby="kitchen-order-title">
+        <h3 id="kitchen-order-title">平安夜订单</h3>
+        <div id="kitchen-order"></div>
+      </section>
+    </section>
+  </div>
+
+  <div class="festival-dialog" id="ski-modal" role="dialog" aria-modal="true" aria-labelledby="ski-heading" hidden>
+    <section class="festival-card">
+      <header><h2 id="ski-heading">极光高山滑雪</h2><button id="ski-close-btn" type="button">关闭</button></header>
+      <p id="ski-record"></p>
+      <p id="ski-result" role="status" hidden></p>
+      <div class="festival-grid">
+        <article class="festival-menu-item">
+          <h3>练习</h3><p>顺着雪脊、冰弯和松林往下滑，熟悉两座跳台。</p>
+          <button id="ski-practice-btn" type="button">开始练习</button>
+        </article>
+        <article class="festival-menu-item">
+          <h3>计时赛</h3><p>276 米长线 · 10 道旗门 · 空翻落地 · 刷新纪录。</p>
+          <button id="ski-timed-btn" class="festival-primary" type="button">开始计时赛</button>
+        </article>
+      </div>
+      <p class="festival-key-label">A/D 或方向键转向 · W 加速 · S 刹车 · 空格起跳 · 空中再按空格或 X 空翻 · V 切视角</p>
+      <p class="festival-touch-label">按住方向键转向，右侧加速或刹车，到跳台点起跳，腾空后再点空翻。</p>
+    </section>
+  </div>
+  <div id="ski-speed-effects" aria-hidden="true"></div>
+  <div id="ski-hud" class="festival-hud" hidden><span id="ski-time"></span><span id="ski-detail"></span></div>
+  <p id="ski-trick-feedback" role="status" hidden></p>
+  <button id="ski-touch-exit" type="button">退出滑雪</button>
+  <div id="ski-touch-controls" class="ski-touch-controls" aria-label="滑雪触屏控件" hidden>
+    <div>
+      <button type="button" data-ski-hold="left" aria-label="向左" aria-pressed="false">←</button>
+      <button type="button" data-ski-hold="right" aria-label="向右" aria-pressed="false">→</button>
+    </div>
+    <div>
+      <button type="button" data-ski-hold="brake" aria-pressed="false">刹车</button>
+      <button type="button" data-ski-hold="accelerate" aria-pressed="false">加速</button>
+      <button type="button" id="ski-jump-btn">起跳</button>
+      <button type="button" id="ski-flip-btn">空翻</button>
     </div>
   </div>
 
@@ -3049,6 +3102,7 @@
     <button class="lock-btn" id="pointer-lock-btn">锁定鼠标视角 (C)</button>
   </div>
   <div id="interact-prompt" aria-live="polite"></div>
+  <button id="festival-touch-interact" type="button" hidden></button>
 
   <!-- Contextual Action Buttons (Smooth Animated) -->
   <div class="context-action-bar">
@@ -3135,21 +3189,8 @@
       <div style="display:flex;gap:4px;"><button class="chip-btn" id="home-plaza-btn" style="padding:2px 8px;font-size:10px;">回主广场</button><button class="mp-mini-btn" id="minimap-close-btn" title="收起地图"><svg class="ico"><use href="#ic-close" /></svg></button></div>
     </div>
     <canvas id="minimap-canvas" width="220" height="220"></canvas>
-    <div class="minimap-tp-grid" id="minimap-tp-grid">
-      <button class="minimap-tp-btn" data-tp="cabin" type="button">大木屋</button>
-      <button class="minimap-tp-btn" data-tp="pool" type="button">台球桌</button>
-      <button class="minimap-tp-btn" data-tp="haunted" type="button">大鬼屋</button>
-      <button class="minimap-tp-btn" data-tp="pirate" type="button">海盗船</button>
-      <button class="minimap-tp-btn" data-tp="pendulum" type="button">大摆锤</button>
-      <button class="minimap-tp-btn" data-tp="coaster" type="button">过山车</button>
-      <button class="minimap-tp-btn" data-tp="ferris" type="button">摩天轮</button>
-      <button class="minimap-tp-btn" data-tp="rink" type="button">溜冰场</button>
-      <button class="minimap-tp-btn" data-tp="store" type="button">小卖部</button>
-      <button class="minimap-tp-btn" data-tp="farm" type="button">菜场温室</button>
-      <button class="minimap-tp-btn" data-tp="bbq" type="button">烧烤区</button>
-      <button class="minimap-tp-btn" data-tp="tea" type="button">围炉煮茶</button>
-    </div>
-    <div class="minimap-legend">点击地图或上方景点标签一键传送</div>
+    <div class="minimap-tp-grid" id="minimap-tp-grid" aria-label="前往景点"></div>
+    <div class="minimap-legend">点地图或景点前往 · 光点连成游览路线</div>
   </div>
 
   <!-- Exit Pure Mode -->
@@ -3224,8 +3265,8 @@
   <!-- Non-blocking Welcome Audio Pill -->
   <div id="audio-welcome">
     <svg class="ico" style="color:#fef08a"><use href="#ic-music" /></svg>
-    <span>开启圣诞八音盒与踩雪音效</span>
-    <button class="welcome-start-btn" id="welcome-start-btn">点亮音乐</button>
+    <button class="welcome-start-btn" id="welcome-walk-btn" type="button">开始漫步</button>
+    <button class="chip-btn" id="welcome-start-btn" type="button">点亮音乐</button>
     <button class="welcome-close-btn" id="welcome-close-btn" aria-label="关闭">
       <svg class="ico"><use href="#ic-close" /></svg>
     </button>
@@ -3281,6 +3322,7 @@
           <input class="mp-input" id="mp-code-input" maxlength="8" placeholder="输入 6 位联机码加入" style="text-transform:uppercase;" />
           <button class="chip-btn" id="mp-join-btn">加入房间</button>
         </div>
+        <p id="mp-join-status" role="status" hidden style="margin:0;color:var(--text-sub);font-size:12px"></p>
       </div>
 
       <div id="mp-room-controls" class="mp-status-box" style="display:none;">
@@ -3535,6 +3577,8 @@
     </div>
   </div>
 
+  <script src="./festival.js"></script>
+  <script src="./winter-ski.js"></script>
   <script>
     (function () {
       'use strict';
@@ -3543,7 +3587,7 @@
       // 1. DEVICE & GLOBAL STATE
       // ============================================================
       const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
-      const isTouchDevice = isMobile;
+      const isTouchDevice = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
       if (isMobile) {
         document.body.classList.add('show-touch-ui');
@@ -4606,10 +4650,19 @@
       let _gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
       const _glbCache = new Map();
       const _glbPending = [];
+      const _glbRequests = [];
+      let _glbActive = 0;
+      function _pumpGlbRequests() {
+        while (_glbActive < 5 && _glbRequests.length) {
+          _glbActive++;
+          _glbRequests.shift()();
+        }
+      }
       let _gltfScriptStarted = false;
       function _flushGlbQueue() {
         if (!_gltfLoader && typeof THREE.GLTFLoader === 'function') { _gltfLoader = new THREE.GLTFLoader(); }
         if (!_gltfLoader) return;
+        _glbPending.sort((a, b) => Number(b.url.endsWith('christmas_tree_hero.glb')) - Number(a.url.endsWith('christmas_tree_hero.glb')));
         while (_glbPending.length) {
           const job = _glbPending.shift();
           loadGlbIntoGroup(job.url, job.targetGroup, job.opts);
@@ -4662,13 +4715,30 @@
         }
         const entry = { scene: null, waiters: [applyModel] };
         _glbCache.set(url, entry);
-        try {
-          _gltfLoader.load(url, (gltf) => {
-            entry.scene = gltf.scene;
-            entry.waiters.forEach((fn) => fn(entry.scene));
-            entry.waiters = [];
-          }, undefined, () => {});
-        } catch (_) {}
+        _glbRequests.push(() => {
+          const complete = () => {
+            _glbActive--;
+            _pumpGlbRequests();
+          };
+          const failed = () => {
+            _glbCache.delete(url);
+            complete();
+          };
+          try {
+            _gltfLoader.load(url, (gltf) => {
+              entry.scene = gltf.scene;
+              const waiters = entry.waiters.splice(0);
+              try {
+                waiters.forEach((fn) => fn(entry.scene));
+              } finally {
+                complete();
+              }
+            }, undefined, failed);
+          } catch (_) {
+            failed();
+          }
+        });
+        _pumpGlbRequests();
       }
 
       const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 560);
@@ -5204,40 +5274,47 @@
       const bgPineDarkMat = new THREE.MeshStandardMaterial({ color: 0x0d3625, roughness: 0.86 });
       const bgPineMidMat = new THREE.MeshStandardMaterial({ color: 0x144b33, roughness: 0.84 });
       const bgStarHaloMat = new THREE.SpriteMaterial({ map: glowTexWarm, color: 0xffe49e, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
-      for (let i = 0; i < 84; i++) {
-        const isInnerRing = i < 48;
-        const a = isInnerRing
-          ? (i / 48) * Math.PI * 2 + (Math.random() - 0.5) * 0.06
-          : ((i - 48) / 36) * Math.PI * 2 + (Math.random() - 0.5) * 0.1;
-        const r = isInnerRing ? (FENCE_RADIUS + 5.5 + Math.random() * 14.0) : (FENCE_RADIUS + 22.0 + Math.random() * 34.0);
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        const sc = isInnerRing ? (1.25 + Math.random() * 0.75) : (1.75 + Math.random() * 1.15);
-        const pine = new THREE.Group();
-        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * sc, 0.36 * sc, 1.8 * sc, 6), trunkSimpleMat);
-        tr.position.y = 0.9 * sc;
-        pine.add(tr);
-        for (let t = 0; t < 3; t++) {
-          const rad = (2.15 - t * 0.55) * sc;
-          const th = (2.7 - t * 0.35) * sc;
-          const ty = (2.4 + t * 1.55) * sc;
-          const tier = new THREE.Mesh(new THREE.ConeGeometry(rad, th, 8), t % 2 === 0 ? bgPineDarkMat : bgPineMidMat);
-          tier.position.y = ty;
-          const sCap = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.74, th * 0.44, 8), fenceSnowMat);
-          sCap.position.y = ty + th * 0.30;
-          pine.add(tier, sCap);
-        }
-        if (isInnerRing && i % 2 === 0) {
-          const topY = 7.05 * sc;
-          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.28 * sc, 0), miniStarMat);
-          star.position.y = topY;
-          const halo = new THREE.Sprite(bgStarHaloMat);
-          halo.position.y = topY;
-          halo.scale.set(2.1 * sc, 2.1 * sc, 1);
-          pine.add(star, halo);
-        }
-        pine.position.set(x, getSnowHeight(x, z) - 0.15, z);
-        scene.add(pine);
+      const edgeForest = new THREE.Group();
+      const sharedCone = new THREE.ConeGeometry(1, 1, 8);
+      const edgeDark = new THREE.InstancedMesh(sharedCone, bgPineDarkMat, 168);
+      const edgeMid = new THREE.InstancedMesh(sharedCone, bgPineMidMat, 84);
+      const edgeSnow = new THREE.InstancedMesh(sharedCone, fenceSnowMat, 252);
+      const edgeTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.36, 1.8, 6), trunkSimpleMat, 84);
+      const edgeStars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), miniStarMat, 24);
+      for (const mesh of [edgeDark, edgeMid, edgeSnow, edgeTrunks, edgeStars]) {
+        mesh.frustumCulled = false;
+        edgeForest.add(mesh);
       }
+      const edgeTransform = new THREE.Object3D();
+      function plantAt(mesh, id, x, y, z, sx, sy, sz) {
+        edgeTransform.position.set(x, y, z);
+        edgeTransform.scale.set(sx, sy, sz);
+        edgeTransform.updateMatrix();
+        mesh.setMatrixAt(id, edgeTransform.matrix);
+      }
+      for (let index = 0; index < 84; index++) {
+        const inner = index < 48;
+        const a = (inner ? index / 48 : (index - 48) / 36) * Math.PI * 2 + (Math.random() - 0.5) * (inner ? 0.06 : 0.1);
+        const r = FENCE_RADIUS + (inner ? 5.5 + Math.random() * 14 : 22 + Math.random() * 34);
+        const x = Math.cos(a) * r, z = Math.sin(a) * r, y = getSnowHeight(x, z) - 0.15;
+        const size = inner ? 1.25 + Math.random() * 0.75 : 1.75 + Math.random() * 1.15;
+        plantAt(edgeTrunks, index, x, y + 0.9 * size, z, size, size, size);
+        for (let tier = 0; tier < 3; tier++) {
+          const radius = (2.15 - tier * 0.55) * size;
+          const height = (2.7 - tier * 0.35) * size;
+          const level = y + (2.4 + tier * 1.55) * size;
+          plantAt(tier === 1 ? edgeMid : edgeDark, tier === 1 ? index : index * 2 + tier / 2, x, level, z, radius, height, radius);
+          plantAt(edgeSnow, index * 3 + tier, x, level + height * 0.30, z, radius * 0.74, height * 0.44, radius * 0.74);
+        }
+        if (inner && index % 2 === 0) {
+          plantAt(edgeStars, index / 2, x, y + 7.05 * size, z, 0.28 * size, 0.28 * size, 0.28 * size);
+          const halo = new THREE.Sprite(bgStarHaloMat);
+          halo.position.set(x, y + 7.05 * size, z);
+          halo.scale.set(2.1 * size, 2.1 * size, 1);
+          edgeForest.add(halo);
+        }
+      }
+      scene.add(edgeForest);
 
       // ============================================================
       // 10. MAIN CHRISTMAS TREE PIVOT (SHAKEABLE + FALLABLE ORNAMENTS)
@@ -5246,7 +5323,7 @@
       scene.add(treePivot);
       const treeShake = { angleX: 0, angleZ: 0, velX: 0, velZ: 0 };
 
-      // Invisible raycast hit cylinder on trunk so clicking still shakes the tree (visible trunk & foliage come purely from Blender GLB)
+      // Keep the interaction volume independent of any visible model.
       const trunk = new THREE.Mesh(
         new THREE.CylinderGeometry(0.45, 0.72, 2.5, 10),
         new THREE.MeshBasicMaterial({ visible: false })
@@ -5258,7 +5335,23 @@
 
       const treeBaseY = 1.45;
       const treeHeight = 7.9;
-      loadGlbIntoGroup('models/christmas_tree_hero.glb', treePivot);
+      const treePreview = new THREE.Group();
+      const pinePreviewMat = new THREE.MeshStandardMaterial({ color: 0x14533b, roughness: 0.85 });
+      const snowPreviewMat = new THREE.MeshStandardMaterial({ color: 0xd8e6df, roughness: 0.89 });
+      const trunkPreview = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 1.85, 8),
+        new THREE.MeshStandardMaterial({ color: 0x563624 }));
+      trunkPreview.position.y = 0.92;
+      treePreview.add(trunkPreview);
+      for (let i = 0; i < 5; i++) {
+        const radius = 3.2 - i * 0.54;
+        const foliage = new THREE.Mesh(new THREE.ConeGeometry(radius, 2.88 - i * 0.26, 16), pinePreviewMat);
+        foliage.position.y = 2.0 + i * 1.22;
+        const snowCap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.75, 1.37 - i * 0.17, 16), snowPreviewMat);
+        snowCap.position.y = foliage.position.y + 0.60 - i * 0.06;
+        treePreview.add(foliage, snowCap);
+      }
+      treePivot.add(treePreview);
+      loadGlbIntoGroup('models/christmas_tree_hero.glb', treePivot, { onReady: () => treePivot.remove(treePreview) });
 
       // Spiral Ribbon & Fairy Lights
       const ribbonCount = isMobile ? 280 : 500;
@@ -9242,31 +9335,31 @@
 
       const CROP_TYPES = [
         // 12 Vegetables
-        { name: '红润番茄', cat: 'veg', shape: 'bush_round', col: 0xef4444, pts: 25, glb: 'crop_tomato.glb' },
-        { name: '冰晶胡萝卜', cat: 'veg', shape: 'root', col: 0xf97316, pts: 25, glb: 'crop_carrot.glb' },
-        { name: '玉雪白萝卜', cat: 'veg', shape: 'root', col: 0xf8fafc, pts: 25, glb: 'crop_radish.glb' },
-        { name: '霜降大白菜', cat: 'veg', shape: 'leafy', col: 0xbef264, pts: 25, glb: 'crop_cabbage.glb' },
-        { name: '翠绿西兰花', cat: 'veg', shape: 'leafy', col: 0x16a34a, pts: 25, glb: 'crop_broccoli.glb' },
-        { name: '甜金玉米', cat: 'veg', shape: 'corn', col: 0xfacc15, pts: 28, glb: 'crop_corn.glb' },
-        { name: '紫玉茄子', cat: 'veg', shape: 'elongated', col: 0x7e22ce, pts: 25, glb: 'crop_eggplant.glb' },
-        { name: '脆甜青椒', cat: 'veg', shape: 'bush_round', col: 0x22c55e, pts: 25, glb: 'crop_pepper.glb' },
-        { name: '清爽黄瓜', cat: 'veg', shape: 'elongated', col: 0x15803d, pts: 25, glb: 'crop_cucumber.glb' },
-        { name: '暖冬土豆', cat: 'veg', shape: 'tuber', col: 0xd97706, pts: 22, glb: 'crop_potato.glb' },
-        { name: '紫皮洋葱', cat: 'veg', shape: 'tuber', col: 0xa855f7, pts: 22, glb: 'crop_onion.glb' },
-        { name: '黄金南瓜', cat: 'veg', shape: 'pumpkin', col: 0xf59e0b, pts: 30, glb: 'crop_pumpkin.glb' },
+        { id: 'tomato', name: '红润番茄', cat: 'veg', shape: 'bush_round', col: 0xef4444, pts: 25, glb: 'crop_tomato.glb' },
+        { id: 'carrot', name: '冰晶胡萝卜', cat: 'veg', shape: 'root', col: 0xf97316, pts: 25, glb: 'crop_carrot.glb' },
+        { id: 'radish', name: '玉雪白萝卜', cat: 'veg', shape: 'root', col: 0xf8fafc, pts: 25, glb: 'crop_radish.glb' },
+        { id: 'cabbage', name: '霜降大白菜', cat: 'veg', shape: 'leafy', col: 0xbef264, pts: 25, glb: 'crop_cabbage.glb' },
+        { id: 'broccoli', name: '翠绿西兰花', cat: 'veg', shape: 'leafy', col: 0x16a34a, pts: 25, glb: 'crop_broccoli.glb' },
+        { id: 'corn', name: '甜金玉米', cat: 'veg', shape: 'corn', col: 0xfacc15, pts: 28, glb: 'crop_corn.glb' },
+        { id: 'eggplant', name: '紫玉茄子', cat: 'veg', shape: 'elongated', col: 0x7e22ce, pts: 25, glb: 'crop_eggplant.glb' },
+        { id: 'pepper', name: '脆甜青椒', cat: 'veg', shape: 'bush_round', col: 0x22c55e, pts: 25, glb: 'crop_pepper.glb' },
+        { id: 'cucumber', name: '清爽黄瓜', cat: 'veg', shape: 'elongated', col: 0x15803d, pts: 25, glb: 'crop_cucumber.glb' },
+        { id: 'potato', name: '暖冬土豆', cat: 'veg', shape: 'tuber', col: 0xd97706, pts: 22, glb: 'crop_potato.glb' },
+        { id: 'onion', name: '紫皮洋葱', cat: 'veg', shape: 'tuber', col: 0xa855f7, pts: 22, glb: 'crop_onion.glb' },
+        { id: 'pumpkin', name: '黄金南瓜', cat: 'veg', shape: 'pumpkin', col: 0xf59e0b, pts: 30, glb: 'crop_pumpkin.glb' },
         // 12 Fruits
-        { name: '圣诞草莓', cat: 'fruit', shape: 'berry', col: 0xf43f5e, pts: 30, glb: 'crop_strawberry.glb' },
-        { name: '红富士苹果', cat: 'fruit', shape: 'bush_round', col: 0xdc2626, pts: 28, glb: 'crop_apple.glb' },
-        { name: '巨峰葡萄', cat: 'fruit', shape: 'grape', col: 0x6b21a8, pts: 32, glb: 'crop_grape.glb' },
-        { name: '冰糖西瓜', cat: 'fruit', shape: 'melon', col: 0x15803d, pts: 35, glb: 'crop_watermelon.glb' },
-        { name: '粉嫩水蜜桃', cat: 'fruit', shape: 'bush_round', col: 0xfda4af, pts: 30, glb: 'crop_peach.glb' },
-        { name: '蜜甜砂糖橘', cat: 'fruit', shape: 'bush_round', col: 0xf97316, pts: 28, glb: 'crop_orange.glb' },
-        { name: '金钻菠萝', cat: 'fruit', shape: 'pineapple', col: 0xeab308, pts: 35, glb: 'crop_pineapple.glb' },
-        { name: '极光蓝莓', cat: 'fruit', shape: 'grape', col: 0x3b82f6, pts: 32, glb: 'crop_blueberry.glb' },
-        { name: '车厘子樱桃', cat: 'fruit', shape: 'berry', col: 0x991b1b, pts: 34, glb: 'crop_cherry.glb' },
-        { name: '红心火龙果', cat: 'fruit', shape: 'pineapple', col: 0xe11d48, pts: 34, glb: 'crop_dragonfruit.glb' },
-        { name: '冰糖雪梨', cat: 'fruit', shape: 'bush_round', col: 0xfef08a, pts: 28, glb: 'crop_pear.glb' },
-        { name: '阳光青提', cat: 'fruit', shape: 'grape', col: 0x84cc16, pts: 32, glb: 'crop_green_grape.glb' }
+        { id: 'strawberry', name: '圣诞草莓', cat: 'fruit', shape: 'berry', col: 0xf43f5e, pts: 30, glb: 'crop_strawberry.glb' },
+        { id: 'apple', name: '红富士苹果', cat: 'fruit', shape: 'bush_round', col: 0xdc2626, pts: 28, glb: 'crop_apple.glb' },
+        { id: 'grape', name: '巨峰葡萄', cat: 'fruit', shape: 'grape', col: 0x6b21a8, pts: 32, glb: 'crop_grape.glb' },
+        { id: 'watermelon', name: '冰糖西瓜', cat: 'fruit', shape: 'melon', col: 0x15803d, pts: 35, glb: 'crop_watermelon.glb' },
+        { id: 'peach', name: '粉嫩水蜜桃', cat: 'fruit', shape: 'bush_round', col: 0xfda4af, pts: 30, glb: 'crop_peach.glb' },
+        { id: 'orange', name: '蜜甜砂糖橘', cat: 'fruit', shape: 'bush_round', col: 0xf97316, pts: 28, glb: 'crop_orange.glb' },
+        { id: 'pineapple', name: '金钻菠萝', cat: 'fruit', shape: 'pineapple', col: 0xeab308, pts: 35, glb: 'crop_pineapple.glb' },
+        { id: 'blueberry', name: '极光蓝莓', cat: 'fruit', shape: 'grape', col: 0x3b82f6, pts: 32, glb: 'crop_blueberry.glb' },
+        { id: 'cherry', name: '车厘子樱桃', cat: 'fruit', shape: 'berry', col: 0x991b1b, pts: 34, glb: 'crop_cherry.glb' },
+        { id: 'dragonfruit', name: '红心火龙果', cat: 'fruit', shape: 'pineapple', col: 0xe11d48, pts: 34, glb: 'crop_dragonfruit.glb' },
+        { id: 'pear', name: '冰糖雪梨', cat: 'fruit', shape: 'bush_round', col: 0xfef08a, pts: 28, glb: 'crop_pear.glb' },
+        { id: 'green_grape', name: '阳光青提', cat: 'fruit', shape: 'grape', col: 0x84cc16, pts: 32, glb: 'crop_green_grape.glb' }
       ];
       let unlockedCropSet = new Set();
       try { unlockedCropSet = new Set(JSON.parse(localStorage.getItem('xmas3d_crop_dex') || '[]')); } catch (_) {}
@@ -9436,33 +9529,36 @@
         } catch (_) {}
       }
 
-      // Farm Pantry Inventory (tracks harvested fruits & vegetables for the Christmas Kitchen!)
-      let farmPantry = {};
-      try { farmPantry = JSON.parse(localStorage.getItem('xmas3d_farm_pantry') || '{}') || {}; } catch (_) { farmPantry = {}; }
-      function addFarmPantry(cropName, qty) {
-        farmPantry[cropName] = (farmPantry[cropName] || 0) + (qty || 1);
-        try { localStorage.setItem('xmas3d_farm_pantry', JSON.stringify(farmPantry)); } catch (_) {}
-      }
-      function saveFarmPantry() {
-        try { localStorage.setItem('xmas3d_farm_pantry', JSON.stringify(farmPantry)); } catch (_) {}
-      }
-
       // --- F2. CHRISTMAS OUTDOOR KITCHEN / COOKING HEARTH (-30, 76, 18.1m East of Greenhouse) ---
       const kitchenY = getSnowHeight(KITCHEN_X, KITCHEN_Z);
       const kitchenGroup = new THREE.Group();
       kitchenGroup.position.set(KITCHEN_X, kitchenY, KITCHEN_Z);
       scene.add(kitchenGroup);
-      loadGlbIntoGroup('models/cooking_hearth.glb', kitchenGroup);
+      let kitchenLadle = null;
+      loadGlbIntoGroup('models/cooking_hearth.glb', kitchenGroup, {
+        onReady: (model) => {
+          const ladle = model.getObjectByName('Ladle');
+          if (ladle) kitchenLadle = { mesh: ladle, x: ladle.rotation.x, y: ladle.rotation.y };
+        }
+      });
+      loadGlbIntoGroup('models/festival_kitchen_counter.glb', kitchenGroup, { pos: [0.97, 1.075, -0.04], scale: 0.94 });
       const kitchenSteamPuffs = [];
-      const kSteamGeo = new THREE.SphereGeometry(0.16, 7, 5);
-      for (let ks = 0; ks < 6; ks++) {
-        const ksm = new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.30, depthWrite: false });
-        const kp = new THREE.Mesh(kSteamGeo, ksm);
-        kp.position.set(-1.15, 1.7 + ks * 0.25, -0.45);
-        kitchenGroup.add(kp);
-        kitchenSteamPuffs.push({ mesh: kp, phase: ks * 0.95 });
+      const kitchenHearthGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexWarm, color: 0xffb06f, opacity: 0.30, depthWrite: false, transparent: true,
+        blending: THREE.AdditiveBlending
+      }));
+      kitchenHearthGlow.position.set(-1.15, 0.70, 0.21);
+      kitchenHearthGlow.scale.set(2.9, 1.85, 1);
+      kitchenGroup.add(kitchenHearthGlow);
+      for (let i = 0; i < (isMobile ? 7 : 11); i++) {
+        const puff = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTexSoft, color: 0xf8e6cd, transparent: true, opacity: 0.13, depthWrite: false
+        }));
+        puff.position.set(-1.15, 1.64, -0.45);
+        kitchenGroup.add(puff);
+        kitchenSteamPuffs.push({ mesh: puff, phase: i * 0.211 });
       }
-      const kitchenSign = createGroundedSign('圣诞暖冬厨房', '用菜园采摘的果蔬煮热汤与甜点', 3.9, 0.84, 2.45);
+      const kitchenSign = createGroundedSign('圣诞暖冬厨房', '温室采摘 · 掌握火候 · 交付平安夜订单', 3.9, 0.84, 2.45);
       kitchenSign.position.set(0, 0, -2.9);
       const kitchenHit = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.4, 3.2), new THREE.MeshBasicMaterial({ visible: false }));
       kitchenHit.position.set(0, 1.2, 0); kitchenHit.userData = { type: 'cooking_kitchen' };
@@ -9470,88 +9566,148 @@
       interactables.push(kitchenHit);
       addBoxCollider(KITCHEN_X, KITCHEN_Z - 0.55, 4.5, 1.5, { exact: true });
 
-      // --- F3. ALPINE DOWNHILL SKI RESORT (-74, 4 finish base -> -108, 4 summit at +17.5m!) ---
+      // Full-length alpine course. The same terrain is used at the village edge and in the race.
       const skiY = getSnowHeight(SKI_X, SKI_Z);
       const skiGroup = new THREE.Group();
+      skiGroup.name = 'Aurora mountain';
       skiGroup.position.set(SKI_X, skiY, SKI_Z);
       scene.add(skiGroup);
-      const SKI_LEN = 34.0, SKI_TOP_H = 17.5, SKI_W = 13.0;
-      const skiSlopeAngle = Math.atan2(SKI_TOP_H, SKI_LEN);
-      const skiHypot = Math.hypot(SKI_LEN, SKI_TOP_H);
-      const skiSnowMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.52, metalness: 0.08 });
-      const skiTrackMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.32, metalness: 0.14 });
-      const skiRun = new THREE.Mesh(new THREE.BoxGeometry(skiHypot, 0.55, SKI_W), skiTrackMat);
-      skiRun.position.set(-SKI_LEN * 0.5, SKI_TOP_H * 0.5, 0);
-      skiRun.rotation.z = -skiSlopeAngle;
-      skiGroup.add(skiRun);
-      const skiPeak = new THREE.Mesh(new THREE.ConeGeometry(16.5, SKI_TOP_H + 1.2, 9), skiSnowMat);
-      skiPeak.position.set(-SKI_LEN - 2.0, (SKI_TOP_H + 1.2) * 0.5 - 0.8, 0);
-      const skiPeakMid = new THREE.Mesh(new THREE.ConeGeometry(13.0, SKI_TOP_H * 0.62, 8), skiSnowMat);
-      skiPeakMid.position.set(-SKI_LEN * 0.55, SKI_TOP_H * 0.28, -5.2);
-      const skiPeakMidR = skiPeakMid.clone(); skiPeakMidR.position.z = 5.2;
-      const summitPlat = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 7.2, 1.2, 12), skiSnowMat);
-      summitPlat.position.set(-SKI_LEN, SKI_TOP_H - 0.45, 0);
-      skiGroup.add(skiPeak, skiPeakMid, skiPeakMidR, summitPlat);
-      [-SKI_W * 0.48, SKI_W * 0.48].forEach((bz) => {
-        const berm = new THREE.Mesh(new THREE.BoxGeometry(skiHypot, 0.85, 0.9), skiSnowMat);
-        berm.position.set(-SKI_LEN * 0.5, SKI_TOP_H * 0.5 + 0.35, bz);
-        berm.rotation.z = -skiSlopeAngle;
-        skiGroup.add(berm);
-      });
+      const SKI_LEN = 276, SKI_TOP_H = 94, SKI_W = 16.0;
+      const { mountain, skiStrip, plants, trail: skiTrail } = SnowVillageFestival.makeMountain(SKI_LEN, SKI_TOP_H, SKI_W);
+      skiGroup.add(mountain, skiStrip, plants);
+      const skiLandscape = SnowVillageFestival.alpineScene(THREE, glowTexSoft, skiY);
+      const skiEffects = SnowVillageFestival.makeSkiEffects(skiLandscape.world, glowTexSoft);
+      const skiSnowMat = new THREE.MeshStandardMaterial({ color: 0xddeaf4, roughness: 0.88 });
+      const skiWood = new THREE.MeshStandardMaterial({ color: 0x73452f, roughness: 0.82 });
+      const skiGold = new THREE.MeshBasicMaterial({ color: 0xffd783 });
+      const summit = skiTrail(0);
+      const summitPlat = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 6.4, 0.52, 14), skiSnowMat);
+      summitPlat.position.set(summit.x - 1.75, summit.y - 0.22, summit.z);
+      skiGroup.add(summitPlat);
       const skiSlalomGates = [];
-      for (let g = 0; g < 5; g++) {
-        const t = 0.16 + g * 0.165;
-        const gx = -SKI_LEN * (1 - t);
-        const gy = SKI_TOP_H * (1 - t) + 0.25;
-        const gz = (g % 2 === 0 ? -1 : 1) * 2.4;
-        const gCol = g % 2 === 0 ? 0xf43f5e : 0x38bdf8;
-        const gMat = new THREE.MeshStandardMaterial({ color: gCol, emissive: gCol, emissiveIntensity: 0.85, roughness: 0.25 });
-        [-1.7, 1.7].forEach((off) => {
-          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6), gMat);
-          p.position.set(gx, gy + 1.1, gz + off);
-          skiGroup.add(p);
-        });
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 3.5), gMat);
-        bar.position.set(gx, gy + 2.15, gz);
-        skiGroup.add(bar);
-        skiSlalomGates.push({ t, z: gz, hit: false });
+      const skiRaceDetails = new THREE.Group();
+      skiRaceDetails.visible = false;
+      skiGroup.add(skiRaceDetails);
+      const gateFractions = [0.083, 0.157, 0.234, 0.303, 0.444, 0.518, 0.594, 0.674, 0.815, 0.900];
+      for (let index = 0; index < gateFractions.length; index++) {
+        const t = gateFractions[index];
+        const z = index % 2 ? 3.55 : -3.55;
+        const pt = skiTrail(t, z);
+        const color = index % 2 ? 0x6ed9ed : 0xea5f72;
+        const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.64, roughness: 0.48 });
+        for (const side of [-1, 1]) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.063, 0.10, 2.15, 7), mat);
+          pole.position.set(pt.x, pt.y + 1.37, pt.z + 2.08 * side);
+          skiRaceDetails.add(pole);
+          for (let strip = 0; strip < 3; strip++) {
+            const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.087, 0.088, 0.13, 7), skiSnowMat);
+            stripe.position.set(pt.x, pt.y + 0.75 + strip * 0.55, pt.z + 2.08 * side);
+            skiRaceDetails.add(stripe);
+          }
+        }
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.23, 4.31), mat);
+        bar.position.set(pt.x, pt.y + 2.51, pt.z);
+        skiRaceDetails.add(bar);
+        skiSlalomGates.push({ t, z, mat, color });
       }
-      const skiJump = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 4.4), skiSnowMat);
-      skiJump.position.set(-SKI_LEN * 0.45, SKI_TOP_H * 0.45 + 0.3, 0);
-      skiJump.rotation.z = -skiSlopeAngle + 0.24;
-      skiGroup.add(skiJump);
-      loadGlbIntoGroup('models/ski_lodge_gate.glb', skiGroup, { pos: [-SKI_LEN + 1.2, SKI_TOP_H, 0], rot: [0, Math.PI / 2, 0] });
+      const skiRamps = [0.366, 0.741];
+      for (const rampT of skiRamps) {
+        const pt = skiTrail(rampT);
+        const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.27, 4.7), skiSnowMat);
+        ramp.rotation.z = 0.135;
+        ramp.position.set(pt.x, pt.y + 0.32, pt.z);
+        skiGroup.add(ramp);
+        for (const side of [-1, 1]) {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.085, 0.11), skiGold);
+          beam.position.set(pt.x, pt.y + 0.49, pt.z + side * 2.26);
+          beam.rotation.z = 0.135;
+          skiGroup.add(beam);
+        }
+      }
+      for (const [t, color] of [[0.289, 0x9de3ee], [0.632, 0xf2c477], [0.973, 0x99e4b6]]) {
+        const p = skiTrail(t);
+        const mat = new THREE.MeshBasicMaterial({ color });
+        for (const side of [-1, 1]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.23, 2.88, 0.26), skiWood);
+          post.position.set(p.x, p.y + 1.53, p.z + side * 7.64);
+          const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.27), mat);
+          lantern.position.set(p.x, p.y + 3.07, p.z + side * 7.64);
+          skiRaceDetails.add(post, lantern);
+        }
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 15.7), mat);
+        ribbon.position.set(p.x, p.y + 2.94, p.z);
+        skiRaceDetails.add(ribbon);
+      }
+      loadGlbIntoGroup('models/ski_lodge_gate.glb', skiGroup, { pos: [summit.x - 5.7, summit.y, summit.z], rot: [0, Math.PI / 2, 0] });
       loadGlbIntoGroup('models/ski_lodge_gate.glb', skiGroup, { pos: [1.5, 0, 0], rot: [0, Math.PI / 2, 0], scale: 0.92 });
-      const skiSign = createGroundedSign('极光雪山高山滑雪场', '点击传送山顶滑下 · A/D 回转过门得分', 4.4, 0.88, 2.45);
+      const skiSign = createGroundedSign('极光雪山高山滑雪场', '雪脊 · 冰弯 · 松林 · 双跳台', 4.4, 0.88, 2.45);
       skiSign.position.set(4.8, 0, 4.4);
       const skiHit = new THREE.Mesh(new THREE.BoxGeometry(6.5, 4.5, 8.5), new THREE.MeshBasicMaterial({ visible: false }));
       skiHit.position.set(2.2, 2.2, 0); skiHit.userData = { type: 'ski_resort' };
       skiGroup.add(skiSign, skiHit);
       interactables.push(skiHit);
-      const skiState = { t: 0, z: 0, vz: 0, speed: 0, score: 0, gatesPassed: 0, airY: 0, airVel: 0 };
+      const skiState = {};
+      const skiEquipment = new THREE.Group();
+      skiEquipment.visible = false;
+      scene.add(skiEquipment);
+      const skisPreview = new THREE.Group();
+      const skiPreviewMat = new THREE.MeshStandardMaterial({ color: 0xb32b41, roughness: 0.45 });
+      for (const side of [-1, 1]) {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.035, 0.15), skiPreviewMat);
+        board.position.set(0, 0.022, side * 0.19);
+        skisPreview.add(board);
+      }
+      skiEquipment.add(skisPreview);
+      loadGlbIntoGroup('models/festival_skis.glb', skiEquipment, { hideFallback: [skisPreview] });
 
-      // --- F4. FESTIVE CHRISTMAS PERIMETER DECOR CLUSTERS (verified clear of all paths & rides!) ---
-      const xmasDecorSpots = [
-        [CABIN_X + 8.4, CABIN_Z + 5.2, 0.4],
-        [HOTSPRING_X + 6.4, HOTSPRING_Z + 4.8, -0.5],
-        [PAVILION_X + 5.8, PAVILION_Z + 4.2, 0.8],
-        [BBQ_X + 4.8, BBQ_Z + 3.2, -0.3],
-        [FARM_X - 7.6, FARM_Z + 4.8, 0.2],
-        [KITCHEN_X + 4.2, KITCHEN_Z + 2.8, -0.6],
-        [SKI_X + 4.6, SKI_Z - 5.2, 1.2],
-        [RINK_X + 12.2, RINK_Z + 8.6, -0.8],
-        [BUMPER_X + 16.8, BUMPER_Z + 12.4, 0.5],
-        [MARKET_X + 6.2, MARKET_Z + 6.8, -0.4],
-        [FERRIS_X - 9.2, FERRIS_Z + 8.4, 0.9],
-        [CAROUSEL_X + 8.6, CAROUSEL_Z + 7.2, -1.1]
+      // Shared landmark data drives the map, arrivals and the decorations around each entrance.
+      const villagePlaces = [
+        ['plaza', '圣诞树广场', '树', 0, 0, 0, 10.6, 0xffdc91, 0, [['ribbons', 0, 13.5, 2.3, 8], ['gifts', 3.8, 5.2, 0.0, 2.0]], [[-4.3, 9.5, 1], [4.3, 9.5, 1]]],
+        ['cabin', '大木屋', '屋', CABIN_X, CABIN_Z, 6.5, 8.5, 0xffc582, CABIN_ROT, [['garland', 0, 5.47, 3.2, 8], ['wreath', 0, 5.55, 2.58, 0.49]], [[-4.9, 6.5, 1.05], [4.9, 6.5, 1.05]]],
+        ['board', '圣诞邮局', '信', nbX, nbZ, 3, 4.5, 0xffdf97, CABIN_ROT, [['garland', 0, 0.45, 3.18, 4.4], ['gifts', 3.1, 0.55, 0, 1.6]], []],
+        ['campfire', '广场篝火', '火', fireX, fireZ, 2.5, 5.6, 0xffb271, 0, [['candles', 2.8, 0.3, 0, 1.4]], [[-3.2, 3.1, 0.75]]],
+        ['sleigh', '圣诞合照雪橇', '橇', slX, slZ, 3.5, 4.6, 0xffe0a1, parkSleigh.rotation.y, [['gifts', -1.7, 1.7, 0, 1.6], ['ribbons', 0, -2.6, 1.75, 3.8]], [[2.3, 1.2, 0.74]]],
+        ['spring', '露天温泉', '泉', HOTSPRING_X, HOTSPRING_Z, 5, 6.8, 0xffc98a, 0, [['candles', 2.2, 4.0, 0.06, 2.3], ['ribbons', -0.8, 6.5, 2.1, 4.1]], [[-3, 5.1, 0.65], [3.2, 5.1, 0.65]]],
+        ['pavilion', '极光观景亭', '亭', PAVILION_X, PAVILION_Z, 2, 6.8, 0xc4f4ff, 0, [['garland', 0, 2.95, 2.52, 4.7], ['stars', 0, 2.91, 2.97, 3.9]], [[-2.6, 4.0, 0.8], [2.6, 4.0, 0.8]]],
+        ['pool', '冰湖台球露台', '球', POOL_X, POOL_Z, 0, 5.8, 0xa9e8ff, 0, [['ribbons', 0, 6.9, 2.2, 3.9]], [[-3.5, 6, 0.78], [3.5, 6, 0.78], [-5.5, 1, 0.64], [5.5, 1, 0.64]]],
+        ['market', '圣诞集市', '市', MARKET_X, MARKET_Z, 1.5, 8, 0xffd18b, 0, [['arch', 0, 6.5, 2.95, 4], ['gifts', 3.4, 6, 0.0, 1.9]], [[-4.4, 5.8, 0.88], [4.4, 5.8, 0.88]]],
+        ['target', '雪球靶摊', '靶', TARGET_X, TARGET_Z, 0, 7.2, 0xffd87d, 0, [['ribbons', 0, 4.3, 2.45, 5.7], ['gifts', -3.7, 3.8, 0, 1.5]], [[3.7, 4.0, 0.84]]],
+        ['ferris', '极光摩天轮', '轮', FERRIS_X, FERRIS_Z, -6, 5.2, 0xffc0df, 0, [['arch', -4.4, 4.8, 2.85, 3.6], ['stars', -4.4, 4.74, 3, 2.55]], [[-6.7, 5.8, 0.83], [-2.2, 5.8, 0.83]]],
+        ['coaster', '雪夜过山车', '车', COASTER_X, COASTER_Z, -18, 16.5, 0xffcb99, -0.45, [['arch', -12, 10.5, 3.2, 4.5], ['gifts', -14.8, 11, 0, 1.6]], [[-16, 14.4, 1]]],
+        ['carousel', '旋转木马', '马', CAROUSEL_X, CAROUSEL_Z, 0, 10, 0xffcddb, 0, [['arch', 0, 8.5, 3.0, 5.1], ['stars', 0, 8.53, 3.32, 3.9]], [[-3.2, 9, 0.87], [3.2, 9, 0.87]]],
+        ['drop', '极光跳楼机', '塔', DROP_X, DROP_Z, 0, 8, 0xa9e3ff, 0, [['ribbons', 0, 6.0, 2.8, 5.5], ['stars', 0, 4.2, 4.55, 2.4]], [[-3.9, 6.15, 0.8], [3.9, 6.15, 0.8]]],
+        ['bumper', '霓虹碰碰车', '碰', BUMPER_X, BUMPER_Z, 0, BUMP_D / 2 + 3, 0xffc891, 0, [['garland', 0, BUMP_D / 2 + 0.44, 6.08, 14.0], ['ribbons', 0, BUMP_D / 2 + 0.95, 2.95, 4.8]], [[-4.2, BUMP_D / 2 + 1.85, 0.87], [4.2, BUMP_D / 2 + 1.85, 0.87]]],
+        ['rink', '极光滑冰场', '冰', RINK_X, RINK_Z, 0, RINK_D / 2 + 2.6, 0xb7f0ff, 0, [['arch', 0, RINK_D / 2 + 1.7, 3.1, 5.0]], [[-9, RINK_D / 2 + 0.5, 0.8], [-4.2, RINK_D / 2 + 0.5, 0.8], [4.2, RINK_D / 2 + 0.5, 0.8], [9, RINK_D / 2 + 0.5, 0.8]]],
+        ['pirate', '圣诞海盗船', '船', PIRATE_X, PIRATE_Z, 0, -8.2, 0xffc87d, Math.PI, [['arch', 0, 7.7, 2.75, 4.4], ['gifts', -3, 7.3, 0, 1.7]], [[3.2, 8.0, 0.87]]],
+        ['pendulum', '雪花大摆锤', '摆', PENDULUM_X, PENDULUM_Z, 0, 10.8, 0xbbdeff, 0, [['stars', 0, 8.05, 3.7, 5.4], ['arch', 0, 8.0, 2.81, 6.3]], [[-4, 9, 0.88], [4, 9, 0.88]]],
+        ['bbq', '雪夜烧烤', '烤', BBQ_X, BBQ_Z, 0, 5.5, 0xffb175, 0, [['ribbons', 0, 4.6, 2.4, 5.7], ['gifts', -3.1, 3.7, 0, 1.25]], [[3.4, 4.1, 0.88]]],
+        ['tea', '围炉煮茶院', '茶', TEA_X, TEA_Z, 0, 6.5, 0xffcd94, 0, [['garland', 0, 4.85, 1.95, 5.8], ['candles', 0, 3.5, 0.15, 2.30]], [[-3.6, 5.1, 0.76], [3.6, 5.1, 0.76]]],
+        ['milk', '圣诞奶茶铺', '饮', MILKTEA_X, MILKTEA_Z, 0, 6.9, 0xffbdd4, 0, [['garland', 0, 2.62, 2.88, 7.0], ['gifts', 4.1, 3, 0, 1.45]], [[-4.0, 4.1, 0.85]]],
+        ['store', '小卖部与贩卖机', '铺', STORE_X, STORE_Z, 0, 6.2, 0xffd48b, 0, [['garland', 0, 2.75, 2.53, 6.3], ['gifts', 3.25, 3.8, 0.03, 1.7]], [[-3.9, 4.5, 0.87]]],
+        ['farm', '暖冬菜园温室', '菜', FARM_X, FARM_Z, 0, -7.8, 0xc6efb2, Math.PI, [['arch', 0, 6.1, 2.8, 3.85], ['ribbons', 0, 5.1, 1.7, 6.3]], [[-2.65, 6.05, 0.8], [2.65, 6.05, 0.8]]],
+        ['kitchen', '圣诞暖冬厨房', '灶', KITCHEN_X, KITCHEN_Z, 0, -5.9, 0xffc484, Math.PI, [['garland', 0, 1.92, 2.42, 4], ['wreath', 1.42, 1.92, 1.95, 0.25], ['gifts', -2.45, 1.95, 0.0, 1.35]], [[-2.8, 3.2, 0.83], [2.8, 3.2, 0.83]]],
+        ['ski', '极光高山滑雪', '雪', SKI_X, SKI_Z, 8.2, 1.1, 0xa9ecff, Math.PI / 2, [['arch', 0, 6.05, 3.25, 6.4], ['ribbons', 0, 6.35, 2.45, 7.2]], [[-4.1, 7.1, 0.85], [4.1, 7.1, 0.85]]],
+        ['haunted', '雪夜鬼屋', '铃', HAUNTED_X, HAUNTED_Z, 0, -11.5, 0xdd9789, Math.PI, [['wreath', 0, 5.8, 3.00, 0.53], ['candles', 0, 6.3, 0.01, 4.2]], [[-3.4, 7.8, 0.61], [3.4, 7.8, 0.61]]]
+      ].map(([id, label, glyph, x, z, dx, dz, color, yaw, fixtures, lights]) => ({
+        id, label, glyph, x, z, arrive: [x + dx, z + dz], color, yaw, fixtures, lights
+      }));
+      const villagePlaceById = new Map(villagePlaces.map((place) => [place.id, place]));
+      const villageRoutes = [
+        { nodes: [[-7, 8], [-14, 9], [-20, 15], [-18, 31], [-29, 53], [-45, 67], [-43, 72], [-33, 71], [-29, 70]], color: 0xffce8a },
+        { nodes: [[-12, 7], [-23, 5], [-35, 4], [-49, 3], [-62, 3], [-67, 4]], color: 0xb3e7ff },
+        { nodes: [[9, 5], [14, 3], [20, -2], [26, -2], [40, 10], [40, 26], [39, 32]], color: 0xffdb9d },
+        { nodes: [[4, -7], [7, -18], [12, -28], [22, -40], [30, -55], [34, -66]], color: 0xffd6a4 },
+        { nodes: [[-9, -5], [-14, -10], [-16, -13], [-29, -23], [-44, -25], [-55, -22]], color: 0xffc592 },
+        { nodes: [[-48, 69], [-58, 66], [-62, 58]], color: 0xb7efff }
       ];
-      xmasDecorSpots.forEach(([dx, dz, dry]) => {
-        const dg = new THREE.Group();
-        dg.position.set(dx, getSnowHeight(dx, dz), dz);
-        dg.rotation.y = dry;
-        scene.add(dg);
-        loadGlbIntoGroup('models/xmas_decor_cluster.glb', dg);
-      });
+      const villageDecor = SnowVillageFestival.decorate(scene, getSnowHeight, [
+        ...villagePlaces,
+        {
+          x: CABIN_X, z: CABIN_Z, yaw: CABIN_ROT, color: 0xffcd83,
+          fixtures: [['garland', 0, -4.73, 2.38, 3.6], ['candles', -2.9, -4.71, 0.11, 1.65], ['gifts', 4.7, -3.6, 0.16, 1.65]]
+        }
+      ], villageRoutes);
+
 
       // ============================================================
       // 15G. STAGE 4: GRAND GOTHIC HAUNTED MANSION (3 RANDOM 20-MIN SCENARIOS!)
@@ -9923,7 +10079,28 @@
                 const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexWarm, color: sc.lightCol, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
                 halo.scale.set(1.9, 1.9, 1);
                 sg.add(orb, halo);
-                hauntedMazeGroup.add(sg);
+                const keepsake = new THREE.Group();
+                const keepsakeMat = new THREE.MeshStandardMaterial({ color: [0xa56339, 0x92c8e0, 0x8f364b][themeId], roughness: 0.53, metalness: 0.2 });
+                if (themeId === 0) {
+                  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.30, 0.39, 12, 1, true), keepsakeMat);
+                  bell.position.y = 0.28;
+                  keepsake.add(bell);
+                } else {
+                  const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.55), keepsakeMat);
+                  crate.position.y = 0.24;
+                  keepsake.add(crate);
+                  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.40, 0.56), ironBarMat);
+                  ribbon.position.y = 0.24;
+                  keepsake.add(ribbon);
+                  if (themeId === 2) {
+                    const key = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 12), keepsakeMat);
+                    key.position.set(0.30, 0.31, 0);
+                    key.rotation.y = Math.PI / 2;
+                    keepsake.add(key);
+                  }
+                }
+                keepsake.position.set(wx + 0.78, 0, wz + 0.75);
+                hauntedMazeGroup.add(sg, keepsake);
                 hauntedState.seals.push({ group: sg, x: wx, z: wz, collected: false });
               } else if (ch === 'E') {
                 const portal = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.14, 10, 24), new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.9 }));
@@ -10290,13 +10467,25 @@
       campfireGroup.add(emberBed);
       const cfFallback = campfireGroup.children.slice();
       loadGlbIntoGroup('models/campfire_pit.glb', campfireGroup, { hideFallback: cfFallback });
-      // 2 Sculpted Welcome Snowmen (Plaza & Hot Spring)
+      // The welcome snowmen greet nearby players with shoulder-pivot arm motion.
+      const greetingSnowmen = [];
       [[-5.2, 8.8, 0.45], [HOTSPRING_X + 6.2, HOTSPRING_Z + 2.8, -0.8]].forEach(([sx, sz, sry]) => {
         const smG = new THREE.Group();
         smG.position.set(sx, getSnowHeight(sx, sz), sz);
         smG.rotation.y = sry;
         scene.add(smG);
-        loadGlbIntoGroup('models/snow_snowman_npc.glb', smG);
+        loadGlbIntoGroup('models/snow_snowman_npc.glb', smG, {
+          onReady: (model) => {
+            const arm = model.getObjectByName('ArmR');
+            if (!arm) return;
+            const shoulder = new THREE.Group();
+            shoulder.position.set(0.32, 1.39, 0);
+            arm.position.sub(shoulder.position);
+            shoulder.add(arm);
+            smG.add(shoulder);
+            greetingSnowmen.push({ group: smG, shoulder, yaw: sry });
+          }
+        });
         COLLIDERS.push({ x: sx, z: sz, r: 0.52, exact: true });
       });
 
@@ -10360,6 +10549,18 @@
       const scarfGoldMat = new THREE.MeshStandardMaterial({ color: 0xf6c453, roughness: 0.45 });
       const eyeDarkMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.1 });
 
+      function deerStride(rd, dt, speed, held = false) {
+        rd.stride += dt * speed * 4.8;
+        const strength = Math.min(0.57, speed * 0.17);
+        for (let i = 0; i < rd.legs.length; i++) {
+          const limb = rd.legs[i];
+          const step = Math.sin(rd.stride + ((i === 0 || i === 3) ? 0 : Math.PI));
+          limb.hip.rotation.x = THREE.MathUtils.lerp(limb.hip.rotation.x, held ? -0.42 : step * strength, Math.min(1, dt * 14));
+          limb.knee.rotation.x = THREE.MathUtils.lerp(limb.knee.rotation.x,
+            held ? 0.95 : Math.max(0, -step) * strength * 0.85 + rd.hop * 0.48, Math.min(1, dt * 15));
+        }
+      }
+
       function createRefinedReindeer(x, z, rotY, isRudolph, scale, idx) {
         const g = new THREE.Group();
         const baseY = getSnowHeight(x, z);
@@ -10381,16 +10582,22 @@
         belly.position.set(0, 0.92, 0.02);
         g.add(torsoMid, chest, rump, belly);
 
-        // 4 Slender Jointed Legs + Hooves
-        [[-0.19, 0.42], [0.19, 0.42], [-0.2, -0.4], [0.2, -0.4]].forEach(([lx, lz]) => {
+        const legs = [];
+        for (const [lx, lz] of [[-0.19, 0.42], [0.19, 0.42], [-0.2, -0.4], [0.2, -0.4]]) {
+          const hip = new THREE.Group(), knee = new THREE.Group();
+          hip.position.set(lx, 0.99, lz);
+          knee.position.y = -0.45;
           const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.068, 0.5, 10), furMat);
-          upper.position.set(lx, 0.74, lz);
+          upper.position.y = -0.25;
           const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.48, 10), furMat);
-          lower.position.set(lx, 0.3, lz);
+          lower.position.y = -0.24;
           const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.078, 0.13, 10), hoofMat);
-          hoof.position.set(lx, 0.065, lz + 0.02);
-          g.add(upper, lower, hoof);
-        });
+          hoof.position.set(0, -0.475, 0.02);
+          knee.add(lower, hoof);
+          hip.add(upper, knee);
+          g.add(hip);
+          legs.push({ hip, knee });
+        }
 
         // Fluffy white-tipped tail
         const tailPivot = new THREE.Group();
@@ -10482,7 +10689,7 @@
         interactables.push(hit);
         scene.add(g);
         reindeerList.push({
-          group: g, headPivot, tailPivot, noseHalo, baseY, isRudolph,
+          group: g, headPivot, tailPivot, noseHalo, baseY, isRudolph, legs, stride: idx * 1.6,
           isBaby: scale < 0.72,
           scale,
           hop: 0, phase: idx * 2.1,
@@ -10771,7 +10978,7 @@
             bodyPivot.add(eye, shine, cheek);
           });
         }
-        const avatarBodyFallback = bodyPivot.children.slice();
+        const avatarBodyFallback = bodyPivot.children.filter((child) => child !== leftLeg && child !== rightLeg);
         const leftArmFallback = leftArm.children.slice();
         const rightArmFallback = rightArm.children.slice();
         const validAvatarTypes = ['snowman', 'elf', 'gingerbread', 'penguin', 'santa', 'polarbear', 'deerboy', 'treesprite'];
@@ -10793,6 +11000,22 @@
               armRNode.position.set(0, 0, 0);
               rightArm.add(armRNode);
             }
+            const feet = [[], []];
+            clone.traverse((node) => {
+              const match = /^(?:Boot(?:Cuff|Shaft|Sole|Toe)|Foot)_(-?1)$/.exec(node.name);
+              if (match) feet[match[1] === '-1' ? 0 : 1].push(node);
+            });
+            [leftLeg, rightLeg].forEach((pivot, index) => {
+              const parts = feet[index];
+              if (!parts.length) return;
+              pivot.children.forEach((fallback) => { fallback.visible = false; });
+              pivot.position.x = parts[0].position.x;
+              for (const part of parts) {
+                part.position.x -= pivot.position.x;
+                part.position.y -= 0.26;
+                pivot.add(part);
+              }
+            });
           }
         });
         if (headAcc && headAcc !== 'none') {
@@ -10820,7 +11043,11 @@
         chatSprite.visible = false;
         root.add(chatSprite);
 
-        return { root, bodyPivot, leftArm, rightArm, nameSprite, chatSprite, chatUntil: 0, walkPhase: 0, lastStepDist: 0, stepLeft: true };
+        return {
+          root, bodyPivot, leftArm, rightArm, leftLeg, rightLeg, nameSprite, chatSprite,
+          chatUntil: 0, walkPhase: 0, lastStepDist: 0, stepLeft: true, rigType: avatarKey,
+          poseOffset: Math.random() * Math.PI * 2, rest: { legY: 0.26 }
+        };
       }
 
       // 8-Player Multiplayer Manager (Star-Topology PeerJS + BroadcastChannel Local Fallback)
@@ -10841,6 +11068,14 @@
         localChan: null,
         remotes: new Map(), // id -> { avatar, data, targetPos, targetYaw }
         lastSendAt: 0,
+        joinAttempt: null,
+
+        setJoinStatus(message) {
+          const status = document.getElementById('mp-join-status');
+          status.textContent = message;
+          status.hidden = !message;
+          document.getElementById('mp-join-btn').disabled = Boolean(this.joinAttempt);
+        },
 
         genCode() {
           const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -10860,6 +11095,7 @@
 
           if (!this.connected) {
             pill.classList.remove('active');
+            pillText.textContent = '联机房间';
             lobby.style.display = 'flex';
             roomBox.style.display = 'none';
             return;
@@ -10873,11 +11109,20 @@
           codeEl.textContent = this.roomCode;
           modeTag.textContent = this.transport === 'webrtc' ? (this.isHost ? '房主 · P2P在线' : '已连入 · P2P在线') : '本地多窗口联机';
 
-          let html = `<span class="mp-member-tag">${this.myNick} (我${this.isHost ? '·房主' : ''})</span>`;
+          listEl.replaceChildren();
+          const self = document.createElement('span');
+          self.className = 'mp-member-tag';
+          self.textContent = `${this.myNick} (我${this.isHost ? '·房主' : ''})`;
+          listEl.appendChild(self);
           this.remotes.forEach((r, rid) => {
-            html += `<button class="mp-member-tag" data-tp-id="${rid}" style="cursor:pointer;" title="点击传送到好友身边">${r.data.nick || '好友'} (去找TA)</button>`;
+            const member = document.createElement('button');
+            member.type = 'button';
+            member.className = 'mp-member-tag';
+            member.dataset.tpId = String(rid);
+            member.title = '点击传送到好友身边';
+            member.textContent = `${r.data.nick || '好友'} (去找TA)`;
+            listEl.appendChild(member);
           });
-          listEl.innerHTML = html;
           listEl.querySelectorAll('[data-tp-id]').forEach((btn) => {
             btn.addEventListener('click', () => {
               const target = this.remotes.get(btn.dataset.tpId);
@@ -10915,7 +11160,7 @@
               if (r.frozenUntil && performance.now() < r.frozenUntil) {
                 if (data.avatar) r.origAvatarType = data.avatar;
               } else {
-                scene.remove(r.avatar.root);
+                r.avatar.root.parent?.remove(r.avatar.root);
                 r.avatar = buildPlayerAvatar(data.avatar || r.data.avatar, data.nick || r.data.nick, data.headAcc !== undefined ? data.headAcc : r.data.headAcc, data.backAcc !== undefined ? data.backAcc : r.data.backAcc);
                 r.avatar.root.position.copy(r.targetPos);
                 scene.add(r.avatar.root);
@@ -10935,7 +11180,7 @@
         removeRemote(id) {
           const r = this.remotes.get(id);
           if (r) {
-            scene.remove(r.avatar.root);
+            r.avatar.root.parent?.remove(r.avatar.root);
             this.remotes.delete(id);
             this.updateUI();
           }
@@ -11075,13 +11320,29 @@
           if (typeof BroadcastChannel !== 'undefined') {
             this.localChan = new BroadcastChannel('xmas3d_room_' + code);
             this.localChan.onmessage = (ev) => {
-              if (ev.data && ev.data.id !== this.myId) this.handleMessage(ev.data, null);
+              const packet = ev.data;
+              if (!packet || packet.id === this.myId) return;
+              if (packet.type === 'local-probe') {
+                if (this.isHost && this.connected) {
+                  this.localChan.postMessage({
+                    type: 'local-confirm', id: this.myId, to: packet.id,
+                    full: 1 + this.remotes.size >= MAX_PLAYERS
+                  });
+                }
+              } else if (packet.type === 'local-confirm') {
+                if (packet.to !== this.myId || !this.joinAttempt) return;
+                if (packet.full) this.failRoomJoin(this.joinAttempt, '房间已满，请换一个联机码。');
+                else this.joinAttempt.localReady = true;
+              } else if (this.connected) {
+                this.handleMessage(packet, null);
+              }
             };
           }
         },
 
         createRoom() {
           this.leaveRoom(true);
+          this.setJoinStatus('');
           const code = this.genCode();
           this.roomCode = code;
           this.isHost = true;
@@ -11141,47 +11402,96 @@
           }
         },
 
+        finishRoomJoin(attempt, transport) {
+          if (this.joinAttempt !== attempt) return;
+          clearTimeout(attempt.timer);
+          this.joinAttempt = null;
+          this.connected = true;
+          this.transport = transport;
+          if (transport === 'local' && this.peer) {
+            const peer = this.peer;
+            this.peer = null;
+            this.hostConn = null;
+            peer.destroy();
+          }
+          this.setJoinStatus('');
+          this.updateUI();
+          showToast(transport === 'local' ? `已连入同设备房间 ${attempt.code}` : `成功连入房间 ${attempt.code}！`);
+        },
+
+        failRoomJoin(attempt, message) {
+          if (this.joinAttempt !== attempt) return;
+          this.leaveRoom(true);
+          this.setJoinStatus(message);
+          showToast(message, 2800);
+        },
+
         joinRoom(rawCode) {
-          const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-          if (code.length < 4) {
-            showToast('请输入有效的 6 位联机码');
+          const code = (rawCode || '').trim().toUpperCase();
+          if (!/^[A-Z0-9]{6}$/.test(code)) {
+            this.setJoinStatus('请输入有效的 6 位联机码。');
             return;
           }
           this.leaveRoom(true);
           this.roomCode = code;
-          this.isHost = false;
-          this.connected = true;
-          this.transport = 'local';
+          const attempt = { code, localReady: false, timer: 0, reason: '连接超时，请核对房间码后重试。' };
+          this.joinAttempt = attempt;
+          document.getElementById('mp-code-input').value = code;
+          this.setJoinStatus(`正在连接 ${code}…`);
           this.setupLocalChannel(code);
-          this.updateUI();
-
-          if (typeof Peer !== 'undefined') {
-            try {
-              const p = new Peer();
-              this.peer = p;
-              p.on('open', () => {
-                const conn = p.connect('xmas3d-room-' + code, { reliable: true });
-                this.hostConn = conn;
-                conn.on('open', () => {
-                  this.transport = 'webrtc';
-                  this.updateUI();
-                  showToast(`成功连入房间 ${code}！`);
-                });
-                conn.on('data', (data) => this.handleMessage(data, conn));
-                conn.on('close', () => {
-                  if (this.connected && this.transport === 'webrtc') {
-                    showToast('与房主的连接已断开');
-                  }
-                });
+          this.localChan?.postMessage({ type: 'local-probe', id: this.myId });
+          const settle = () => {
+            if (attempt.localReady) this.finishRoomJoin(attempt, 'local');
+            else this.failRoomJoin(attempt, attempt.reason);
+          };
+          const accelerateSettlement = () => {
+            if (this.joinAttempt !== attempt) return;
+            clearTimeout(attempt.timer);
+            attempt.timer = setTimeout(settle, attempt.localReady ? 300 : 4200);
+          };
+          attempt.timer = setTimeout(settle, 8500);
+          if (typeof Peer === 'undefined') {
+            attempt.reason = '联机服务暂时不可用，请稍后重试。';
+            accelerateSettlement();
+            return;
+          }
+          try {
+            const peer = new Peer();
+            this.peer = peer;
+            peer.on('open', () => {
+              if (this.joinAttempt !== attempt) return;
+              const connection = peer.connect('xmas3d-room-' + code, { reliable: true });
+              this.hostConn = connection;
+              connection.on('open', () => this.finishRoomJoin(attempt, 'webrtc'));
+              connection.on('data', (data) => {
+                if (this.peer === peer && this.connected) this.handleMessage(data, connection);
               });
-              p.on('error', () => {
-                showToast(`已切换为本地多标签同步模式（房间 ${code}）`);
+              connection.on('close', () => {
+                if (this.peer !== peer) return;
+                if (this.joinAttempt === attempt) accelerateSettlement();
+                else if (this.connected) {
+                  this.leaveRoom(true);
+                  this.setJoinStatus('与房主断开了，可以重新加入。');
+                }
               });
-            } catch (e) {}
+            });
+            peer.on('error', (error) => {
+              if (this.joinAttempt !== attempt) return;
+              if (error?.type === 'peer-unavailable') attempt.reason = '找不到这个房间，请核对房间码后重试。';
+              accelerateSettlement();
+            });
+          } catch (_) {
+            attempt.reason = '暂时无法连入房间，请重试。';
+            accelerateSettlement();
           }
         },
 
         leaveRoom(silent) {
+          if (this.joinAttempt) {
+            clearTimeout(this.joinAttempt.timer);
+            this.joinAttempt = null;
+          }
+          this.setJoinStatus('');
           if (this.connected) {
             this.sendPacket({ type: 'leave', id: this.myId });
           }
@@ -11218,7 +11528,11 @@
               y: Number(py.toFixed(2)),
               z: Number(pz.toFixed(2)),
               yaw: Number(yaw.toFixed(2)),
-              seated: (STATE.seatedStoolIdx >= 0 || STATE.inFerris || STATE.inCoaster || STATE.inSleigh || STATE.inHotSpring),
+              seated: (STATE.seatedStoolIdx >= 0 || STATE.inFerris || STATE.inCoaster || STATE.inSleigh || STATE.inHotSpring
+                || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum || STATE.inBumperCar || STATE.ridingDeerIdx >= 0),
+              airborne: STATE.viewMode === 'walk' && !walkCtrl.grounded,
+              vertical: Math.round(walkCtrl.velY * 10) / 10,
+              ski: STATE.inSkiing,
               ride: STATE.inFerris ? { type: 'ferris', seat: STATE.ferrisSeatSide } : (STATE.inCoaster ? { type: 'coaster', car: STATE.coasterCarIdx } : null)
             });
           }
@@ -11233,6 +11547,7 @@
             const prevZ = r.avatar.root.position.z;
             const rideInfo = r.data.ride;
             let moveDist = 0;
+            let motion = 'idle';
 
             if (rideInfo && rideInfo.type === 'ferris' && ferrisCabins[0]) {
               // Anchor directly onto the Ferris cabin velvet bench (no eyeHeight drop, no lerp lag!)
@@ -11242,9 +11557,7 @@
               r.avatar.root.position.copy(rCabPos);
               r.avatar.root.scale.setScalar(0.78);
               r.avatar.root.rotation.y = ferrisGroup.rotation.y + (rideInfo.seat === 1 ? 0 : Math.PI);
-              r.avatar.bodyPivot.position.y = 0;
-              r.avatar.leftArm.rotation.x = -0.32;
-              r.avatar.rightArm.rotation.x = -0.32;
+              motion = 'seat';
             } else if (rideInfo && rideInfo.type === 'coaster' && coasterCars.length > 0) {
               // Anchor directly inside the player's coaster sleigh car (even if they use 3rd-person cam!)
               const rCar = coasterCars[rideInfo.car || 0] || coasterCars[0];
@@ -11254,52 +11567,38 @@
               r.avatar.root.scale.setScalar(0.82);
               const carFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(rCar.getWorldQuaternion(new THREE.Quaternion()));
               r.avatar.root.rotation.y = Math.atan2(carFwd.x, carFwd.z);
-              r.avatar.bodyPivot.position.y = 0;
-              r.avatar.leftArm.rotation.x = -0.55;
-              r.avatar.rightArm.rotation.x = -0.55;
+              motion = 'thrill';
             } else {
               r.avatar.root.scale.setScalar(1);
-              r.avatar.root.position.lerp(r.targetPos, 0.18);
+              const blend = 1 - Math.exp(-dt * 12);
+              r.avatar.root.position.lerp(r.targetPos, blend);
               moveDist = Math.hypot(r.avatar.root.position.x - prevX, r.avatar.root.position.z - prevZ);
-
-              // Smooth shortest-angle yaw interpolation
-              let diff = r.targetYaw - r.avatar.root.rotation.y;
-              while (diff > Math.PI) diff -= Math.PI * 2;
-              while (diff < -Math.PI) diff += Math.PI * 2;
-              r.avatar.root.rotation.y += diff * 0.18;
-
-              if (r.data.seated) {
-                r.avatar.bodyPivot.position.y = -0.06;
-                r.avatar.leftArm.rotation.x = -0.35;
-                r.avatar.rightArm.rotation.x = -0.35;
-              } else {
-              r.avatar.bodyPivot.position.y = moveDist > 0.01 ? Math.abs(Math.sin(r.avatar.walkPhase)) * 0.09 : 0;
-              if (moveDist > 0.008) {
-                r.avatar.walkPhase += moveDist * 5.2;
-                r.avatar.leftArm.rotation.x = Math.sin(r.avatar.walkPhase) * 0.55;
-                r.avatar.rightArm.rotation.x = -Math.sin(r.avatar.walkPhase) * 0.55;
+              const diff = Number.isFinite(r.targetYaw) ? THREE.MathUtils.euclideanModulo(r.targetYaw - r.avatar.root.rotation.y + Math.PI, Math.PI * 2) - Math.PI : 0;
+              r.avatar.root.rotation.y += diff * blend;
+              const speed = Math.min(8.5, moveDist / Math.max(dt, 0.01));
+              if (r.data.ski) motion = 'ski';
+              else if (r.data.seated) motion = 'seat';
+              else if (r.data.airborne === true) motion = 'air';
+              else if (speed > 0.4) motion = speed > 4.7 ? 'run' : 'walk';
+              if ((motion === 'walk' || motion === 'run') && moveDist < 2.2) {
                 r.avatar.lastStepDist += moveDist;
                 if (r.avatar.lastStepDist > 0.85) {
                   r.avatar.lastStepDist = 0;
                   r.avatar.stepLeft = !r.avatar.stepLeft;
                   spawnFootprint(r.avatar.root.position.x, r.avatar.root.position.z, r.avatar.root.rotation.y, r.avatar.stepLeft);
                 }
-              } else {
-                r.avatar.leftArm.rotation.x *= 0.85;
-                r.avatar.rightArm.rotation.x *= 0.85;
               }
             }
-
-            }
-
-            // Remote Snowman Freeze (1.5s) auto-thaw & ice shimmer!
-            if (r.frozenUntil && nowMs >= r.frozenUntil) {
-              thawRemotePlayer(r);
-            } else if (r.frozenUntil && nowMs < r.frozenUntil) {
-              r.avatar.bodyPivot.position.y = 0;
-              r.avatar.leftArm.rotation.x = 0;
-              r.avatar.rightArm.rotation.x = 0;
-            }
+            if (r.frozenUntil && nowMs >= r.frozenUntil) thawRemotePlayer(r);
+            else if (r.frozenUntil && nowMs < r.frozenUntil) motion = 'frozen';
+            const air = motion === 'air';
+            if (r.avatar.wasAir && !air && motion !== 'frozen') r.avatar.impact = 0.82;
+            r.avatar.wasAir = air;
+            r.avatar.impact = Math.max(0, (r.avatar.impact || 0) - dt * 4.5);
+            SnowVillageFestival.poseAvatar(r.avatar, {
+              motion, speed: Math.min(8.5, moveDist / Math.max(dt, 0.01)),
+              impact: r.avatar.impact, vertical: Number.isFinite(r.data.vertical) ? r.data.vertical : 0
+            }, dt, nowMs * 0.001);
 
             // Remote Quick-Emote body/arm animations
             if (r.emoteKind && nowMs < (r.emoteUntil || 0)) {
@@ -11902,6 +12201,7 @@
           walkCtrl.pos.set(BUMPER_X, getSnowHeight(BUMPER_X, BUMPER_Z + BUMP_D / 2 + 2.2) + walkCtrl.eyeHeight, BUMPER_Z + BUMP_D / 2 + 2.2);
         }
         if (STATE.inSkiing) {
+          clearSkiRun();
           walkCtrl.pos.set(SKI_X + 4.5, getSnowHeight(SKI_X + 4.5, SKI_Z) + walkCtrl.eyeHeight, SKI_Z);
         }
         if (STATE.inHotSpring) {
@@ -12047,6 +12347,32 @@
 
       // Keyboard Controls (WASD auto-enters walk mode, E smart interact, F use item / carry stool, H hint toggle, Esc layered close)
       window.addEventListener('keydown', (e) => {
+        const festivalDialog = !kitchenModal.hidden ? kitchenModal : !skiModal.hidden ? skiModal : null;
+        if (festivalDialog) {
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            if (festivalDialog === kitchenModal) closeKitchenModal();
+            else closeSkiModal();
+          } else if (e.key === 'Tab') {
+            const buttons = [...festivalDialog.querySelectorAll('button:not(:disabled)')].filter((button) => button.getClientRects().length);
+            const first = buttons[0], last = buttons[buttons.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          }
+          return;
+        }
+        if (STATE.inSkiing) {
+          if (e.code.startsWith('Key') || e.code.startsWith('Arrow')) walkCtrl.keys[e.code] = true;
+          if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) requestSkiJump(); }
+          if (e.code === 'KeyX' && !e.repeat) requestSkiFlip();
+          if (e.code === 'Escape' || e.code === 'KeyM') {
+            standUpFromStool();
+            if (e.code === 'KeyM') toggleMinimap();
+          }
+          if (e.code === 'KeyV' && !e.repeat) toggleThirdPerson();
+          if (e.code.startsWith('Arrow')) e.preventDefault();
+          return;
+        }
         if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) return;
         if (STATE.viewMode === 'orbit' && !poolState.active && !photoState.active && (e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD')) {
           setViewMode('walk');
@@ -12074,7 +12400,9 @@
               pointerNDC.set(0, 0);
               raycaster.setFromCamera(pointerNDC, camera);
               const cHits = raycaster.intersectObjects(interactables, false);
-              if (cHits.length > 0 && cHits[0].distance < 11.0 && cHits[0].object.userData && cHits[0].object.userData.type !== 'trunk') {
+              const hit = cHits[0];
+              const type = hit?.object.userData?.type;
+              if (type && type !== 'trunk' && hit.distance <= (festivalInteractRange[type] ?? 11.0)) {
                 handleSceneTap(cx, cy);
               } else {
                 shakeChristmasTree(false);
@@ -12145,7 +12473,7 @@
       function ensureLocalFerrisAvatar() {
         const key = `${MP.myAvatar || 'snowman'}|${MP.myNick || '我'}|${MP.myHeadAcc || 'none'}|${MP.myBackAcc || 'none'}`;
         if (!localFerrisAvatar || localFerrisAvatarKey !== key) {
-          if (localFerrisAvatar) scene.remove(localFerrisAvatar.root);
+          if (localFerrisAvatar?.root.parent) localFerrisAvatar.root.parent.remove(localFerrisAvatar.root);
           localFerrisAvatar = buildPlayerAvatar(MP.myAvatar || 'snowman', MP.myNick || '我', MP.myHeadAcc || 'none', MP.myBackAcc || 'none');
           localFerrisAvatar.root.visible = false;
           scene.add(localFerrisAvatar.root);
@@ -12478,8 +12806,12 @@
       // ============================================================
       const raycaster = new THREE.Raycaster();
       const pointerNDC = new THREE.Vector2();
+      const festivalInteractRange = { cooking_kitchen: 8.5, ski_resort: 15 };
+      const festivalInteractBtn = document.getElementById('festival-touch-interact');
+      festivalInteractBtn.addEventListener('click', () => handleSceneTap(window.innerWidth / 2, window.innerHeight / 2));
 
       function handleSceneTap(clientX, clientY) {
+        if (STATE.inSkiing || !kitchenModal.hidden || !skiModal.hidden) return;
         pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
         pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(pointerNDC, camera);
@@ -12690,7 +13022,7 @@
             } else {
               const ct = CROP_TYPES[fp.cropIdx];
               markCropUnlocked(fp.cropIdx);
-              addFarmPantry(ct.name, 1);
+              addFarmPantry(ct.id);
               fp.stage = 0;
               rebuildFarmPlotVisual(fp);
               saveFarmState();
@@ -12701,29 +13033,13 @@
             }
             return;
           }
-          if (ud.type === 'cooking_kitchen') {
-            if (STATE.viewMode === 'walk' && Math.hypot(KITCHEN_X - walkCtrl.pos.x, KITCHEN_Z - walkCtrl.pos.z) > 8.5) {
-              showToast('请走近圣诞暖冬厨房灶台再开始烹饪！', 1600); return;
+          if (ud.type === 'cooking_kitchen' || ud.type === 'ski_resort') {
+            if (STATE.viewMode === 'walk' && hits[i].distance > festivalInteractRange[ud.type]) {
+              showToast(ud.type === 'ski_resort' ? '请走近雪场入口' : '请走近暖冬厨房', 1600);
+              return;
             }
-            openKitchenModal();
-            return;
-          }
-          if (ud.type === 'ski_resort') {
-            if (STATE.viewMode === 'walk' && Math.hypot((SKI_X + 2.2) - walkCtrl.pos.x, SKI_Z - walkCtrl.pos.z) > 16.0) {
-              showToast('请走近极光雪山滑雪场入口再登顶滑雪！', 1600); return;
-            }
-            if (STATE.viewMode !== 'walk') setViewMode('walk');
-            standUpFromStool();
-            STATE.inSkiing = true;
-            skiState.t = 0.02; skiState.z = 0; skiState.vz = 0; skiState.speed = 0.09;
-            skiState.score = 0; skiState.gatesPassed = 0; skiState.airY = 0; skiState.airVel = 0;
-            skiSlalomGates.forEach((g) => { g.hit = false; });
-            walkCtrl.yaw = -Math.PI / 2;
-            walkCtrl.pitch = -0.22;
-            standUpText.textContent = '结束滑雪返回雪道口';
-            standUpBtn.classList.add('show');
-            AudioEngine.playMagicChime();
-            showToast('已传送至山顶出发门！A/D 或摇杆左右回转过发光旗门，W 俯冲加速！', 2800);
+            if (ud.type === 'ski_resort') openSkiModal();
+            else openKitchenModal();
             return;
           }
           if (ud.type === 'bumper_car') {
@@ -12880,6 +13196,16 @@
         }
       }
       function clearHandheldItem() {
+        if (handheldState.type === 'dish' && handheldState.mesh) {
+          const disposable = new Set();
+          handheldState.mesh.traverse((object) => {
+            if (object.isMesh) {
+              disposable.add(object.geometry);
+              disposable.add(object.material);
+            }
+          });
+          disposable.forEach((item) => item.dispose());
+        }
         while (handheldRoot.children.length > 0) handheldRoot.remove(handheldRoot.children[0]);
         handheldState.type = null;
         handheldState.subId = '';
@@ -12920,6 +13246,9 @@
         let mesh = null;
         if (type === 'milktea') {
           mesh = createRealisticBobaCup(subId, 1.05);
+        } else if (type === 'dish') {
+          const recipe = kitchenRecipeById.get(subId);
+          mesh = SnowVillageFestival.makeDish(recipe.kind, recipe.color);
         } else if (type === 'bbq') {
           mesh = buildHandheldSkewer(subId);
         } else if (type === 'vending') {
@@ -12960,6 +13289,22 @@
             showToast(`哇，整杯【${handheldState.label}】已经喝光光啦！（+8分）`, 2200);
           } else {
             showToast(`咕嘟一口【${handheldState.label}】！还剩 ${handheldState.usesLeft} 口`, 1400);
+          }
+        } else if (handheldState.type === 'dish') {
+          const { pieces, liquid, top } = handheldState.mesh.userData.dish;
+          if (pieces.length) {
+            pieces[handheldState.usesLeft].visible = false;
+            AudioEngine.playSnowStep(true, true);
+          } else {
+            liquid.position.y = top - (1 - handheldState.usesLeft / handheldState.maxUses) * top * 0.52;
+            liquid.scale.setScalar(0.78 + 0.22 * handheldState.usesLeft / handheldState.maxUses);
+            liquid.visible = handheldState.usesLeft > 0;
+            AudioEngine.playSipSfx();
+          }
+          spawnSparkBurst(wp, kitchenRecipeById.get(handheldState.subId).color, 8);
+          if (!handheldState.usesLeft) {
+            handheldState.pendingClear = true;
+            showToast(`吃完了【${handheldState.label}】`, 1700);
           }
         } else if (handheldState.type === 'bbq') {
           AudioEngine.playSnowStep(true, true);
@@ -13035,61 +13380,643 @@
       document.getElementById('milktea-close-btn').addEventListener('click', closeMilkTeaModal);
       milkteaModal.addEventListener('click', (e) => { if (e.target === milkteaModal) closeMilkTeaModal(); });
 
-      // --- Christmas Outdoor Kitchen Cooking Modal (Linked to Greenhouse Pantry) ---
-      const KITCHEN_RECIPES = [
-        { id: 'tomato_stew', name: '圣诞番茄罗宋暖汤', ing: ['圣诞樱桃番茄', '胡萝卜', '白洋葱'], desc: '酸甜浓郁的圣诞热汤，端在手里暖胃（5口喝完）', actionText: '喝一口热汤', itemType: 'mulled_wine' },
-        { id: 'pumpkin_soup', name: '金黄南瓜奶油浓汤', ing: ['黄金南瓜', '甜玉米', '白蘑菇'], desc: '绵密丝滑的奶香南瓜浓汤，撒上肉豆蔻（5口喝完）', actionText: '喝一口浓汤', itemType: 'caramel_latte' },
-        { id: 'berry_pie', name: '焦糖草莓圣诞派', ing: ['雪地草莓', '圣诞红苹果', '甜樱桃'], desc: '刚出炉的酥皮鲜果圣诞派（5口吃完）', actionText: '咬一口甜派', itemType: 'taro_boba' },
-        { id: 'blueberry_cake', name: '蓝莓蜂蜜暖冬松饼', ing: ['极光蓝莓', '树莓', '水蜜桃'], desc: '松软果香松饼淋上温热蜂蜜（5口吃完）', actionText: '尝一口松饼', itemType: 'matcha_cream' },
-        { id: 'spiced_cider', name: '炭烤红薯香料热饮', ing: ['烤红薯', '冰糖雪梨', '圣诞红橙'], desc: '果木炭香交织肉桂柑橘热饮（5口喝完）', actionText: '喝一口热饮', itemType: 'hot_cocoa' },
-        { id: 'veggie_pot', name: '暖冬田园蔬菜炖锅', ing: ['大白菜', '西兰花', '白萝卜', '小青菜'], desc: '慢火煨煮的温室鲜蔬暖冬锅（5口吃完）', actionText: '品尝炖菜', itemType: 'matcha_cream' }
+      const kitchenRecipes = [
+        { id: 'tomato_stew', name: '番茄胡萝卜暖汤', ing: ['tomato', 'carrot'], kind: 'soup', color: 0xde542d, target: [0.55, 0.77] },
+        { id: 'pumpkin_soup', name: '南瓜玉米浓汤', ing: ['pumpkin', 'corn'], kind: 'soup', color: 0xf5ab43, target: [0.59, 0.80] },
+        { id: 'berry_pie', name: '草莓苹果圣诞派', ing: ['strawberry', 'apple'], kind: 'pie', color: 0xb02746, target: [0.62, 0.80] },
+        { id: 'blueberry_pie', name: '蓝莓蜜桃松酥派', ing: ['blueberry', 'peach'], kind: 'pie', color: 0x7842a4, target: [0.60, 0.78] },
+        { id: 'spiced_punch', name: '香料蜜橘热饮', ing: ['orange', 'cherry'], kind: 'cup', color: 0xbf5234, target: [0.47, 0.69] },
+        { id: 'veggie_stew', name: '雪村蔬菜炖锅', ing: ['cabbage', 'potato'], kind: 'soup', color: 0x9a843c, target: [0.57, 0.77] }
       ];
+      const kitchenOrders = [
+        { id: 'warm-up', label: '雪道暖胃餐', recipes: ['pumpkin_soup', 'spiced_punch'], points: 60 },
+        { id: 'night-table', label: '平安夜团圆餐', recipes: ['veggie_stew', 'berry_pie'], points: 75 },
+        { id: 'village-tasting', label: '全村圣诞试吃会', recipes: kitchenRecipes.map((recipe) => recipe.id), points: 120 }
+      ];
+      const kitchenRecipeById = new Map(kitchenRecipes.map((recipe) => [recipe.id, recipe]));
+      const cropById = new Map(CROP_TYPES.map((crop) => [crop.id, crop]));
+      const kitchenStorageKey = 'xmas3d_kitchen_v2';
+      const kitchenSave = { pantry: {}, cooked: {}, orders: [] };
+      try {
+        const saved = JSON.parse(localStorage.getItem(kitchenStorageKey) || 'null');
+        const legacy = saved ? null : JSON.parse(localStorage.getItem('xmas3d_farm_pantry') || '{}');
+        for (const crop of CROP_TYPES) {
+          const qty = Math.floor(Number(saved?.pantry?.[crop.id] ?? legacy?.[crop.name]));
+          if (Number.isSafeInteger(qty) && qty > 0) kitchenSave.pantry[crop.id] = qty;
+        }
+        for (const recipe of kitchenRecipes) {
+          const qty = Math.floor(Number(saved?.cooked?.[recipe.id]));
+          if (Number.isSafeInteger(qty) && qty > 0) kitchenSave.cooked[recipe.id] = qty;
+        }
+        kitchenSave.orders = kitchenOrders.filter((order) => Array.isArray(saved?.orders) && saved.orders.includes(order.id)).map((order) => order.id);
+        if (legacy) saveKitchen();
+      } catch (_) {}
+
+      function saveKitchen() {
+        try { localStorage.setItem(kitchenStorageKey, JSON.stringify(kitchenSave)); } catch (_) {}
+      }
+      function addFarmPantry(cropId) {
+        kitchenSave.pantry[cropId] = (kitchenSave.pantry[cropId] || 0) + 1;
+        saveKitchen();
+      }
+      function hasKitchenIngredients(recipe) {
+        return recipe.ing.every((id) => (kitchenSave.pantry[id] || 0) > 0);
+      }
+
       const kitchenModal = document.getElementById('kitchen-modal');
-      function closeKitchenModal() { if (kitchenModal) kitchenModal.classList.remove('open'); }
+      const kitchenMenu = document.getElementById('kitchen-recipe-list');
+      const kitchenHeat = document.getElementById('kitchen-heat');
+      const kitchenZone = document.querySelector('.festival-heat-zone');
+      const kitchenNeedle = document.querySelector('.festival-heat-needle');
+      const kitchenStatus = document.getElementById('kitchen-message');
+      const kitchenServe = document.getElementById('kitchen-serve');
+      const kitchenStir = document.getElementById('kitchen-stir');
+      const kitchenDishPreview = document.getElementById('kitchen-dish-preview');
+      let kitchenActive = null;
+      let kitchenFrame = 0;
+      let kitchenReturnFocus = null;
+
+      function switchFestivalDialog(dialog, open) {
+        dialog.hidden = !open;
+        document.body.classList.toggle('festival-panel', open);
+      }
+      function stopKitchenHeating() {
+        cancelAnimationFrame(kitchenFrame);
+        kitchenFrame = 0;
+        kitchenActive = null;
+        kitchenServe.disabled = false;
+        kitchenStir.disabled = true;
+        kitchenStir.textContent = '搅拌';
+      }
+      function closeKitchenModal() {
+        stopKitchenHeating();
+        switchFestivalDialog(kitchenModal, false);
+        if (kitchenReturnFocus?.isConnected) kitchenReturnFocus.focus({ preventScroll: true });
+      }
+      function boxText(parent, tag, text) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        parent.appendChild(element);
+        return element;
+      }
+      function renderKitchenMenu(message = '') {
+        stopKitchenHeating();
+        kitchenHeat.hidden = true;
+        kitchenMenu.hidden = false;
+        const inventory = Object.entries(kitchenSave.pantry).map(([id, qty]) => `${cropById.get(id).name} ×${qty}`);
+        document.getElementById('kitchen-pantry-bar').textContent = inventory.length ? `菜篮子 · ${inventory.join('、')}` : '菜篮子空了。可先试做，或去温室收获食材。';
+        const orderList = document.getElementById('kitchen-order');
+        orderList.replaceChildren();
+        for (const order of kitchenOrders) {
+          const count = order.recipes.filter((id) => kitchenSave.cooked[id]).length;
+          const claimed = kitchenSave.orders.includes(order.id);
+          boxText(orderList, 'p', `${order.label} · ${count}/${order.recipes.length}${claimed ? ' · 已交付' : ` · 奖励 ${order.points} 分`}`);
+        }
+        const learned = Object.keys(kitchenSave.cooked).length;
+        document.getElementById('kitchen-book').textContent = `鲜采菜谱 ${learned}/${kitchenRecipes.length}`;
+        kitchenStatus.textContent = message;
+        kitchenMenu.replaceChildren();
+        for (const recipe of kitchenRecipes) {
+          const card = document.createElement('article');
+          card.className = 'festival-menu-item';
+          const title = document.createElement('div');
+          title.className = 'festival-row kitchen-recipe-head';
+          const preview = document.createElement('span');
+          preview.className = 'kitchen-dish-preview';
+          preview.dataset.kind = recipe.kind;
+          preview.style.setProperty('--dish', `#${recipe.color.toString(16).padStart(6, '0')}`);
+          preview.setAttribute('aria-hidden', 'true');
+          title.appendChild(preview);
+          boxText(title, 'h3', recipe.name);
+          card.appendChild(title);
+          const ingredientText = recipe.ing.map((id) => `${cropById.get(id).name} ${kitchenSave.pantry[id] || 0}/1`).join('、');
+          boxText(card, 'p', ingredientText + (kitchenSave.cooked[recipe.id] ? ' · 已收入菜谱' : ''));
+          const row = document.createElement('div');
+          row.className = 'festival-row';
+          const start = boxText(row, 'button', '用鲜采食材');
+          start.className = 'festival-primary';
+          start.type = 'button';
+          start.disabled = !hasKitchenIngredients(recipe);
+          start.addEventListener('click', () => startKitchenHeating(recipe, true));
+          const practice = boxText(row, 'button', '试做');
+          practice.type = 'button';
+          practice.addEventListener('click', () => startKitchenHeating(recipe, false));
+          card.appendChild(row);
+          kitchenMenu.appendChild(card);
+        }
+      }
       function openKitchenModal() {
         releaseControlsForModal();
-        const pantryEntries = Object.entries(farmPantry).filter(([, qty]) => qty > 0);
-        const barEl = document.getElementById('kitchen-pantry-bar');
-        if (barEl) {
-          barEl.textContent = pantryEntries.length
-            ? '菜篮子库存：' + pantryEntries.map(([n, q]) => `${n} x${q}`).join('、')
-            : '菜篮子：暂无采摘食材（可去西侧温室采摘获得鲜采高分加成，也可直接用免费基础香料烹制）';
+        kitchenReturnFocus = document.activeElement;
+        renderKitchenMenu();
+        switchFestivalDialog(kitchenModal, true);
+        document.getElementById('kitchen-close-btn').focus({ preventScroll: true });
+      }
+      function startKitchenHeating(recipe, fresh) {
+        if (fresh && !hasKitchenIngredients(recipe)) return;
+        stopKitchenHeating();
+        kitchenActive = {
+          recipe, fresh, elapsed: 0, lastFrame: performance.now(), value: 0,
+          heatStatus: '', stirred: false, stirAt: -5
+        };
+        kitchenMenu.hidden = true;
+        kitchenHeat.hidden = false;
+        kitchenModal.firstElementChild.scrollTop = 0;
+        document.getElementById('kitchen-cooking-name').textContent = recipe.name;
+        kitchenDishPreview.dataset.kind = recipe.kind;
+        kitchenDishPreview.style.setProperty('--dish', `#${recipe.color.toString(16).padStart(6, '0')}`);
+        const [low, high] = recipe.target;
+        kitchenZone.style.left = `${low * 100}%`;
+        kitchenZone.style.width = `${(high - low) * 100}%`;
+        kitchenNeedle.style.left = '0%';
+        kitchenStatus.textContent = '正在升温。指针进入亮框时出锅。';
+        kitchenServe.focus({ preventScroll: true });
+        kitchenFrame = requestAnimationFrame(advanceKitchenHeat);
+      }
+      function advanceKitchenHeat(now) {
+        if (!kitchenActive) return;
+        const heating = kitchenActive;
+        if (!document.hidden) heating.elapsed += Math.min(340, Math.max(0, now - heating.lastFrame));
+        heating.lastFrame = now;
+        heating.value = Math.min(1, heating.elapsed / (heating.fresh ? 6700 : 7900));
+        kitchenNeedle.style.left = `calc(${heating.value * 100}% - 2px)`;
+        const [low, high] = kitchenHeatWindow(heating);
+        const stirReady = !heating.stirred && heating.value > 0.19 && heating.value < low - 0.045;
+        kitchenStir.disabled = !stirReady;
+        const heatStatus = heating.value < low ? (stirReady ? '升温中，可以搅拌' : '升温中') : heating.value <= high ? '火候正好，出锅！' : '火候已过';
+        if (heatStatus !== heating.heatStatus) {
+          heating.heatStatus = heatStatus;
+          kitchenStatus.textContent = heatStatus;
         }
-        const listEl = document.getElementById('kitchen-recipe-list');
-        if (listEl) {
-          listEl.innerHTML = '';
-          KITCHEN_RECIPES.forEach((r) => {
-            const matched = r.ing.find((name) => (farmPantry[name] || 0) > 0) || (pantryEntries.length ? pantryEntries[0][0] : null);
-            const hasFresh = !!matched;
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'vm-item-btn';
-            const badge = hasFresh ? `鲜采加成 +35分（消耗 ${matched} x1）` : '免费基础香料 +15分';
-            b.innerHTML = `<div style="font-weight:700;font-size:13px;color:#fde68a;">${r.name}</div><div style="font-size:11px;color:${hasFresh ? '#86efac' : '#94a3b8'};margin:2px 0;">${badge}</div><div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${r.desc}</div>`;
-            b.addEventListener('click', () => {
-              let pts = 15;
-              let msg = `用厨房基础香料煮好了【${r.name}】（+15分）！`;
-              if (matched && (farmPantry[matched] || 0) > 0) {
-                farmPantry[matched] -= 1;
-                if (farmPantry[matched] <= 0) delete farmPantry[matched];
-                saveFarmPantry();
-                pts = 35;
-                msg = `用自种【${matched}】现煮了【${r.name}】（鲜采 +35分）！左键即可品尝！`;
-              }
-              closeKitchenModal();
-              addMyRoomScore(pts);
-              AudioEngine.playMagicChime();
-              spawnSparkBurst(new THREE.Vector3(KITCHEN_X - 1.15, kitchenY + 1.85, KITCHEN_Z - 0.45), 0xfbbf24, 22);
-              equipHandheldItem('milktea', r.itemType, { label: r.name, maxUses: 5, actionText: r.actionText });
-              showToast(msg, 2600);
-            });
-            listEl.appendChild(b);
+        if (heating.value >= 1) {
+          renderKitchenMenu('火候过了，可以重做。菜篮里的食材还在。');
+          document.getElementById('kitchen-close-btn').focus({ preventScroll: true });
+          return;
+        }
+        kitchenFrame = requestAnimationFrame(advanceKitchenHeat);
+      }
+      function kitchenHeatWindow(heating) {
+        const [low, high] = heating.recipe.target;
+        return heating.stirred ? [low - 0.035, high + 0.055] : [low, high];
+      }
+      function stirKitchenDish() {
+        if (!kitchenActive || kitchenStir.disabled || kitchenActive.stirred) return;
+        kitchenActive.stirred = true;
+        kitchenActive.stirAt = performance.now();
+        kitchenStir.textContent = '已搅拌';
+        kitchenStir.disabled = true;
+        const [low, high] = kitchenHeatWindow(kitchenActive);
+        kitchenZone.style.left = `${low * 100}%`;
+        kitchenZone.style.width = `${(high - low) * 100}%`;
+        AudioEngine.playMagicChime();
+        kitchenServe.focus({ preventScroll: true });
+      }
+      function serveKitchenDish() {
+        if (!kitchenActive) return;
+        const { recipe, fresh, value, stirred } = kitchenActive;
+        const [low, high] = kitchenHeatWindow(kitchenActive);
+        if (value < low || value > high) {
+          renderKitchenMenu(value < low ? '起锅早了，可以再试。菜篮里的食材还在。' : '火候过了，可以再试。菜篮里的食材还在。');
+          document.getElementById('kitchen-close-btn').focus({ preventScroll: true });
+          return;
+        }
+        if (fresh && !hasKitchenIngredients(recipe)) {
+          renderKitchenMenu('菜篮缺少这道菜的食材。');
+          return;
+        }
+        let points = 0;
+        const completed = [];
+        if (fresh) {
+          for (const id of recipe.ing) {
+            if (--kitchenSave.pantry[id] === 0) delete kitchenSave.pantry[id];
+          }
+          const previousCount = kitchenSave.cooked[recipe.id] || 0;
+          kitchenSave.cooked[recipe.id] = previousCount + 1;
+          points = (previousCount ? 25 : 45) + (stirred ? 10 : 0);
+          for (const order of kitchenOrders) {
+            if (kitchenSave.orders.includes(order.id) || !order.recipes.every((id) => kitchenSave.cooked[id])) continue;
+            kitchenSave.orders.push(order.id);
+            points += order.points;
+            completed.push(order.label);
+          }
+          saveKitchen();
+          addMyRoomScore(points);
+        }
+        closeKitchenModal();
+        AudioEngine.playMagicChime();
+        spawnSparkBurst(new THREE.Vector3(KITCHEN_X - 1.15, kitchenY + 1.85, KITCHEN_Z - 0.45), 0xfbbf24, 22);
+        equipHandheldItem('dish', recipe.id, { label: recipe.name, maxUses: 5, actionText: recipe.kind === 'pie' ? '尝一口' : '喝一口' });
+        showToast(`${recipe.name}出锅了！${fresh ? `鲜采奖励 +${points} 分` : '试做成功'}${stirred ? ' · 火候均匀' : ''}${completed.length ? ` · 已交付 ${completed.join('、')}` : ''}`, 3300);
+      }
+      document.getElementById('kitchen-close-btn').addEventListener('click', closeKitchenModal);
+      kitchenModal.addEventListener('click', (event) => { if (event.target === kitchenModal) closeKitchenModal(); });
+      document.getElementById('kitchen-farm').addEventListener('click', () => {
+        closeKitchenModal();
+        travelToVillagePlace('farm');
+      });
+      document.getElementById('kitchen-reset').addEventListener('click', () => {
+        renderKitchenMenu();
+        document.getElementById('kitchen-close-btn').focus({ preventScroll: true });
+      });
+      kitchenServe.addEventListener('click', serveKitchenDish);
+      kitchenStir.addEventListener('click', stirKitchenDish);
+      document.addEventListener('visibilitychange', () => {
+        if (kitchenActive) kitchenActive.lastFrame = performance.now();
+      });
+
+
+      const skiModal = document.getElementById('ski-modal');
+      const skiHud = document.getElementById('ski-hud');
+      const skiTouch = document.getElementById('ski-touch-controls');
+      const skiTimeText = document.getElementById('ski-time');
+      const skiDetail = document.getElementById('ski-detail');
+      const skiHoldInputs = new Map();
+      const skiMedals = ['完赛', '铜牌', '银牌', '金牌'];
+      const skiStorageKey = 'xmas3d_ski_long_course_v1';
+      const skiRecord = { time: 0, gates: 0, medal: -1 };
+      try {
+        const saved = JSON.parse(localStorage.getItem(skiStorageKey) || '{}') || {};
+        if (Number.isFinite(saved.time) && saved.time > 0) skiRecord.time = saved.time;
+        if (Number.isInteger(saved.gates) && saved.gates >= 0 && saved.gates <= skiSlalomGates.length) skiRecord.gates = saved.gates;
+        if (Number.isInteger(saved.medal) && saved.medal >= 0 && saved.medal < skiMedals.length) skiRecord.medal = saved.medal;
+      } catch (_) {}
+      let skiReturnFocus = null;
+
+      function skiRecordText() {
+        if (!skiRecord.time) return '还没有计时赛成绩';
+        return `最快 ${skiRecord.time.toFixed(2)} 秒 · 最佳旗门 ${skiRecord.gates}/${skiSlalomGates.length} · ${skiMedals[skiRecord.medal] || '完赛'}`;
+      }
+      function openSkiModal(result = '') {
+        releaseControlsForModal();
+        skiReturnFocus = document.activeElement;
+        document.getElementById('ski-record').textContent = skiRecordText();
+        document.getElementById('ski-result').textContent = result;
+        document.getElementById('ski-result').hidden = !result;
+        switchFestivalDialog(skiModal, true);
+        document.getElementById('ski-timed-btn').focus({ preventScroll: true });
+      }
+      function closeSkiModal() {
+        switchFestivalDialog(skiModal, false);
+        if (skiReturnFocus?.isConnected) skiReturnFocus.focus({ preventScroll: true });
+      }
+      function clearSkiTouchInputs() {
+        skiHoldInputs.clear();
+        skiTouch.querySelectorAll('[aria-pressed="true"]').forEach((button) => button.setAttribute('aria-pressed', 'false'));
+      }
+      function enterSkiCourse(mode) {
+        closeSkiModal();
+        if (STATE.viewMode !== 'walk') setViewMode('walk');
+        standUpFromStool();
+        releaseControlsForModal();
+        STATE.inSkiing = true;
+        skiState.previousThirdPerson = STATE.thirdPerson;
+        STATE.thirdPerson = true;
+        Object.assign(skiState, {
+          mode, t: 0, z: 0, vz: 0, speed: 5.8 / SKI_LEN, gatesPassed: 0, nextGate: 0, streak: 0,
+          elapsed: 0, countdown: 3, accumulator: 0, airY: 0, airVel: 0, jumps: 0, flips: 0,
+          flipElapsed: 0, flipProgress: 0, flipping: false, jumpRequested: false, lastRamp: -1,
+          recovery: 0, penalty: 0, heading: null, lastHud: '', braking: 0, lean: 0,
+          sprayClock: 0, feedbackUntil: 0
+        });
+        skiSlalomGates.forEach((gate) => {
+          gate.mat.color.setHex(gate.color);
+          gate.mat.emissive.setHex(gate.color);
+          gate.mat.emissiveIntensity = 0.38;
+        });
+        highlightNextSkiGate();
+        walkCtrl.yaw = -Math.PI / 2;
+        walkCtrl.pitch = -0.32;
+        positionSkiRider();
+        document.body.classList.add('skiing', 'riding-mode');
+        const rideButton = document.getElementById('ride-view-btn');
+        rideButton.classList.add('show');
+        syncRideViewLabels();
+        skiLandscape.world.add(skiGroup, skiEquipment);
+        skiRaceDetails.visible = true;
+        skiEquipment.visible = true;
+        skiEffects.clear();
+        skiHud.hidden = false;
+        skiTouch.hidden = false;
+        standUpText.textContent = '退出滑雪';
+        standUpBtn.classList.add('show');
+        updateSkiHud();
+      }
+      function clearSkiRun() {
+        clearSkiTouchInputs();
+        STATE.thirdPerson = skiState.previousThirdPerson;
+        skiEquipment.visible = false;
+        skiHud.hidden = true;
+        skiTouch.hidden = true;
+        document.body.classList.remove('skiing', 'riding-mode');
+        document.getElementById('ride-view-btn').classList.remove('show');
+        skiTrickFx.hidden = true;
+        skiBackdrop.classList.remove('fast');
+        skiRaceDetails.visible = false;
+        scene.add(skiGroup, skiEquipment);
+        MP.remotes.forEach((remote) => {
+          if (remote.avatar.root.parent === skiLandscape.world) scene.add(remote.avatar.root);
+        });
+        if (localFerrisAvatar) {
+          localFerrisAvatar.nameSprite.visible = true;
+          localFerrisAvatar.root.rotation.set(0, localFerrisAvatar.root.rotation.y, 0);
+          scene.add(localFerrisAvatar.root);
+        }
+        skiSlalomGates.forEach((gate) => {
+          gate.mat.color.setHex(gate.color);
+          gate.mat.emissive.setHex(gate.color);
+          gate.mat.emissiveIntensity = 0.64;
+        });
+      }
+      function positionSkiRider() {
+        const pt = skiTrail(skiState.t, skiState.z);
+        const ahead = skiTrail(skiState.t + 0.012, skiState.z);
+        const behind = skiTrail(skiState.t - 0.012, skiState.z);
+        const forwardZ = (ahead.z - behind.z) / (ahead.x - behind.x);
+        const pitch = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
+        const heading = Math.atan2(-1, -forwardZ);
+        if (skiState.heading !== null) walkCtrl.yaw += heading - skiState.heading;
+        skiState.heading = heading;
+        skiState.coursePoint = { forwardZ };
+        const surfaceY = skiY + pt.y + 0.33 + skiState.airY;
+        walkCtrl.pos.set(SKI_X + pt.x, surfaceY + walkCtrl.eyeHeight, SKI_Z + pt.z);
+        skiEquipment.position.set(walkCtrl.pos.x, surfaceY + 0.016, walkCtrl.pos.z);
+        skiEquipment.rotation.set(0, -Math.atan(forwardZ + skiState.vz / Math.max(1, skiState.speed * SKI_LEN)),
+          pitch + Math.min(0.32, skiState.airVel * 0.035) + skiState.flipProgress * Math.PI * 2, 'YXZ');
+      }
+      function highlightNextSkiGate() {
+        const gate = skiSlalomGates[skiState.nextGate];
+        if (gate) {
+          gate.mat.color.setHex(0xffe19b);
+          gate.mat.emissive.setHex(0xffc86a);
+          gate.mat.emissiveIntensity = 0.92;
+        }
+      }
+      function finishSkiRun() {
+        const { mode, gatesPassed, jumps, flips, penalty } = skiState;
+        const elapsed = skiState.elapsed + penalty;
+        const gateResult = `${gatesPassed}/${skiSlalomGates.length} 门 · ${jumps} 次起跳 · ${flips} 次空翻${penalty ? ` · 罚时 ${penalty.toFixed(1)} 秒` : ''}`;
+        let result = `练习完成 · ${elapsed.toFixed(2)} 秒 · ${gateResult}`;
+        if (mode === 'timed') {
+          const medal = gatesPassed === skiSlalomGates.length && elapsed <= 33 ? 3 : (gatesPassed >= 8 ? 2 : (gatesPassed >= 5 ? 1 : 0));
+          const newTime = !skiRecord.time || elapsed < skiRecord.time;
+          const points = medal > skiRecord.medal ? [12, 30, 55, 90][medal] : 0;
+          skiRecord.time = newTime ? elapsed : skiRecord.time;
+          skiRecord.gates = Math.max(skiRecord.gates, gatesPassed);
+          skiRecord.medal = Math.max(skiRecord.medal, medal);
+          try { localStorage.setItem(skiStorageKey, JSON.stringify(skiRecord)); } catch (_) {}
+          if (points) addMyRoomScore(points);
+          result = `${skiMedals[medal]} · ${elapsed.toFixed(2)} 秒 · ${gateResult}${newTime ? ' · 最快纪录' : ''}${points ? ` · +${points} 分` : ''}`;
+        }
+        standUpFromStool();
+        AudioEngine.playMagicChime();
+        spawnSparkBurst(new THREE.Vector3(SKI_X + 1.5, skiY + 1.8, SKI_Z), 0xa9ecff, 24);
+        openSkiModal(result);
+      }
+      function skiInputs() {
+        const k = walkCtrl.keys;
+        const held = (action) => Array.from(skiHoldInputs.values()).includes(action);
+        const left = k.KeyA || k.ArrowLeft || held('left');
+        const right = k.KeyD || k.ArrowRight || held('right');
+        const accelerate = k.KeyW || k.ArrowUp || held('accelerate');
+        const brake = k.KeyS || k.ArrowDown || held('brake');
+        return [THREE.MathUtils.clamp(Number(!!right) - Number(!!left) + walkCtrl.joyX, -1, 1),
+          THREE.MathUtils.clamp(Number(!!accelerate) - Number(!!brake) - walkCtrl.joyY, -1, 1)];
+      }
+      function rampAt(t, lateral) {
+        if (Math.abs(lateral) > 3.15) return -1;
+        return skiRamps.findIndex((at) => Math.abs(t - at) <= 0.029);
+      }
+      function stepSkiRun(step, steer, tuck) {
+        if (skiState.countdown > 0) {
+          skiState.countdown = Math.max(0, skiState.countdown - step);
+          skiState.jumpRequested = false;
+          return;
+        }
+        skiState.elapsed += step;
+        skiState.recovery = Math.max(0, skiState.recovery - step);
+        const previousT = skiState.t, previousZ = skiState.z;
+        const from = skiTrail(previousT - 0.008), to = skiTrail(previousT + 0.008);
+        const slope = Math.max(0, (from.y - to.y) / (to.x - from.x));
+        const ice = previousT > 0.34 && previousT < 0.67;
+        const targetMeters = (skiState.recovery > 0 ? 5.8 : 9.8 + slope * 5.5 + tuck * 4.5 + (ice ? 0.8 : 0));
+        const target = THREE.MathUtils.clamp(targetMeters, 5.0, 18.2) / SKI_LEN;
+        skiState.speed += (target - skiState.speed) * Math.min(1, step * 2.8);
+        skiState.lean = Math.max(0, tuck);
+        skiState.braking = Math.max(0, -tuck);
+        skiState.t = Math.min(1, previousT + skiState.speed * step);
+        const steerSpeed = skiState.airY > 0 ? 3.85 : 8.2;
+        skiState.vz += (steer * steerSpeed - skiState.vz) * Math.min(1, step * (ice ? 5.0 : 8.0));
+        skiState.z = THREE.MathUtils.clamp(previousZ + skiState.vz * step, -SKI_W * 0.46, SKI_W * 0.46);
+        const ramp = rampAt(skiState.t, skiState.z);
+        if (skiState.jumpRequested && skiState.airY === 0 && ramp >= 0 && ramp !== skiState.lastRamp) {
+          skiState.lastRamp = ramp;
+          skiState.airVel = 8.3;
+          skiState.jumps++;
+          skiState.flipElapsed = 0;
+          skiState.flipProgress = 0;
+          showSkiTrick('腾空！再按一次可以空翻', 'air');
+          AudioEngine.playMagicChime();
+        }
+        skiState.jumpRequested = false;
+        if (skiState.airY > 0 || skiState.airVel > 0) {
+          skiState.airVel -= 13.9 * step;
+          skiState.airY = Math.max(0, skiState.airY + skiState.airVel * step);
+          if (skiState.flipping) {
+            skiState.flipElapsed = Math.min(0.64, skiState.flipElapsed + step);
+            const t = skiState.flipElapsed / 0.64;
+            skiState.flipProgress = t * t * (3 - 2 * t);
+          }
+          if (skiState.airY === 0) {
+            const fall = skiState.flipping && skiState.flipProgress < 0.96;
+            if (fall) {
+              skiState.recovery = 0.67;
+              if (skiState.mode === 'timed') skiState.penalty += 1.25;
+              showSkiTrick(skiState.mode === 'timed' ? '落地失衡 · 罚时 1.25 秒' : '落地失衡 · 调整一下', 'miss');
+            } else if (skiState.flipping) {
+              skiState.flips++;
+              showSkiTrick('空翻完成 · 稳稳落地', 'land');
+              AudioEngine.playUnlockChime();
+            } else {
+              showSkiTrick('稳稳落地', 'land', 0.72);
+            }
+            const pos = skiTrail(skiState.t, skiState.z);
+            skiEffects.burst(SKI_X + pos.x, skiY + pos.y + 0.33, SKI_Z + pos.z, fall ? 28 : 22, fall ? 1.35 : 1.08);
+            skiState.airVel = 0;
+            skiState.flipProgress = 0;
+            skiState.flipping = false;
+          }
+        }
+        const gate = skiSlalomGates[skiState.nextGate];
+        if (gate && previousT <= gate.t && skiState.t >= gate.t) {
+          const ratio = (gate.t - previousT) / (skiState.t - previousT);
+          const through = Math.abs(THREE.MathUtils.lerp(previousZ, skiState.z, ratio) - gate.z) <= 2.1;
+          gate.mat.color.setHex(through ? 0x7af0ad : 0x7e8fba);
+          gate.mat.emissive.copy(gate.mat.color);
+          gate.mat.emissiveIntensity = 0.53;
+          skiState.nextGate++;
+          if (through) {
+            skiState.gatesPassed++;
+            skiState.streak++;
+            AudioEngine.playUnlockChime();
+            const p = skiTrail(gate.t, gate.z);
+            skiEffects.burst(SKI_X + p.x, skiY + p.y + 0.84, SKI_Z + p.z, 12, 0.65);
+          } else {
+            skiState.streak = 0;
+          }
+          highlightNextSkiGate();
+        }
+      }
+      function updateSkiHud() {
+        const mode = skiState.mode === 'timed' ? '计时赛' : '练习';
+        const section = skiState.t < 0.29 ? '风脊' : skiState.t < 0.63 ? '冰弯' : '松林';
+        const count = Math.ceil(skiState.countdown);
+        const title = count ? `${mode} · ${count} 秒后出发`
+          : `${section} · ${(skiState.elapsed + skiState.penalty).toFixed(1)} 秒 · ${skiState.gatesPassed}/${skiSlalomGates.length} 门`;
+        const gate = skiSlalomGates[skiState.nextGate];
+        const jumpReady = rampAt(skiState.t, skiState.z) >= 0 && skiState.airY === 0;
+        const touch = isTouchDevice;
+        let detail;
+        if (count) detail = '前方 276 米 · 朝金色旗门滑行';
+        else if (skiState.airY > 0) detail = skiState.flipping ? '翻转中 · 准备落地' : (touch ? '点空翻' : '空格或 X 空翻');
+        else if (jumpReady) detail = touch ? '点起跳' : '现在按空格起跳';
+        else if (gate) detail = `${Math.round(skiState.speed * SKI_LEN * 3.6)} km/h · 下一门在${gate.z > 0 ? '右' : '左'}侧${skiState.streak >= 2 ? ` · 连过 ${skiState.streak} 门` : ''}`;
+        else detail = '最后直道 · 冲过终点';
+        const next = title + '|' + detail;
+        if (next === skiState.lastHud) return;
+        skiState.lastHud = next;
+        skiTimeText.textContent = title;
+        skiDetail.textContent = detail;
+      }
+      function updateSkiRun(frameTime) {
+        if (!STATE.inSkiing || STATE.viewMode !== 'walk') return;
+        const [steer, tuck] = skiInputs();
+        skiState.accumulator += Math.min(frameTime, 0.42);
+        const step = 1 / 60;
+        while (skiState.accumulator >= step && skiState.t < 1) {
+          stepSkiRun(step, steer, tuck);
+          skiState.accumulator -= step;
+        }
+        positionSkiRider();
+        updateSkiHud();
+        if (skiState.t >= 1) finishSkiRun();
+      }
+      function requestSkiJump() {
+        if (!STATE.inSkiing || skiState.countdown) return;
+        if (skiState.airY > 0) requestSkiFlip();
+        else skiState.jumpRequested = true;
+      }
+      function requestSkiFlip() {
+        if (STATE.inSkiing && skiState.airY > 0 && !skiState.flipping) {
+          skiState.flipping = true;
+          skiState.flipElapsed = 0;
+        }
+      }
+      skiTouch.querySelectorAll('[data-ski-hold]').forEach((button) => {
+        button.addEventListener('pointerdown', (event) => {
+          if (!STATE.inSkiing || event.button !== 0) return;
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          skiHoldInputs.set(event.pointerId, button.dataset.skiHold);
+          button.setAttribute('aria-pressed', 'true');
+        });
+        function release(event) {
+          skiHoldInputs.delete(event.pointerId);
+          if (![...skiHoldInputs.values()].includes(button.dataset.skiHold)) button.setAttribute('aria-pressed', 'false');
+        }
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, release);
+      });
+      window.addEventListener('blur', clearSkiTouchInputs);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) clearSkiTouchInputs(); });
+      document.getElementById('ski-jump-btn').addEventListener('click', requestSkiJump);
+      document.getElementById('ski-flip-btn').addEventListener('click', requestSkiFlip);
+      document.getElementById('ski-touch-exit').addEventListener('click', standUpFromStool);
+      document.getElementById('ski-timed-btn').addEventListener('click', () => enterSkiCourse('timed'));
+      document.getElementById('ski-practice-btn').addEventListener('click', () => enterSkiCourse('practice'));
+      document.getElementById('ski-close-btn').addEventListener('click', closeSkiModal);
+      skiModal.addEventListener('click', (event) => { if (event.target === skiModal) closeSkiModal(); });
+
+      const skiCameraLook = new THREE.Vector3();
+      const skiEye = new THREE.Euler(0, 0, 0, 'YXZ');
+      const skiTrickFx = document.getElementById('ski-trick-feedback');
+      const skiBackdrop = document.getElementById('ski-speed-effects');
+      const reduceSkiMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+      function showSkiTrick(label, tone, seconds = 1.2) {
+        skiTrickFx.textContent = label;
+        skiTrickFx.dataset.tone = tone;
+        skiTrickFx.hidden = false;
+        skiState.feedbackUntil = skiState.elapsed + seconds;
+      }
+      function animateSkiFrame(frameTime, elapsed) {
+        const dt = Math.min(frameTime, 0.24);
+        updateSkiRun(frameTime);
+        if (!STATE.inSkiing) return;
+        const avatar = ensureLocalFerrisAvatar();
+        if (avatar.root.parent !== skiLandscape.world) skiLandscape.world.add(avatar.root);
+        avatar.root.visible = STATE.thirdPerson;
+        avatar.nameSprite.visible = false;
+        const p = skiState.coursePoint;
+        const heading = skiState.heading;
+        const feet = skiEquipment.position;
+        avatar.root.position.copy(feet);
+        avatar.root.rotation.set(skiState.flipProgress * Math.PI * 2, heading - Math.PI,
+          THREE.MathUtils.clamp(-skiState.vz * 0.043, -0.29, 0.29), 'YXZ');
+        avatar.root.scale.setScalar(0.94);
+        SnowVillageFestival.poseAvatar(avatar, {
+          motion: skiState.airY > 0 ? 'air' : 'ski', speed: skiState.speed * SKI_LEN,
+          vertical: skiState.airVel, bend: skiState.lean, impact: skiState.recovery, turn: skiState.vz * 0.08
+        }, dt, elapsed);
+        const az = walkCtrl.yaw;
+        if (STATE.thirdPerson) {
+          const pitch = THREE.MathUtils.clamp(walkCtrl.pitch, -0.68, 0.39);
+          const dist = THREE.MathUtils.clamp(STATE.walkCamDist + 2, 5.6, 9.0);
+          skiCameraLook.set(feet.x + 3.4, feet.y + 0.88, feet.z + p.forwardZ * 3.4);
+          camera.position.set(skiCameraLook.x + Math.sin(az) * Math.cos(pitch) * dist,
+            skiCameraLook.y + 0.68 - Math.sin(pitch) * dist,
+            skiCameraLook.z + Math.cos(az) * Math.cos(pitch) * dist);
+          camera.position.y = Math.max(camera.position.y, skiY + skiTrail(1 + (camera.position.x - SKI_X) / SKI_LEN).y + 0.76);
+          camera.lookAt(skiCameraLook);
+        } else {
+          camera.position.copy(walkCtrl.pos);
+          skiEye.set(THREE.MathUtils.clamp(walkCtrl.pitch, -0.8, 0.70), az, 0);
+          camera.quaternion.setFromEuler(skiEye);
+        }
+        const fov = 52 + (reduceSkiMotion.matches ? 0 : THREE.MathUtils.clamp((skiState.speed * SKI_LEN - 9) * 1.15, 0, 12));
+        const nextFov = THREE.MathUtils.lerp(camera.fov, fov, 1 - Math.exp(-dt * 5.5));
+        if (Math.abs(camera.fov - nextFov) > 0.07) {
+          camera.fov = nextFov;
+          camera.updateProjectionMatrix();
+        }
+        if (skiState.feedbackUntil && skiState.elapsed >= skiState.feedbackUntil) skiTrickFx.hidden = true;
+        const playingFx = !reduceSkiMotion.matches && skiState.speed * SKI_LEN > 13.0 && !skiState.countdown;
+        skiBackdrop.classList.toggle('fast', playingFx);
+        if (!skiState.countdown && skiState.airY === 0) {
+          skiState.sprayClock -= dt;
+          if (skiState.sprayClock <= 0) {
+            const energy = 0.57 + Math.min(1, Math.abs(skiState.vz) / 4.5 + skiState.braking * 0.6);
+            skiEffects.burst(feet.x - 0.42, feet.y, feet.z, energy > 0.95 ? 6 : 3, energy);
+            skiState.sprayClock = 0.07;
+          }
+        }
+        skiEffects.update(dt);
+        skiLandscape.sky.position.copy(camera.position);
+        skiLandscape.stars.position.copy(camera.position);
+        skiLandscape.sky.material.uniforms.now.value = elapsed;
+        if (MP.connected) {
+          MP.tick(performance.now(), dt);
+          MP.remotes.forEach((remote) => {
+            const root = remote.avatar.root;
+            const nearbySkier = remote.data.ski && root.position.distanceToSquared(feet) < 75 * 75;
+            if (nearbySkier && root.parent !== skiLandscape.world) skiLandscape.world.add(root);
+            else if (!nearbySkier && root.parent === skiLandscape.world) scene.add(root);
           });
         }
-        if (kitchenModal) kitchenModal.classList.add('open');
+        MusicPlayer.tick();
+        renderer.render(skiLandscape.world, camera);
       }
-      const kitchenCloseBtn = document.getElementById('kitchen-close-btn');
-      if (kitchenCloseBtn) kitchenCloseBtn.addEventListener('click', closeKitchenModal);
-      if (kitchenModal) kitchenModal.addEventListener('click', (e) => { if (e.target === kitchenModal) closeKitchenModal(); });
+
+
+
 
       // --- 24H Vending Machine Points Shop Modal + 3D Spiral Drop Animation ---
       const vendingModal = document.getElementById('vending-modal');
@@ -13715,6 +14642,10 @@
       }
 
       const audioWelcome = document.getElementById('audio-welcome');
+      document.getElementById('welcome-walk-btn').addEventListener('click', () => {
+        audioWelcome.classList.add('hidden');
+        setViewMode('walk');
+      });
       document.getElementById('welcome-start-btn').addEventListener('click', () => {
         audioWelcome.classList.add('hidden');
         if (MusicPlayer.pendingSync) {
@@ -13976,39 +14907,27 @@
         mmCtx.lineWidth = 2;
         mmCtx.beginPath(); mmCtx.arc(cx, cy, R, 0, Math.PI * 2); mmCtx.stroke();
 
-        // Landmarks
-        const pois = [
-          [0, 0, '#22c55e', 5, '树'],
-          [CABIN_X, CABIN_Z, '#f59e0b', 6, '屋'],
-          [HOTSPRING_X, HOTSPRING_Z, '#38bdf8', 6, '泉'],
-          [LAKE_X, LAKE_Z, '#93c5fd', 8, '湖'],
-          [MARKET_X, MARKET_Z, '#f43f5e', 5, '市'],
-          [PAVILION_X, PAVILION_Z, '#c084fc', 5, '亭'],
-          [fireX, fireZ, '#fb923c', 4, '火'],
-          [POOL_X, POOL_Z, '#10b981', 5, '球'],
-          [FERRIS_X, FERRIS_Z, '#f472b6', 6, '轮'],
-          [COASTER_X, COASTER_Z, '#ef4444', 6, '车'],
-          [TARGET_X, TARGET_Z, '#facc15', 5, '气'],
-          [CAROUSEL_X, CAROUSEL_Z, '#f9a8d4', 5, '马'],
-          [DROP_X, DROP_Z, '#38bdf8', 5, '塔'],
-          [BUMPER_X, BUMPER_Z, '#fb923c', 5, '碰'],
-          [RINK_X, RINK_Z, '#bae6fd', 5, '冰'],
-          [BBQ_X, BBQ_Z, '#f97316', 4, '烤'],
-          [TEA_X, TEA_Z, '#fbbf24', 4, '茶'],
-          [MILKTEA_X, MILKTEA_Z, '#f472b6', 4, '奶'],
-          [STORE_X, STORE_Z, '#fde047', 4, '铺'],
-          [FARM_X, FARM_Z, '#4ade80', 5, '菜'],
-          [HAUNTED_X, HAUNTED_Z, '#ef4444', 6, '鬼']
-        ];
-        pois.forEach(([px, pz, col, rad, lbl]) => {
-          const mx = cx + px * scale, my = cy + pz * scale;
-          mmCtx.fillStyle = col;
-          mmCtx.beginPath(); mmCtx.arc(mx, my, rad, 0, Math.PI * 2); mmCtx.fill();
+        mmCtx.lineWidth = 1.1;
+        for (const route of villageRoutes) {
+          mmCtx.beginPath();
+          mmCtx.strokeStyle = `#${route.color.toString(16).padStart(6, '0')}7d`;
+          route.nodes.forEach(([x, z], idx) => {
+            if (idx === 0) mmCtx.moveTo(cx + x * scale, cy + z * scale);
+            else mmCtx.lineTo(cx + x * scale, cy + z * scale);
+          });
+          mmCtx.stroke();
+        }
+        // Lettered map markers and quick travel share the same locations.
+        for (const place of villagePlaces) {
+          const mx = cx + place.x * scale, my = cy + place.z * scale;
+          mmCtx.fillStyle = `#${place.color.toString(16).padStart(6, '0')}`;
+          const radius = ['ski', 'kitchen', 'plaza'].includes(place.id) ? 5 : 3.4;
+          mmCtx.beginPath(); mmCtx.arc(mx, my, radius, 0, Math.PI * 2); mmCtx.fill();
           mmCtx.fillStyle = '#fff';
-          mmCtx.font = 'bold 10px sans-serif';
+          mmCtx.font = 'bold 9px sans-serif';
           mmCtx.textAlign = 'center';
-          mmCtx.fillText(lbl, mx, my - rad - 2);
-        });
+          mmCtx.fillText(place.glyph, mx, my - radius - 1);
+        }
 
         // Reindeer dots
         mmCtx.fillStyle = '#d97706';
@@ -14100,10 +15019,10 @@
 
       try {
         const urlRoom = new URLSearchParams(window.location.search).get('room');
-        if (urlRoom && urlRoom.trim().length >= 4) {
+        if (urlRoom) {
           setTimeout(() => {
+            if (!mpDrawer.classList.contains('open')) toggleMpDrawer();
             MP.joinRoom(urlRoom);
-            showToast(`正在通过邀请链接自动加入房间 ${urlRoom.toUpperCase()}...`, 2800);
           }, 700);
         }
       } catch (e) {}
@@ -14130,37 +15049,35 @@
         showToast('已通过雪村雷达地图瞬移至目标区域！', 1600);
       });
 
-      // 12-Landmark One-Click Quick Teleport Buttons inside Minimap
-      const tpGrid = document.getElementById('minimap-tp-grid');
-      if (tpGrid) {
-        const TP_SPOTS = {
-          cabin: [CABIN_X + 6.5, CABIN_Z + 8.5, '圣诞大木屋'],
-          pool: [POOL_X, POOL_Z + 4.8, '雪地台球桌'],
-          haunted: [HAUNTED_X, HAUNTED_Z - 11.5, '哥特大鬼屋'],
-          pirate: [PIRATE_X, PIRATE_Z - 8.2, '圣诞海盗船'],
-          pendulum: [PENDULUM_X, PENDULUM_Z + 10.8, '圣诞大摆锤'],
-          coaster: [COASTER_X - 18, COASTER_Z + 16.5, '雪夜过山车'],
-          ferris: [FERRIS_X - 6.0, FERRIS_Z + 5.2, '极光摩天轮'],
-          rink: [RINK_X, RINK_Z + RINK_D / 2 + 2.5, '极光溜冰场'],
-          store: [STORE_X, STORE_Z + 5.2, '半开放小卖部'],
-          farm: [FARM_X, FARM_Z - 7.8, '暖冬菜场温室'],
-          bbq: [BBQ_X, BBQ_Z + 5.5, '炭火烧烤区'],
-          tea: [TEA_X, TEA_Z + 6.0, '围炉煮茶院']
-        };
-        tpGrid.addEventListener('click', (e) => {
-          const btn = e.target.closest('.minimap-tp-btn');
-          if (!btn) return;
-          const spot = TP_SPOTS[btn.dataset.tp];
-          if (!spot) return;
-          if (STATE.viewMode !== 'walk') setViewMode('walk');
-          standUpFromStool();
-          if (poolState.active) exitPoolGame();
-          if (hauntedState.active) exitHauntedMansion(false);
-          walkCtrl.pos.set(spot[0], getSnowHeight(spot[0], spot[1]) + walkCtrl.eyeHeight, spot[1]);
-          AudioEngine.playMagicChime();
-          showToast(`已一键传送至【${spot[2]}】！`, 1500);
-        });
+      function travelToVillagePlace(id) {
+        const place = villagePlaceById.get(id);
+        if (!place) return;
+        if (hauntedState.active) exitHauntedMansion(false);
+        if (STATE.viewMode !== 'walk') setViewMode('walk');
+        standUpFromStool();
+        if (poolState.active) exitPoolGame();
+        const [x, z] = place.arrive;
+        walkCtrl.pos.set(x, getSnowHeight(x, z) + walkCtrl.eyeHeight, z);
+        if (id === 'plaza') walkCtrl.yaw = 0;
+        else walkCtrl.yaw = Math.atan2(x - place.x, z - place.z);
+        walkCtrl.pitch = 0;
+        if (STATE.minimapOpen) toggleMinimap();
+        AudioEngine.playMagicChime();
+        showToast(`已到达【${place.label}】`, 1500);
       }
+      const tpGrid = document.getElementById('minimap-tp-grid');
+      for (const place of villagePlaces) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'minimap-tp-btn';
+        button.dataset.tp = place.id;
+        button.textContent = place.label;
+        tpGrid.appendChild(button);
+      }
+      tpGrid.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-tp]');
+        if (button) travelToVillagePlace(button.dataset.tp);
+      });
 
       // Pool Minigame Controls Wiring
       document.getElementById('pool-power-slider').addEventListener('input', (e) => {
@@ -14898,7 +15815,7 @@
           r.origAvatarType = r.data.avatar || 'snowman';
           const oldPos = r.avatar.root.position.clone();
           const oldRot = r.avatar.root.rotation.y;
-          scene.remove(r.avatar.root);
+          r.avatar.root.parent?.remove(r.avatar.root);
           r.avatar = buildPlayerAvatar('snowman', r.data.nick || '雪人好友');
           const iceCrystal = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 2.05, 8), iceShellMat);
           iceCrystal.position.y = 1.02;
@@ -14921,7 +15838,7 @@
         const restoreType = r.origAvatarType || r.data.avatar || 'snowman';
         const oldPos = r.avatar.root.position.clone();
         const oldRot = r.avatar.root.rotation.y;
-        scene.remove(r.avatar.root);
+        r.avatar.root.parent?.remove(r.avatar.root);
         r.avatar = buildPlayerAvatar(restoreType, r.data.nick || '圣诞好友', r.data.headAcc || 'none', r.data.backAcc || 'none');
         r.avatar.root.position.copy(oldPos);
         r.avatar.root.rotation.y = oldRot;
@@ -15004,10 +15921,17 @@
         requestAnimationFrame(animate);
         if (document.hidden) { clock.getDelta(); return; }
         try {
-        const dt = Math.min(clock.getDelta(), 0.05);
-        const elapsed = clock.getElapsedTime();
+        const frameTime = clock.getDelta();
+        const dt = Math.min(frameTime, 0.05);
+        const elapsed = clock.elapsedTime;
         const nowMs = performance.now();
+        if (STATE.inSkiing && STATE.viewMode === 'walk') {
+          animateSkiFrame(frameTime, elapsed);
+          return;
+        }
 
+        const poseFromX = walkCtrl.pos.x, poseFromZ = walkCtrl.pos.z;
+        const wasGrounded = walkCtrl.grounded;
         const targetEnergy = AudioEngine.getEnergy();
         STATE.audioEnergy += (targetEnergy - STATE.audioEnergy) * 0.18;
         const glowMult = STATE.glowLevel * (1 + STATE.audioEnergy * 0.65);
@@ -15339,9 +16263,14 @@
           } else {
             santaGroup.position.lerpVectors(santaState.start, santaState.end, santaState.t);
             santaGroup.position.y += Math.sin(santaState.t * Math.PI) * 5.2 + Math.sin(elapsed * 4.5) * 0.35;
-            santaArmPivot.rotation.z = 0.4 + Math.sin(elapsed * 9) * 0.45;
+            const wave = THREE.MathUtils.smoothstep(santaState.t, 0.09, 0.22) * (1 - THREE.MathUtils.smoothstep(santaState.t, 0.80, 0.98));
+            santaArmPivot.rotation.z = wave * (0.64 + Math.sin(elapsed * 6.4) * 0.34);
+            santaArmPivot.rotation.x = -0.22 * wave + Math.sin(elapsed * 3.6) * 0.08;
+            santaGroup.rotation.z = Math.sin(santaState.t * Math.PI * 2) * 0.08;
             sleighReindeer.forEach((rd, i) => {
-              rd.position.y = 0.25 + Math.sin(elapsed * 7 + i * 1.4) * 0.22;
+              const phase = elapsed * 6.5 + i * 1.13;
+              rd.position.y = 0.25 + Math.sin(phase) * 0.17;
+              rd.rotation.x = Math.sin(phase + 0.68) * 0.10;
             });
             santaState.trailTimer += dt;
             if (santaState.trailTimer > 0.14) {
@@ -15525,6 +16454,17 @@
         eAttr.needsUpdate = true;
 
         // ---- REINDEER HERD: CALM AI WANDER/TROT + RIDE / HUG ----
+        for (const npc of greetingSnowmen) {
+          const dx = camera.position.x - npc.group.position.x, dz = camera.position.z - npc.group.position.z;
+          const d = Math.hypot(dx, dz);
+          const near = STATE.viewMode === 'walk' && d < 5.2 && !hauntedState.active;
+          if (near) {
+            const heading = Math.atan2(dx, dz);
+            npc.group.rotation.y += (THREE.MathUtils.euclideanModulo(heading - npc.group.rotation.y + Math.PI, Math.PI * 2) - Math.PI) * Math.min(1, dt * 3.4);
+          }
+          npc.shoulder.rotation.z = THREE.MathUtils.lerp(npc.shoulder.rotation.z, near ? 0.79 + Math.sin(elapsed * 6.1) * 0.23 : 0, Math.min(1, dt * 7));
+          npc.shoulder.rotation.x = THREE.MathUtils.lerp(npc.shoulder.rotation.x, near ? -0.30 : 0, Math.min(1, dt * 7));
+        }
         let nearestDeer = -1, nearestDeerDist = 3.5;
         reindeerList.forEach((rd, idx) => {
           if (STATE.ridingDeerIdx === idx && STATE.viewMode === 'walk') {
@@ -15532,6 +16472,7 @@
             rd.group.rotation.y = walkCtrl.yaw + Math.PI;
             rd.headPivot.rotation.x = Math.sin(elapsed * 5.0) * 0.08;
             rd.tailPivot.rotation.y = Math.sin(elapsed * 8.0) * 0.35;
+            deerStride(rd, dt, (walkCtrl._lastInputMag || 0) * 3.6);
             return;
           }
           if (STATE.huggingDeerIdx === idx && STATE.viewMode === 'walk') {
@@ -15544,6 +16485,7 @@
             rd.group.rotation.y = walkCtrl.yaw + Math.PI * 0.5;
             rd.headPivot.rotation.x = Math.sin(elapsed * 2.5) * 0.1;
             rd.tailPivot.rotation.y = Math.sin(elapsed * 7.0) * 0.4;
+            deerStride(rd, dt, 0, true);
             return;
           }
 
@@ -15594,6 +16536,7 @@
           }
 
           if (rd.hop > 0) rd.hop = Math.max(0, rd.hop - dt * 1.8);
+          deerStride(rd, dt, rd.aiState === 'trot' ? 3.2 : rd.aiState === 'walk' ? 1.25 : 0);
           const trotBounce = rd.aiState === 'trot' ? Math.abs(Math.sin(elapsed * 9 + rd.phase)) * 0.14 : (rd.aiState === 'walk' ? Math.abs(Math.sin(elapsed * 4.5 + rd.phase)) * 0.05 : 0);
           rd.group.position.y = rd.baseY + Math.sin(rd.hop * Math.PI) * 0.68 + trotBounce;
           rd.headPivot.rotation.x = Math.sin(elapsed * 1.3 + rd.phase) * 0.08 - Math.sin(rd.hop * Math.PI * 2) * 0.22;
@@ -16204,56 +17147,6 @@
             walkCtrl.pos.set(BUMPER_X + bc.x, bumperY + 1.55, BUMPER_Z + bc.z);
           }
         });
-        // ---- ALPINE DOWNHILL SKI RESORT PHYSICS ----
-        if (STATE.inSkiing && STATE.viewMode === 'walk') {
-          let steer = 0, tuck = 0;
-          if (walkCtrl.keys['KeyA'] || walkCtrl.keys['ArrowLeft']) steer -= 1;
-          if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) steer += 1;
-          if (walkCtrl.keys['KeyW'] || walkCtrl.keys['ArrowUp']) tuck += 1;
-          if (walkCtrl.keys['KeyS'] || walkCtrl.keys['ArrowDown']) tuck -= 1;
-          steer += walkCtrl.joyX;
-          tuck -= walkCtrl.joyY;
-          const targetSpd = THREE.MathUtils.clamp(0.145 + tuck * 0.065 + skiState.t * 0.055, 0.075, 0.24);
-          skiState.speed += (targetSpd - skiState.speed) * Math.min(1, dt * 3.5);
-          skiState.t += skiState.speed * dt;
-          skiState.vz += (steer * 7.2 - skiState.vz) * Math.min(1, dt * 6.0);
-          skiState.z = THREE.MathUtils.clamp(skiState.z + skiState.vz * dt, -(SKI_W * 0.42), SKI_W * 0.42);
-          if (skiState.airY === 0 && skiState.t > 0.51 && skiState.t < 0.57 && Math.abs(skiState.z) < 2.35) {
-            skiState.airVel = 6.2;
-            skiState.score += 20;
-            AudioEngine.playMagicChime();
-            spawnSparkBurst(new THREE.Vector3(SKI_X - SKI_LEN * (1 - skiState.t), skiY + SKI_TOP_H * (1 - skiState.t) + 1.2, SKI_Z + skiState.z), 0x38bdf8, 18);
-            showToast('腾空飞跃跳台！滞空奖励 +20分！', 1400);
-          }
-          if (skiState.airY > 0 || skiState.airVel > 0) {
-            skiState.airVel -= 14.5 * dt;
-            skiState.airY += skiState.airVel * dt;
-            if (skiState.airY <= 0) { skiState.airY = 0; skiState.airVel = 0; }
-          }
-          for (let g = 0; g < skiSlalomGates.length; g++) {
-            const gate = skiSlalomGates[g];
-            if (!gate.hit && Math.abs(skiState.t - gate.t) < 0.038 && Math.abs(skiState.z - gate.z) < 2.2) {
-              gate.hit = true;
-              skiState.gatesPassed += 1;
-              skiState.score += 15;
-              AudioEngine.playUnlockChime();
-              spawnSparkBurst(new THREE.Vector3(SKI_X - SKI_LEN * (1 - gate.t), skiY + SKI_TOP_H * (1 - gate.t) + 1.6, SKI_Z + gate.z), 0xfde047, 16);
-              showToast(`穿过第 ${skiState.gatesPassed} 道旗门！+15分`, 1100);
-            }
-          }
-          const sx = SKI_X - SKI_LEN * (1 - skiState.t);
-          const sy = skiY + SKI_TOP_H * (1 - skiState.t) + 0.35 + skiState.airY + walkCtrl.eyeHeight;
-          const sz = SKI_Z + skiState.z;
-          walkCtrl.pos.set(sx, sy, sz);
-          if (skiState.t >= 1.0) {
-            const totalPts = 20 + skiState.score;
-            addMyRoomScore(totalPts);
-            AudioEngine.playMagicChime();
-            spawnSparkBurst(new THREE.Vector3(SKI_X + 1.5, skiY + 1.8, SKI_Z), 0x38bdf8, 28);
-            showToast(`极光滑降冲线！穿过 ${skiState.gatesPassed}/5 道旗门，共获 +${totalPts} 分！`, 3000);
-            standUpFromStool();
-          }
-        }
         if (nowMs < STATE.iceSpinUntil) {
           walkCtrl.yaw += dt * (Math.PI * 2 / 0.72);
         }
@@ -16400,11 +17293,6 @@
                 camDist = THREE.MathUtils.clamp(STATE.walkCamDist, 3.2, 4.8);
                 lookX = BUMPER_X + bc.x; lookY = bumperY + 1.15; lookZ = BUMPER_Z + bc.z;
               }
-            } else if (STATE.inSkiing) {
-              feetX = walkCtrl.pos.x; feetY = walkCtrl.pos.y - walkCtrl.eyeHeight; feetZ = walkCtrl.pos.z;
-              bodyYaw = Math.PI / 2 - skiState.vz * 0.055;
-              avScale = 1.0;
-              camDist = Math.max(4.8, STATE.walkCamDist);
             } else if (STATE.inCarousel) {
               const hp = new THREE.Vector3(0, 0.15, 0);
               carouselHorses[0].group.localToWorld(hp);
@@ -16460,28 +17348,22 @@
             } else {
               selfAv.root.quaternion.setFromEuler(new THREE.Euler(0, bodyYaw, 0));
             }
-            const lastMag = walkCtrl._lastInputMag || 0;
-            if (STATE.inPirateShip || STATE.inPendulum) {
-              const thrillSwing = STATE.inPendulum ? Math.cos(nowSecG * 0.88) : Math.cos(nowSecG * 1.15);
-              selfAv.bodyPivot.position.y = -0.05;
-              selfAv.leftArm.rotation.set(-1.32 - thrillSwing * 0.24, 0, -0.22);
-              selfAv.rightArm.rotation.set(-1.32 - thrillSwing * 0.24, 0, 0.22);
-            } else if (isSeatedAny) {
-              selfAv.bodyPivot.position.y = -0.06;
-              selfAv.leftArm.rotation.set(-0.35, 0, 0);
-              selfAv.rightArm.rotation.set(-0.35, 0, 0);
-            } else if (lastMag > 0.08) {
-              selfAv.bodyPivot.position.y = Math.abs(Math.sin(walkCtrl.bobPhase)) * 0.08;
-              selfAv.leftArm.rotation.set(Math.sin(walkCtrl.bobPhase) * 0.55, 0, 0);
-              selfAv.rightArm.rotation.set(-Math.sin(walkCtrl.bobPhase) * 0.55, 0, 0);
-            } else {
-              selfAv.bodyPivot.position.y = 0;
-              selfAv.leftArm.rotation.x *= 0.85;
-              selfAv.rightArm.rotation.x *= 0.85;
-              selfAv.leftArm.rotation.z = 0;
-              selfAv.rightArm.rotation.z = 0;
-            }
+            const actualMove = Math.hypot(walkCtrl.pos.x - poseFromX, walkCtrl.pos.z - poseFromZ);
+            const speed = actualMove > 2.5 ? 0 : Math.min(8.5, actualMove / Math.max(dt, 0.01));
+            let motion = speed > 4.8 ? 'run' : speed > 0.26 ? 'walk' : 'idle';
+            if (!walkCtrl.grounded && !isSeatedAny) motion = 'air';
+            if (isSeatedAny) motion = STATE.inPirateShip || STATE.inPendulum || STATE.inCoaster ? 'thrill' : 'seat';
+            if (handheldState.animActive && ['dish', 'bbq', 'milktea'].includes(handheldState.type) && motion === 'idle') motion = 'eat';
+            if (kitchenActive && motion === 'idle') motion = 'cook';
+            if (STATE.frozenUntil > nowMs) motion = 'frozen';
+            if (!wasGrounded && walkCtrl.grounded) selfAv.impact = 0.92;
+            selfAv.impact = Math.max(0, (selfAv.impact || 0) - dt * 4.5);
+            const stirBend = kitchenActive ? Math.max(0, 1 - (nowMs - kitchenActive.stirAt) / 1050) : 0;
+            SnowVillageFestival.poseAvatar(selfAv, {
+              motion, speed, vertical: walkCtrl.velY, impact: selfAv.impact, bend: stirBend
+            }, dt, elapsed);
             selfAv.root.visible = true;
+            selfAv.nameSprite.visible = !STATE.inSkiing;
 
             const pMin = STATE.inFerris ? -1.05 : (STATE.inBumperCar ? -0.82 : -0.78);
             const pMax = STATE.inFerris ? 1.05 : (STATE.inBumperCar ? 0.72 : 0.78);
@@ -16531,15 +17413,25 @@
             tp.mesh.material.opacity = Math.sin(cyc * Math.PI) * 0.3;
           }
         }
-        if (typeof kitchenSteamPuffs !== 'undefined' && !hauntedState.active) {
-          for (let ki = 0; ki < kitchenSteamPuffs.length; ki++) {
-            const kp = kitchenSteamPuffs[ki];
-            const cyc = (elapsed * 0.48 + kp.phase) % 1;
-            kp.mesh.position.y = 1.68 + cyc * 1.6;
-            kp.mesh.position.x = -1.15 + Math.sin(elapsed * 1.8 + kp.phase * 4) * 0.16 * cyc;
-            kp.mesh.scale.setScalar(0.55 + cyc * 1.35);
-            kp.mesh.material.opacity = Math.sin(cyc * Math.PI) * 0.32;
-          }
+        const kitchenNear = !hauntedState.active && Math.hypot(camera.position.x - KITCHEN_X, camera.position.z - KITCHEN_Z) < 38;
+        kitchenHearthGlow.visible = kitchenNear;
+        const heatEnergy = kitchenActive ? 0.53 + kitchenActive.value * 0.74
+          + Math.max(0, 1 - (nowMs - kitchenActive.stirAt) / 1050) * 0.62 : 0.38;
+        kitchenHearthGlow.material.opacity = Math.min(0.68, heatEnergy * (0.40 + Math.sin(elapsed * 9.4) * 0.068));
+        if (kitchenLadle && kitchenNear) {
+          const mixing = kitchenActive ? Math.max(0, 1 - (nowMs - kitchenActive.stirAt) / 1050) : 0;
+          kitchenLadle.mesh.rotation.x = kitchenLadle.x + Math.sin(elapsed * 15) * mixing * 0.21;
+          kitchenLadle.mesh.rotation.y = kitchenLadle.y + Math.cos(elapsed * 15) * mixing * 0.32;
+        }
+        for (const kp of kitchenSteamPuffs) {
+          kp.mesh.visible = kitchenNear;
+          if (!kitchenNear) continue;
+          const cycle = (elapsed * (0.29 + heatEnergy * 0.16) + kp.phase) % 1;
+          kp.mesh.position.set(-1.15 + Math.sin(elapsed * 1.9 + kp.phase * 4) * cycle * 0.33,
+            1.68 + cycle * (1.25 + heatEnergy * 0.53), -0.45 + cycle * 0.22);
+          const radius = 0.21 + cycle * 0.70;
+          kp.mesh.scale.set(radius, radius * 0.71, 1);
+          kp.mesh.material.opacity = Math.sin(cycle * Math.PI) * Math.min(0.42, heatEnergy * 0.29);
         }
         if (typeof carMarqueeBulbs !== 'undefined' && !hauntedState.active) {
           const step = Math.floor(elapsed * 5) % 2;
@@ -16758,25 +17650,36 @@
         }
         if (window._promptEl && nowMs - window._promptLastAt > 110) {
           window._promptLastAt = nowMs;
-          let pTxt = '', pFar = false;
+          let pTxt = '', pFar = false, touchLabel = '';
           if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active && STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar && !STATE.inSkiing) {
             pointerNDC.set(0, 0);
             raycaster.setFromCamera(pointerNDC, camera);
             const pHits = raycaster.intersectObjects(interactables, false);
-            if (pHits.length > 0 && pHits[0].distance < 15.0) {
+            if (pHits.length > 0 && pHits[0].distance < 18.0) {
               const ud = pHits[0].object.userData;
               const info = ud && window._promptLabels[ud.type];
               if (info) {
-                if (pHits[0].distance <= info[1]) { pTxt = `[E / 左键] ${info[0]}`; pFar = false; }
-                else { pTxt = `走近以${info[0]} (${Math.round(pHits[0].distance)}m)`; pFar = true; }
+                const range = festivalInteractRange[ud.type] ?? info[1];
+                if (pHits[0].distance <= range) {
+                  pTxt = `${isTouchDevice ? '' : '[E / 左键] '}${info[0]}`;
+                  if (isTouchDevice) touchLabel = info[0];
+                } else {
+                  pTxt = `走近以${info[0]} (${Math.round(pHits[0].distance)}m)`;
+                  pFar = true;
+                }
               }
             }
           }
           window._promptEl.textContent = pTxt;
           window._promptEl.classList.toggle('show', !!pTxt);
           window._promptEl.classList.toggle('far', pFar);
+          festivalInteractBtn.hidden = !touchLabel;
+          if (touchLabel) festivalInteractBtn.textContent = touchLabel;
         }
 
+        villageDecor.visible = !hauntedState.active;
+        const lyricOpacity = MusicPlayer.playing ? 0.84 : STATE.viewMode === 'orbit' ? 0.43 : 0.12;
+        skyLyricMat.opacity += (lyricOpacity - skyLyricMat.opacity) * 0.055;
         renderer.render(scene, camera);
         } catch (err) {
           if (!_animErrShown) {

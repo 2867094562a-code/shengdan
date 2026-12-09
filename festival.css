@@ -1,0 +1,268 @@
+.festival-dialog {
+  position: fixed;
+  z-index: 220;
+  inset: 0;
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #08121bc0;
+  display: grid;
+  place-items: center;
+}
+.festival-dialog[hidden],
+.festival-dialog [hidden],
+.festival-hud[hidden],
+.ski-touch-controls[hidden] { display: none; }
+.festival-card {
+  box-sizing: border-box;
+  width: min(100%, 650px);
+  max-height: 100%;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border-radius: 20px;
+  border: 1px solid #b89359;
+  background: #172821;
+  color: #fbf2df;
+  box-shadow: 0 16px 65px #0009;
+  padding: clamp(14px, 4vw, 26px);
+}
+#ski-modal .festival-card { background: #17283b; }
+.festival-card header, .festival-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.festival-card header { justify-content: space-between; margin-bottom: 10px; }
+.festival-card h2, .festival-card h3, .festival-card p { margin: 0; }
+.festival-card h2 { font-size: clamp(1.12rem, 4.5vw, 1.55rem); color: #ffe2a5; }
+.festival-card h3 { font-size: .96rem; color: #ffe2a5; }
+.festival-card p { font-size: .86rem; line-height: 1.55; color: #dddccb; overflow-wrap: anywhere; }
+.festival-card button, .ski-touch-controls button, #festival-touch-interact, #ski-touch-exit {
+  min-height: 44px;
+  padding: 7px 13px;
+  border: 1px solid #a68d67;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  font-size: .83rem;
+  color: #fff2d1;
+  background: #ffffff0d;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.festival-card button:hover, .festival-card button:focus-visible,
+.ski-touch-controls button:focus-visible, #festival-touch-interact:focus-visible {
+  outline: 2px solid #ffe2a5;
+  outline-offset: 2px;
+}
+.festival-card button.festival-primary { background: #f5ce81; color: #302016; border-color: #f5ce81; }
+.festival-card button:disabled { opacity: .6; cursor: default; }
+.festival-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 12px 0;
+}
+.festival-menu-item {
+  min-width: 0;
+  border: 1px solid #fff2d130;
+  border-radius: 12px;
+  background: #0a171459;
+  padding: 11px;
+}
+.festival-menu-item p { margin: 4px 0 9px; }
+.festival-menu-item button { flex: 1; }
+.kitchen-recipe-head { gap: 9px; }
+.kitchen-dish-preview {
+  display: inline-block;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 3px solid #e8c699;
+  border-top: 4px solid #fff0ce;
+  border-radius: 32% 32% 49% 49%;
+  background: var(--dish, #bc633f);
+  box-shadow: inset 0 2px 0 #fff2cf44, 0 3px 0 #0f1f1b;
+}
+.kitchen-dish-preview[data-kind="pie"] {
+  height: 16px;
+  border-radius: 65% 42% 12% 12%;
+  background: linear-gradient(25deg, var(--dish) 0 45%, #eba96b 46% 56%, var(--dish) 57%);
+}
+.kitchen-dish-preview[data-kind="cup"] {
+  height: 22px;
+  border-radius: 20% 20% 42% 42%;
+}
+#kitchen-heat { margin-top: 12px; }
+#kitchen-heat-instructions { margin-top: 5px; }
+.festival-heat-track {
+  position: relative;
+  height: 14px;
+  margin: 10px 0 8px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #377395, #70b291 58%, #dc9051 82%, #bb4758);
+  border-radius: 8px;
+}
+.festival-heat-zone {
+  position: absolute;
+  top: 0; bottom: 0;
+  border: 2px solid #fff5cd;
+  box-sizing: border-box;
+  background: #fff6cb54;
+}
+.festival-heat-needle { position: absolute; width: 4px; height: 100%; background: #131923; }
+#kitchen-message { min-height: 1.55em; color: #ffe2a5; margin-top: 7px; }
+#kitchen-order { margin-top: 7px; }
+.festival-hud {
+  position: fixed;
+  z-index: 62;
+  top: max(76px, calc(60px + env(safe-area-inset-top)));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  box-sizing: border-box;
+  color: #f4fbff;
+  background: #101f33e8;
+  border: 1px solid #99d5ef88;
+  border-radius: 13px;
+  text-align: center;
+  font-weight: 700;
+  font-size: .83rem;
+  pointer-events: none;
+}
+#ski-detail { display: block; margin-top: 2px; color: #b9e8f4; font-size: .73rem; }
+#ski-speed-effects {
+  position: fixed;
+  z-index: 19;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s ease;
+  background:
+    linear-gradient(151deg, transparent 3%, #b4e9ff50 3.15%, transparent 3.32%, transparent 12%, #d5f3ff3d 12.17%, transparent 12.32%) left top / 32% 31% no-repeat,
+    linear-gradient(25deg, transparent 8%, #b4e9ff3d 8.17%, transparent 8.35%, transparent 26%, #d5f3ff36 26.17%, transparent 26.32%) right top / 26% 31% no-repeat,
+    radial-gradient(ellipse at center, transparent 48%, #a1e4ff24 80%, #83dbff4d 100%);
+}
+#ski-speed-effects.fast { opacity: 1; }
+#ski-trick-feedback:not([hidden]) {
+  position: fixed;
+  z-index: 65;
+  margin: 0;
+  top: max(132px, calc(114px + env(safe-area-inset-top)));
+  left: 50%;
+  max-width: calc(100vw - 28px);
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  border-radius: 12px;
+  background: #103952e8;
+  color: #f0feff;
+  border: 1px solid #b7f2ef88;
+  font-weight: bold;
+  font-size: clamp(12px, 3.5vw, 16px);
+  text-align: center;
+  pointer-events: none;
+}
+#ski-trick-feedback[data-tone="land"] { background: #1a423ce8; color: #d9fbd6; }
+#ski-trick-feedback[data-tone="miss"] { background: #682f3cea; color: #ffe0d8; }
+.ski-touch-controls {
+  display: none;
+  position: fixed;
+  z-index: 76;
+  box-sizing: border-box;
+  bottom: max(68px, calc(58px + env(safe-area-inset-bottom)));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.ski-touch-controls > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.ski-touch-controls button, #festival-touch-interact, #ski-touch-exit { pointer-events: auto; background: #17283bed; }
+.ski-touch-controls button { min-width: 49px; min-height: 49px; touch-action: none; }
+.ski-touch-controls button[aria-pressed="true"] { color: #0d2534; background: #b0e5f5; }
+#festival-touch-interact {
+  display: none;
+  position: fixed;
+  z-index: 74;
+  bottom: max(168px, calc(150px + env(safe-area-inset-bottom)));
+  right: max(16px, env(safe-area-inset-right));
+  max-width: min(60vw, 250px);
+}
+body.walk-mode #audio-welcome,
+body.skiing #audio-welcome,
+body.festival-panel #audio-welcome,
+body.hud-hidden #festival-touch-interact,
+body.hud-hidden .festival-hud,
+body.hud-hidden .ski-touch-controls { visibility: hidden; }
+.minimap-wrap.open {
+  box-sizing: border-box;
+  max-height: min(72dvh, 550px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.minimap-tp-grid button { min-height: 34px; }
+body.skiing .mobile-walk-controls,
+body.skiing .free-ctrl,
+body.skiing .walk-hint-pill,
+body.skiing #stand-up-btn,
+body.skiing .bottom-dock,
+body.skiing .mini-player,
+body.skiing .chat-panel,
+body.skiing #walk-cam-btn,
+body.skiing #photo-snap-btn,
+body.skiing #interact-prompt,
+body.skiing #festival-touch-interact,
+body.skiing #handheld-hud { display: none !important; }
+.festival-touch-label { display: none; }
+#ski-touch-exit { display: none; }
+body.skiing:not(.hud-hidden) #ski-touch-exit {
+  display: block;
+  position: fixed;
+  z-index: 77;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+@media (pointer: coarse) {
+  .festival-key-label { display: none; }
+  .festival-touch-label { display: inline; }
+  body.skiing .ski-touch-controls:not([hidden]) { display: flex; }
+  body.walk-mode #festival-touch-interact:not([hidden]) { display: block; }
+  .minimap-tp-grid button { min-height: 44px; }
+  body.skiing #ride-view-btn { bottom: max(134px, calc(122px + env(safe-area-inset-bottom))); }
+  body.skiing:not(.hud-hidden) #ski-touch-exit {
+    bottom: max(132px, calc(120px + env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 480px) {
+  .ski-touch-controls { gap: 5px; }
+  .ski-touch-controls > div { gap: 4px; }
+  .ski-touch-controls button { min-width: 44px; min-height: 46px; padding-inline: 8px; }
+  .festival-grid { grid-template-columns: minmax(0, 1fr); }
+  #ski-modal .festival-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .minimap-wrap.open {
+    width: auto;
+    max-width: 380px;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    margin-inline: auto;
+  }
+}
+@media (max-height: 475px) and (pointer: coarse) {
+  .festival-hud { top: max(47px, env(safe-area-inset-top)); }
+  #ski-trick-feedback:not([hidden]) { top: max(96px, calc(84px + env(safe-area-inset-top))); }
+  .ski-touch-controls { bottom: max(54px, calc(44px + env(safe-area-inset-bottom))); }
+  body.skiing:not(.hud-hidden) #ski-touch-exit { bottom: max(108px, calc(96px + env(safe-area-inset-bottom))); }
+  #festival-touch-interact { bottom: max(118px, env(safe-area-inset-bottom)); }
+  .festival-card { padding: 10px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ski-speed-effects { display: none; }
+}

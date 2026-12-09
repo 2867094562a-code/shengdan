@@ -2785,6 +2785,17 @@
     </div>
   </div>
 
+  <div class="village-modal-backdrop" id="kitchen-modal" role="dialog" aria-modal="true">
+    <div class="village-modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <h3 style="margin:0;font-size:16px;color:#fde68a;">圣诞暖冬厨房 · 采摘烹饪灶台</h3>
+        <button class="chip-btn" id="kitchen-close-btn" type="button" style="padding:4px 10px;font-size:11px;">关闭</button>
+      </div>
+      <div id="kitchen-pantry-bar" style="margin-top:8px;font-size:12px;color:#86efac;line-height:1.45;">菜篮子：暂无采摘食材（可先去温室采摘，或用厨房免费基础香料试煮）</div>
+      <div class="vm-grid-2" id="kitchen-recipe-list" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
   <div class="village-modal-backdrop" id="vending-modal" role="dialog" aria-modal="true">
     <div class="village-modal-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
@@ -3585,6 +3596,7 @@
         inPendulum: false,
         inBumperCar: false,
         bumperCarIdx: 0,
+        inSkiing: false,
         iceVx: 0,
         iceVz: 0,
         iceSpinUntil: 0,
@@ -4918,6 +4930,8 @@
       const STORE_X = 40.0, STORE_Z = 8.0;
       const PIRATE_X = 48.0, PIRATE_Z = 74.0;
       const PENDULUM_X = -18.0, PENDULUM_Z = -72.0;
+      const KITCHEN_X = -30.0, KITCHEN_Z = 76.0;
+      const SKI_X = -74.0, SKI_Z = 4.0;
       const TARGET_X = 18.0;
       const TARGET_Z = 18.0;
       const CABIN_X = -22.0;
@@ -8246,13 +8260,21 @@
       const bpTex = new THREE.CanvasTexture(bpCanvas); bpTex.wrapS = bpTex.wrapT = THREE.RepeatWrapping; bpTex.repeat.set(5, 4);
       const bpFloor = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W, 0.32, BUMP_D), new THREE.MeshStandardMaterial({ map: bpTex, roughness: 0.22, metalness: 0.55 }));
       bpFloor.position.y = 0.16;
-      const bpRoof = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W + 0.8, 0.32, BUMP_D + 0.8), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: 0x312e81, emissiveIntensity: 0.42, roughness: 0.4 }));
-      bpRoof.position.y = 4.95;
-      bumperGroup.add(bpFloor, bpRoof);
-      // 6 glowing pillars + padded perimeter rails (leaving South entrance gap 4.8m wide!)
+      // High open-air neon truss canopy (7.2m clearance so 3rd-person camera is NEVER blocked by ceiling!)
+      const bpTrussMat = new THREE.MeshStandardMaterial({ color: 0x312e81, emissive: 0x4338ca, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.5 });
+      [[-BUMP_D / 2], [BUMP_D / 2]].forEach(([rz]) => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(BUMP_W + 0.6, 0.28, 0.32), bpTrussMat);
+        beam.position.set(0, 7.2, rz); bumperGroup.add(beam);
+      });
+      [[-BUMP_W / 2], [0], [BUMP_W / 2]].forEach(([rx]) => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, BUMP_D + 0.6), bpTrussMat);
+        beam.position.set(rx, 7.2, 0); bumperGroup.add(beam);
+      });
+      bumperGroup.add(bpFloor);
+      // 7 tall glowing corner/side pillars + padded perimeter rails (leaving South entrance gap 5.2m wide!)
       [[-BUMP_W / 2, -BUMP_D / 2], [0, -BUMP_D / 2], [BUMP_W / 2, -BUMP_D / 2], [-BUMP_W / 2, BUMP_D / 2], [BUMP_W / 2, BUMP_D / 2], [-BUMP_W / 2, 0], [BUMP_W / 2, 0]].forEach(([px, pz]) => {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.8, 8), fwGoldMat);
-        col.position.set(px, 2.5, pz);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 7.05, 8), fwGoldMat);
+        col.position.set(px, 3.62, pz);
         bumperGroup.add(col);
       });
       const bpSideSeg = (BUMP_W - 5.2) * 0.5;
@@ -8269,7 +8291,7 @@
         addBoxCollider(BUMPER_X + rx, BUMPER_Z + rz, rw + 0.15, rd + 0.15);
       });
       const bpSign = createMountedSign('霓虹碰碰车大赛场', '点击碰碰车驾驶 · 30x22米自由碰撞', 5.2, 1.0, 'back');
-      bpSign.position.set(0, 4.45, BUMP_D / 2 + 0.48);
+      bpSign.position.set(0, 6.55, BUMP_D / 2 + 0.48);
       bumperGroup.add(bpSign);
 
       const bumperCars = [];
@@ -8384,12 +8406,13 @@
       const sideTrayL = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.84), beamMat);
       sideTrayL.position.set(-1.82, 1.18, -1.45);
       const sideTrayR = sideTrayL.clone(); sideTrayR.position.x = 1.82;
+      // 4 spice jars seated solidly on the BBQ picnic table runner (y=1.01 surface -> never floating!)
       const spiceCols = [0xdc2626, 0xeab308, 0xf8fafc, 0x78350f];
       spiceCols.forEach((sc, si) => {
-        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 8), new THREE.MeshStandardMaterial({ color: sc, roughness: 0.3 }));
-        jar.position.set(-1.95 + (si % 2) * 0.22, 1.29, -1.6 + Math.floor(si / 2) * 0.24);
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.03, 8), chromeMat);
-        cap.position.set(jar.position.x, 1.38, jar.position.z);
+        const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.15, 8), new THREE.MeshStandardMaterial({ color: sc, roughness: 0.3 }));
+        jar.position.set(-0.24 + si * 0.16, 1.10, 1.45);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 8), chromeMat);
+        cap.position.set(jar.position.x, 1.19, jar.position.z);
         bbqGroup.add(jar, cap);
       });
       // Charcoal glowing bed + 3D irregular glowing embers
@@ -9412,6 +9435,123 @@
           localStorage.setItem('xmas3d_farm_plots', JSON.stringify(farmPlots.map((p) => ({ stage: p.stage, cropIdx: p.cropIdx }))));
         } catch (_) {}
       }
+
+      // Farm Pantry Inventory (tracks harvested fruits & vegetables for the Christmas Kitchen!)
+      let farmPantry = {};
+      try { farmPantry = JSON.parse(localStorage.getItem('xmas3d_farm_pantry') || '{}') || {}; } catch (_) { farmPantry = {}; }
+      function addFarmPantry(cropName, qty) {
+        farmPantry[cropName] = (farmPantry[cropName] || 0) + (qty || 1);
+        try { localStorage.setItem('xmas3d_farm_pantry', JSON.stringify(farmPantry)); } catch (_) {}
+      }
+      function saveFarmPantry() {
+        try { localStorage.setItem('xmas3d_farm_pantry', JSON.stringify(farmPantry)); } catch (_) {}
+      }
+
+      // --- F2. CHRISTMAS OUTDOOR KITCHEN / COOKING HEARTH (-30, 76, 18.1m East of Greenhouse) ---
+      const kitchenY = getSnowHeight(KITCHEN_X, KITCHEN_Z);
+      const kitchenGroup = new THREE.Group();
+      kitchenGroup.position.set(KITCHEN_X, kitchenY, KITCHEN_Z);
+      scene.add(kitchenGroup);
+      loadGlbIntoGroup('models/cooking_hearth.glb', kitchenGroup);
+      const kitchenSteamPuffs = [];
+      const kSteamGeo = new THREE.SphereGeometry(0.16, 7, 5);
+      for (let ks = 0; ks < 6; ks++) {
+        const ksm = new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.30, depthWrite: false });
+        const kp = new THREE.Mesh(kSteamGeo, ksm);
+        kp.position.set(-1.15, 1.7 + ks * 0.25, -0.45);
+        kitchenGroup.add(kp);
+        kitchenSteamPuffs.push({ mesh: kp, phase: ks * 0.95 });
+      }
+      const kitchenSign = createGroundedSign('圣诞暖冬厨房', '用菜园采摘的果蔬煮热汤与甜点', 3.9, 0.84, 2.45);
+      kitchenSign.position.set(0, 0, -2.9);
+      const kitchenHit = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.4, 3.2), new THREE.MeshBasicMaterial({ visible: false }));
+      kitchenHit.position.set(0, 1.2, 0); kitchenHit.userData = { type: 'cooking_kitchen' };
+      kitchenGroup.add(kitchenSign, kitchenHit);
+      interactables.push(kitchenHit);
+      addBoxCollider(KITCHEN_X, KITCHEN_Z - 0.55, 4.5, 1.5, { exact: true });
+
+      // --- F3. ALPINE DOWNHILL SKI RESORT (-74, 4 finish base -> -108, 4 summit at +17.5m!) ---
+      const skiY = getSnowHeight(SKI_X, SKI_Z);
+      const skiGroup = new THREE.Group();
+      skiGroup.position.set(SKI_X, skiY, SKI_Z);
+      scene.add(skiGroup);
+      const SKI_LEN = 34.0, SKI_TOP_H = 17.5, SKI_W = 13.0;
+      const skiSlopeAngle = Math.atan2(SKI_TOP_H, SKI_LEN);
+      const skiHypot = Math.hypot(SKI_LEN, SKI_TOP_H);
+      const skiSnowMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.52, metalness: 0.08 });
+      const skiTrackMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.32, metalness: 0.14 });
+      const skiRun = new THREE.Mesh(new THREE.BoxGeometry(skiHypot, 0.55, SKI_W), skiTrackMat);
+      skiRun.position.set(-SKI_LEN * 0.5, SKI_TOP_H * 0.5, 0);
+      skiRun.rotation.z = -skiSlopeAngle;
+      skiGroup.add(skiRun);
+      const skiPeak = new THREE.Mesh(new THREE.ConeGeometry(16.5, SKI_TOP_H + 1.2, 9), skiSnowMat);
+      skiPeak.position.set(-SKI_LEN - 2.0, (SKI_TOP_H + 1.2) * 0.5 - 0.8, 0);
+      const skiPeakMid = new THREE.Mesh(new THREE.ConeGeometry(13.0, SKI_TOP_H * 0.62, 8), skiSnowMat);
+      skiPeakMid.position.set(-SKI_LEN * 0.55, SKI_TOP_H * 0.28, -5.2);
+      const skiPeakMidR = skiPeakMid.clone(); skiPeakMidR.position.z = 5.2;
+      const summitPlat = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 7.2, 1.2, 12), skiSnowMat);
+      summitPlat.position.set(-SKI_LEN, SKI_TOP_H - 0.45, 0);
+      skiGroup.add(skiPeak, skiPeakMid, skiPeakMidR, summitPlat);
+      [-SKI_W * 0.48, SKI_W * 0.48].forEach((bz) => {
+        const berm = new THREE.Mesh(new THREE.BoxGeometry(skiHypot, 0.85, 0.9), skiSnowMat);
+        berm.position.set(-SKI_LEN * 0.5, SKI_TOP_H * 0.5 + 0.35, bz);
+        berm.rotation.z = -skiSlopeAngle;
+        skiGroup.add(berm);
+      });
+      const skiSlalomGates = [];
+      for (let g = 0; g < 5; g++) {
+        const t = 0.16 + g * 0.165;
+        const gx = -SKI_LEN * (1 - t);
+        const gy = SKI_TOP_H * (1 - t) + 0.25;
+        const gz = (g % 2 === 0 ? -1 : 1) * 2.4;
+        const gCol = g % 2 === 0 ? 0xf43f5e : 0x38bdf8;
+        const gMat = new THREE.MeshStandardMaterial({ color: gCol, emissive: gCol, emissiveIntensity: 0.85, roughness: 0.25 });
+        [-1.7, 1.7].forEach((off) => {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6), gMat);
+          p.position.set(gx, gy + 1.1, gz + off);
+          skiGroup.add(p);
+        });
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 3.5), gMat);
+        bar.position.set(gx, gy + 2.15, gz);
+        skiGroup.add(bar);
+        skiSlalomGates.push({ t, z: gz, hit: false });
+      }
+      const skiJump = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 4.4), skiSnowMat);
+      skiJump.position.set(-SKI_LEN * 0.45, SKI_TOP_H * 0.45 + 0.3, 0);
+      skiJump.rotation.z = -skiSlopeAngle + 0.24;
+      skiGroup.add(skiJump);
+      loadGlbIntoGroup('models/ski_lodge_gate.glb', skiGroup, { pos: [-SKI_LEN + 1.2, SKI_TOP_H, 0], rot: [0, Math.PI / 2, 0] });
+      loadGlbIntoGroup('models/ski_lodge_gate.glb', skiGroup, { pos: [1.5, 0, 0], rot: [0, Math.PI / 2, 0], scale: 0.92 });
+      const skiSign = createGroundedSign('极光雪山高山滑雪场', '点击传送山顶滑下 · A/D 回转过门得分', 4.4, 0.88, 2.45);
+      skiSign.position.set(4.8, 0, 4.4);
+      const skiHit = new THREE.Mesh(new THREE.BoxGeometry(6.5, 4.5, 8.5), new THREE.MeshBasicMaterial({ visible: false }));
+      skiHit.position.set(2.2, 2.2, 0); skiHit.userData = { type: 'ski_resort' };
+      skiGroup.add(skiSign, skiHit);
+      interactables.push(skiHit);
+      const skiState = { t: 0, z: 0, vz: 0, speed: 0, score: 0, gatesPassed: 0, airY: 0, airVel: 0 };
+
+      // --- F4. FESTIVE CHRISTMAS PERIMETER DECOR CLUSTERS (verified clear of all paths & rides!) ---
+      const xmasDecorSpots = [
+        [CABIN_X + 8.4, CABIN_Z + 5.2, 0.4],
+        [HOTSPRING_X + 6.4, HOTSPRING_Z + 4.8, -0.5],
+        [PAVILION_X + 5.8, PAVILION_Z + 4.2, 0.8],
+        [BBQ_X + 4.8, BBQ_Z + 3.2, -0.3],
+        [FARM_X - 7.6, FARM_Z + 4.8, 0.2],
+        [KITCHEN_X + 4.2, KITCHEN_Z + 2.8, -0.6],
+        [SKI_X + 4.6, SKI_Z - 5.2, 1.2],
+        [RINK_X + 12.2, RINK_Z + 8.6, -0.8],
+        [BUMPER_X + 16.8, BUMPER_Z + 12.4, 0.5],
+        [MARKET_X + 6.2, MARKET_Z + 6.8, -0.4],
+        [FERRIS_X - 9.2, FERRIS_Z + 8.4, 0.9],
+        [CAROUSEL_X + 8.6, CAROUSEL_Z + 7.2, -1.1]
+      ];
+      xmasDecorSpots.forEach(([dx, dz, dry]) => {
+        const dg = new THREE.Group();
+        dg.position.set(dx, getSnowHeight(dx, dz), dz);
+        dg.rotation.y = dry;
+        scene.add(dg);
+        loadGlbIntoGroup('models/xmas_decor_cluster.glb', dg);
+      });
 
       // ============================================================
       // 15G. STAGE 4: GRAND GOTHIC HAUNTED MANSION (3 RANDOM 20-MIN SCENARIOS!)
@@ -11695,6 +11835,7 @@
         } else if (STATE.nearStoolIdx >= 0) {
           const idx = STATE.nearStoolIdx;
           const s = stools[idx];
+          if (!s || s.isBenchSeat || s.isTeaCushion) return;
           if (s.group.parent !== scene) scene.add(s.group);
           STATE.carriedStoolIdx = idx;
           carryStoolBtn.classList.add('carrying');
@@ -11738,7 +11879,7 @@
       }
 
       function standUpFromStool() {
-        if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar) return;
+        if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar && !STATE.inSkiing) return;
         if (STATE.inFerris) {
           walkCtrl.pos.set(FERRIS_X - 5.8, getSnowHeight(FERRIS_X - 5.8, FERRIS_Z + 4.5) + walkCtrl.eyeHeight, FERRIS_Z + 4.5);
         }
@@ -11760,6 +11901,9 @@
         if (STATE.inBumperCar) {
           walkCtrl.pos.set(BUMPER_X, getSnowHeight(BUMPER_X, BUMPER_Z + BUMP_D / 2 + 2.2) + walkCtrl.eyeHeight, BUMPER_Z + BUMP_D / 2 + 2.2);
         }
+        if (STATE.inSkiing) {
+          walkCtrl.pos.set(SKI_X + 4.5, getSnowHeight(SKI_X + 4.5, SKI_Z) + walkCtrl.eyeHeight, SKI_Z);
+        }
         if (STATE.inHotSpring) {
           walkCtrl.pos.set(HOTSPRING_X + 4.8, getSnowHeight(HOTSPRING_X + 4.8, HOTSPRING_Z + 2.2) + walkCtrl.eyeHeight, HOTSPRING_Z + 2.2);
           warmVignette.classList.remove('active');
@@ -11777,6 +11921,7 @@
         STATE.inPirateShip = false;
         STATE.inPendulum = false;
         STATE.inBumperCar = false;
+        STATE.inSkiing = false;
         if (localFerrisAvatar) localFerrisAvatar.root.visible = false;
         standUpText.textContent = '起身继续漫步';
         standUpBtn.classList.remove('show');
@@ -12545,14 +12690,40 @@
             } else {
               const ct = CROP_TYPES[fp.cropIdx];
               markCropUnlocked(fp.cropIdx);
+              addFarmPantry(ct.name, 1);
               fp.stage = 0;
               rebuildFarmPlotVisual(fp);
               saveFarmState();
               AudioEngine.playUnlockChime();
               spawnSparkBurst(wp, ct.col, 24);
               addMyRoomScore(ct.pts);
-              showToast(`大丰收！收获了【${ct.name}】（+${ct.pts}分，可继续播种）！`, 2100);
+              showToast(`大丰收！收获了【${ct.name}】（+${ct.pts}分，已收入暖冬厨房菜篮子）！`, 2200);
             }
+            return;
+          }
+          if (ud.type === 'cooking_kitchen') {
+            if (STATE.viewMode === 'walk' && Math.hypot(KITCHEN_X - walkCtrl.pos.x, KITCHEN_Z - walkCtrl.pos.z) > 8.5) {
+              showToast('请走近圣诞暖冬厨房灶台再开始烹饪！', 1600); return;
+            }
+            openKitchenModal();
+            return;
+          }
+          if (ud.type === 'ski_resort') {
+            if (STATE.viewMode === 'walk' && Math.hypot((SKI_X + 2.2) - walkCtrl.pos.x, SKI_Z - walkCtrl.pos.z) > 16.0) {
+              showToast('请走近极光雪山滑雪场入口再登顶滑雪！', 1600); return;
+            }
+            if (STATE.viewMode !== 'walk') setViewMode('walk');
+            standUpFromStool();
+            STATE.inSkiing = true;
+            skiState.t = 0.02; skiState.z = 0; skiState.vz = 0; skiState.speed = 0.09;
+            skiState.score = 0; skiState.gatesPassed = 0; skiState.airY = 0; skiState.airVel = 0;
+            skiSlalomGates.forEach((g) => { g.hit = false; });
+            walkCtrl.yaw = -Math.PI / 2;
+            walkCtrl.pitch = -0.22;
+            standUpText.textContent = '结束滑雪返回雪道口';
+            standUpBtn.classList.add('show');
+            AudioEngine.playMagicChime();
+            showToast('已传送至山顶出发门！A/D 或摇杆左右回转过发光旗门，W 俯冲加速！', 2800);
             return;
           }
           if (ud.type === 'bumper_car') {
@@ -12863,6 +13034,62 @@
       }
       document.getElementById('milktea-close-btn').addEventListener('click', closeMilkTeaModal);
       milkteaModal.addEventListener('click', (e) => { if (e.target === milkteaModal) closeMilkTeaModal(); });
+
+      // --- Christmas Outdoor Kitchen Cooking Modal (Linked to Greenhouse Pantry) ---
+      const KITCHEN_RECIPES = [
+        { id: 'tomato_stew', name: '圣诞番茄罗宋暖汤', ing: ['圣诞樱桃番茄', '胡萝卜', '白洋葱'], desc: '酸甜浓郁的圣诞热汤，端在手里暖胃（5口喝完）', actionText: '喝一口热汤', itemType: 'mulled_wine' },
+        { id: 'pumpkin_soup', name: '金黄南瓜奶油浓汤', ing: ['黄金南瓜', '甜玉米', '白蘑菇'], desc: '绵密丝滑的奶香南瓜浓汤，撒上肉豆蔻（5口喝完）', actionText: '喝一口浓汤', itemType: 'caramel_latte' },
+        { id: 'berry_pie', name: '焦糖草莓圣诞派', ing: ['雪地草莓', '圣诞红苹果', '甜樱桃'], desc: '刚出炉的酥皮鲜果圣诞派（5口吃完）', actionText: '咬一口甜派', itemType: 'taro_boba' },
+        { id: 'blueberry_cake', name: '蓝莓蜂蜜暖冬松饼', ing: ['极光蓝莓', '树莓', '水蜜桃'], desc: '松软果香松饼淋上温热蜂蜜（5口吃完）', actionText: '尝一口松饼', itemType: 'matcha_cream' },
+        { id: 'spiced_cider', name: '炭烤红薯香料热饮', ing: ['烤红薯', '冰糖雪梨', '圣诞红橙'], desc: '果木炭香交织肉桂柑橘热饮（5口喝完）', actionText: '喝一口热饮', itemType: 'hot_cocoa' },
+        { id: 'veggie_pot', name: '暖冬田园蔬菜炖锅', ing: ['大白菜', '西兰花', '白萝卜', '小青菜'], desc: '慢火煨煮的温室鲜蔬暖冬锅（5口吃完）', actionText: '品尝炖菜', itemType: 'matcha_cream' }
+      ];
+      const kitchenModal = document.getElementById('kitchen-modal');
+      function closeKitchenModal() { if (kitchenModal) kitchenModal.classList.remove('open'); }
+      function openKitchenModal() {
+        releaseControlsForModal();
+        const pantryEntries = Object.entries(farmPantry).filter(([, qty]) => qty > 0);
+        const barEl = document.getElementById('kitchen-pantry-bar');
+        if (barEl) {
+          barEl.textContent = pantryEntries.length
+            ? '菜篮子库存：' + pantryEntries.map(([n, q]) => `${n} x${q}`).join('、')
+            : '菜篮子：暂无采摘食材（可去西侧温室采摘获得鲜采高分加成，也可直接用免费基础香料烹制）';
+        }
+        const listEl = document.getElementById('kitchen-recipe-list');
+        if (listEl) {
+          listEl.innerHTML = '';
+          KITCHEN_RECIPES.forEach((r) => {
+            const matched = r.ing.find((name) => (farmPantry[name] || 0) > 0) || (pantryEntries.length ? pantryEntries[0][0] : null);
+            const hasFresh = !!matched;
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'vm-item-btn';
+            const badge = hasFresh ? `鲜采加成 +35分（消耗 ${matched} x1）` : '免费基础香料 +15分';
+            b.innerHTML = `<div style="font-weight:700;font-size:13px;color:#fde68a;">${r.name}</div><div style="font-size:11px;color:${hasFresh ? '#86efac' : '#94a3b8'};margin:2px 0;">${badge}</div><div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${r.desc}</div>`;
+            b.addEventListener('click', () => {
+              let pts = 15;
+              let msg = `用厨房基础香料煮好了【${r.name}】（+15分）！`;
+              if (matched && (farmPantry[matched] || 0) > 0) {
+                farmPantry[matched] -= 1;
+                if (farmPantry[matched] <= 0) delete farmPantry[matched];
+                saveFarmPantry();
+                pts = 35;
+                msg = `用自种【${matched}】现煮了【${r.name}】（鲜采 +35分）！左键即可品尝！`;
+              }
+              closeKitchenModal();
+              addMyRoomScore(pts);
+              AudioEngine.playMagicChime();
+              spawnSparkBurst(new THREE.Vector3(KITCHEN_X - 1.15, kitchenY + 1.85, KITCHEN_Z - 0.45), 0xfbbf24, 22);
+              equipHandheldItem('milktea', r.itemType, { label: r.name, maxUses: 5, actionText: r.actionText });
+              showToast(msg, 2600);
+            });
+            listEl.appendChild(b);
+          });
+        }
+        if (kitchenModal) kitchenModal.classList.add('open');
+      }
+      const kitchenCloseBtn = document.getElementById('kitchen-close-btn');
+      if (kitchenCloseBtn) kitchenCloseBtn.addEventListener('click', closeKitchenModal);
+      if (kitchenModal) kitchenModal.addEventListener('click', (e) => { if (e.target === kitchenModal) closeKitchenModal(); });
 
       // --- 24H Vending Machine Points Shop Modal + 3D Spiral Drop Animation ---
       const vendingModal = document.getElementById('vending-modal');
@@ -14891,7 +15118,7 @@
             standUpFromStool();
           }
           const onIceRinkNow = !hauntedState.active && (Math.abs(walkCtrl.pos.x - RINK_X) < (RINK_W * 0.5 - 0.35) && Math.abs(walkCtrl.pos.z - RINK_Z) < (RINK_D * 0.5 - 0.35));
-          if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar) {
+          if (STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar && !STATE.inSkiing) {
             const wantSprint = !!(walkCtrl.keys['ShiftLeft'] || walkCtrl.keys['ShiftRight'] || (!hauntedState.active && inputMag > 0.92));
             let sprinting = wantSprint;
             if (hauntedState.active) {
@@ -15083,6 +15310,7 @@
             let bestIdx = -1, bestDist = 3.6;
             const tmpWp = new THREE.Vector3();
             for (let i = 0; i < stools.length; i++) {
+              if (stools[i].isBenchSeat || stools[i].isTeaCushion) continue;
               stools[i].group.getWorldPosition(tmpWp);
               const d = Math.hypot(tmpWp.x - walkCtrl.pos.x, tmpWp.z - walkCtrl.pos.z);
               if (d < bestDist) { bestDist = d; bestIdx = i; }
@@ -15976,6 +16204,56 @@
             walkCtrl.pos.set(BUMPER_X + bc.x, bumperY + 1.55, BUMPER_Z + bc.z);
           }
         });
+        // ---- ALPINE DOWNHILL SKI RESORT PHYSICS ----
+        if (STATE.inSkiing && STATE.viewMode === 'walk') {
+          let steer = 0, tuck = 0;
+          if (walkCtrl.keys['KeyA'] || walkCtrl.keys['ArrowLeft']) steer -= 1;
+          if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) steer += 1;
+          if (walkCtrl.keys['KeyW'] || walkCtrl.keys['ArrowUp']) tuck += 1;
+          if (walkCtrl.keys['KeyS'] || walkCtrl.keys['ArrowDown']) tuck -= 1;
+          steer += walkCtrl.joyX;
+          tuck -= walkCtrl.joyY;
+          const targetSpd = THREE.MathUtils.clamp(0.145 + tuck * 0.065 + skiState.t * 0.055, 0.075, 0.24);
+          skiState.speed += (targetSpd - skiState.speed) * Math.min(1, dt * 3.5);
+          skiState.t += skiState.speed * dt;
+          skiState.vz += (steer * 7.2 - skiState.vz) * Math.min(1, dt * 6.0);
+          skiState.z = THREE.MathUtils.clamp(skiState.z + skiState.vz * dt, -(SKI_W * 0.42), SKI_W * 0.42);
+          if (skiState.airY === 0 && skiState.t > 0.51 && skiState.t < 0.57 && Math.abs(skiState.z) < 2.35) {
+            skiState.airVel = 6.2;
+            skiState.score += 20;
+            AudioEngine.playMagicChime();
+            spawnSparkBurst(new THREE.Vector3(SKI_X - SKI_LEN * (1 - skiState.t), skiY + SKI_TOP_H * (1 - skiState.t) + 1.2, SKI_Z + skiState.z), 0x38bdf8, 18);
+            showToast('腾空飞跃跳台！滞空奖励 +20分！', 1400);
+          }
+          if (skiState.airY > 0 || skiState.airVel > 0) {
+            skiState.airVel -= 14.5 * dt;
+            skiState.airY += skiState.airVel * dt;
+            if (skiState.airY <= 0) { skiState.airY = 0; skiState.airVel = 0; }
+          }
+          for (let g = 0; g < skiSlalomGates.length; g++) {
+            const gate = skiSlalomGates[g];
+            if (!gate.hit && Math.abs(skiState.t - gate.t) < 0.038 && Math.abs(skiState.z - gate.z) < 2.2) {
+              gate.hit = true;
+              skiState.gatesPassed += 1;
+              skiState.score += 15;
+              AudioEngine.playUnlockChime();
+              spawnSparkBurst(new THREE.Vector3(SKI_X - SKI_LEN * (1 - gate.t), skiY + SKI_TOP_H * (1 - gate.t) + 1.6, SKI_Z + gate.z), 0xfde047, 16);
+              showToast(`穿过第 ${skiState.gatesPassed} 道旗门！+15分`, 1100);
+            }
+          }
+          const sx = SKI_X - SKI_LEN * (1 - skiState.t);
+          const sy = skiY + SKI_TOP_H * (1 - skiState.t) + 0.35 + skiState.airY + walkCtrl.eyeHeight;
+          const sz = SKI_Z + skiState.z;
+          walkCtrl.pos.set(sx, sy, sz);
+          if (skiState.t >= 1.0) {
+            const totalPts = 20 + skiState.score;
+            addMyRoomScore(totalPts);
+            AudioEngine.playMagicChime();
+            spawnSparkBurst(new THREE.Vector3(SKI_X + 1.5, skiY + 1.8, SKI_Z), 0x38bdf8, 28);
+            showToast(`极光滑降冲线！穿过 ${skiState.gatesPassed}/5 道旗门，共获 +${totalPts} 分！`, 3000);
+            standUpFromStool();
+          }
+        }
         if (nowMs < STATE.iceSpinUntil) {
           walkCtrl.yaw += dt * (Math.PI * 2 / 0.72);
         }
@@ -15985,7 +16263,7 @@
         ferrisCabins.forEach((cab) => { cab.rotation.z = -ferrisWheelPivot.rotation.z; });
         if (STATE.inFerris && STATE.viewMode === 'walk') {
           const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;
-          const cabPos = new THREE.Vector3(0, -1.34, seatZ);
+          const cabPos = new THREE.Vector3(0, -1.26, seatZ);
           ferrisCabins[0].localToWorld(cabPos);
           walkCtrl.pos.copy(cabPos);
         }
@@ -16023,7 +16301,7 @@
           }
         }
 
-        const showRideBtn = (STATE.inCoaster || STATE.inFerris || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum) && STATE.viewMode === 'walk';
+        const showRideBtn = (STATE.inCoaster || STATE.inFerris || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum || STATE.inBumperCar || STATE.inSkiing) && STATE.viewMode === 'walk';
         document.body.classList.toggle('riding-mode', showRideBtn);
         const rideViewBtnEl = document.getElementById('ride-view-btn');
         if (rideViewBtnEl) {
@@ -16084,7 +16362,7 @@
         // ---- UNIFIED 1ST / 3RD-PERSON CAMERA & AVATAR PIPELINE (ALL WALK, SIT, DEER & RIDES) ----
         if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active) {
           const use3P = STATE.thirdPerson && !hauntedState.active;
-          const isSeatedAny = (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum || STATE.inBumperCar || STATE.ridingDeerIdx >= 0);
+          const isSeatedAny = (STATE.seatedStoolIdx >= 0 || STATE.inHotSpring || STATE.inSleigh || STATE.inFerris || STATE.inCoaster || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum || STATE.inBumperCar || STATE.inSkiing || STATE.ridingDeerIdx >= 0);
           if (use3P) {
             const selfAv = ensureLocalFerrisAvatar();
             let feetX = walkCtrl.pos.x, feetY = walkCtrl.pos.y - walkCtrl.eyeHeight, feetZ = walkCtrl.pos.z;
@@ -16095,13 +16373,13 @@
 
             if (STATE.inFerris) {
               const seatZ = STATE.ferrisSeatSide === 0 ? 0.56 : -0.56;
-              const avPos = new THREE.Vector3(0, -2.06, seatZ);
+              const avPos = new THREE.Vector3(0, -1.94, seatZ);
               ferrisCabins[0].localToWorld(avPos);
               feetX = avPos.x; feetY = avPos.y; feetZ = avPos.z;
               bodyYaw = ferrisGroup.rotation.y + (STATE.ferrisSeatSide === 1 ? 0 : Math.PI);
               avScale = 0.78;
-              camDist = Math.max(5.4, STATE.walkCamDist + 1.4);
-              const cabCenter = new THREE.Vector3(0, -1.35, 0);
+              camDist = THREE.MathUtils.clamp(STATE.walkCamDist + 0.6, 3.4, 7.5);
+              const cabCenter = new THREE.Vector3(0, -1.42, 0);
               ferrisCabins[0].localToWorld(cabCenter);
               lookX = cabCenter.x; lookY = cabCenter.y; lookZ = cabCenter.z;
             } else if (STATE.inCoaster) {
@@ -16119,8 +16397,14 @@
                 feetX = BUMPER_X + bc.x; feetY = bumperY + 0.52; feetZ = BUMPER_Z + bc.z;
                 bodyYaw = bc.yaw;
                 avScale = 0.88;
-                camDist = Math.max(5.2, STATE.walkCamDist + 0.8);
+                camDist = THREE.MathUtils.clamp(STATE.walkCamDist, 3.2, 4.8);
+                lookX = BUMPER_X + bc.x; lookY = bumperY + 1.15; lookZ = BUMPER_Z + bc.z;
               }
+            } else if (STATE.inSkiing) {
+              feetX = walkCtrl.pos.x; feetY = walkCtrl.pos.y - walkCtrl.eyeHeight; feetZ = walkCtrl.pos.z;
+              bodyYaw = Math.PI / 2 - skiState.vz * 0.055;
+              avScale = 1.0;
+              camDist = Math.max(4.8, STATE.walkCamDist);
             } else if (STATE.inCarousel) {
               const hp = new THREE.Vector3(0, 0.15, 0);
               carouselHorses[0].group.localToWorld(hp);
@@ -16199,12 +16483,19 @@
             }
             selfAv.root.visible = true;
 
-            const pClamp = THREE.MathUtils.clamp(walkCtrl.pitch, -0.78, 0.78);
+            const pMin = STATE.inFerris ? -1.05 : (STATE.inBumperCar ? -0.82 : -0.78);
+            const pMax = STATE.inFerris ? 1.05 : (STATE.inBumperCar ? 0.72 : 0.78);
+            const pClamp = THREE.MathUtils.clamp(walkCtrl.pitch, pMin, pMax);
             const cosP = Math.cos(pClamp);
-            const cx = lookX + Math.sin(walkCtrl.yaw) * cosP * camDist;
-            const cz = lookZ + Math.cos(walkCtrl.yaw) * cosP * camDist;
+            let cx = lookX + Math.sin(walkCtrl.yaw) * cosP * camDist;
+            let cz = lookZ + Math.cos(walkCtrl.yaw) * cosP * camDist;
             const rawCy = lookY + 0.65 - Math.sin(pClamp) * camDist;
-            const cy = Math.max(getSnowHeight(cx, cz) + 0.45, rawCy);
+            let cy = Math.max(getSnowHeight(cx, cz) + 0.45, rawCy);
+            if (STATE.inBumperCar) {
+              cx = THREE.MathUtils.clamp(cx, BUMPER_X - BUMP_W * 0.5 + 0.9, BUMPER_X + BUMP_W * 0.5 - 0.9);
+              cz = THREE.MathUtils.clamp(cz, BUMPER_Z - BUMP_D * 0.5 + 0.9, BUMPER_Z + BUMP_D * 0.5 - 0.9);
+              cy = THREE.MathUtils.clamp(cy, bumperY + 1.1, bumperY + 6.35);
+            }
             camera.position.set(cx, cy, cz);
             camera.lookAt(lookX, lookY, lookZ);
           } else {
@@ -16238,6 +16529,16 @@
             tp.mesh.position.x = Math.sin(elapsed * 2.0 + tp.phase * 4) * 0.14 * cyc;
             tp.mesh.scale.setScalar(0.5 + cyc * 1.2);
             tp.mesh.material.opacity = Math.sin(cyc * Math.PI) * 0.3;
+          }
+        }
+        if (typeof kitchenSteamPuffs !== 'undefined' && !hauntedState.active) {
+          for (let ki = 0; ki < kitchenSteamPuffs.length; ki++) {
+            const kp = kitchenSteamPuffs[ki];
+            const cyc = (elapsed * 0.48 + kp.phase) % 1;
+            kp.mesh.position.y = 1.68 + cyc * 1.6;
+            kp.mesh.position.x = -1.15 + Math.sin(elapsed * 1.8 + kp.phase * 4) * 0.16 * cyc;
+            kp.mesh.scale.setScalar(0.55 + cyc * 1.35);
+            kp.mesh.material.opacity = Math.sin(cyc * Math.PI) * 0.32;
           }
         }
         if (typeof carMarqueeBulbs !== 'undefined' && !hauntedState.active) {
@@ -16443,7 +16744,8 @@
             store_flap: ['掀开/合上吧台活板门', 5.2], mini_store: ['浏览半开放小卖部', 7.5],
             vending_machine: ['打开 24H 自动贩卖机', 6.5], milktea_shop: ['点单圣诞暖心奶茶', 6.8],
             bbq_stall: ['拿取现烤圣诞烤串', 6.5], fireside_tea: ['围炉煮茶烤橘子', 6.5],
-            farm_plot: ['菜畦播种/浇水/收获', 6.5], haunted_door: ['进入哥特大鬼屋', 8.5],
+            farm_plot: ['菜畦播种/浇水/收获', 6.5], cooking_kitchen: ['打开圣诞暖冬厨房做饭', 8.5],
+            ski_resort: ['传送山顶开始高山滑雪', 15.0], haunted_door: ['进入哥特大鬼屋', 8.5],
             pirate_ship: ['乘坐圣诞驯鹿海盗船', 12.0], giant_pendulum: ['乘坐极光圣诞大摆锤', 12.0],
             ferris_wheel: ['乘坐极光摩天轮', 12.0], coaster_ride: ['乘坐雪夜过山车', 12.0],
             carousel_ride: ['乘坐圣诞旋转木马', 10.0], drop_tower: ['乘坐圣诞跳楼机', 10.0],
@@ -16457,7 +16759,7 @@
         if (window._promptEl && nowMs - window._promptLastAt > 110) {
           window._promptLastAt = nowMs;
           let pTxt = '', pFar = false;
-          if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active && STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum) {
+          if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active && STATE.seatedStoolIdx < 0 && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar && !STATE.inSkiing) {
             pointerNDC.set(0, 0);
             raycaster.setFromCamera(pointerNDC, camera);
             const pHits = raycaster.intersectObjects(interactables, false);

@@ -4089,15 +4089,20 @@
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
-          [1567.98, 2093.0, 2637.02, 3135.96].forEach((f, idx) => {
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 0.7;
+          lp.connect(this.sfxGain);
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
             const osc = this.ctx.createOscillator();
             const g = this.ctx.createGain();
             osc.type = 'sine';
-            const t = now + idx * 0.042;
+            const t = now + idx * 0.05;
             osc.frequency.setValueAtTime(f, t);
-            g.gain.setValueAtTime(0.13, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-            osc.connect(g); g.connect(this.sfxGain);
-            osc.start(t); osc.stop(t + 0.34);
+            g.gain.setValueAtTime(0.0005, t);
+            g.gain.linearRampToValueAtTime(0.068, t + 0.014);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.32);
+            osc.connect(g); g.connect(lp);
+            osc.start(t); osc.stop(t + 0.36);
           });
         },
 
@@ -4389,12 +4394,24 @@
 
         playUnlockChime() {
           if (!STATE.sfxEnabled) return;
-          try {
-            const a = new Audio('https://assets.mixkit.co/active_storage/sfx/3108/3108-preview.mp3');
-            a.preload = 'auto'; a.playsInline = true; a.volume = 0.75;
-            const p = a.play();
-            if (p && p.catch) p.catch(() => this.playMagicChime());
-          } catch (_) { this.playMagicChime(); }
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass'; lp.frequency.value = 1050; lp.Q.value = 0.7;
+          lp.connect(this.sfxGain);
+          [261.63, 329.63, 392.0, 493.88, 523.25].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            const t = now + idx * 0.055;
+            osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.0005, t);
+            g.gain.linearRampToValueAtTime(0.082, t + 0.016);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.38);
+            osc.connect(g); g.connect(lp);
+            osc.start(t); osc.stop(t + 0.42);
+          });
         },
 
         fwAudioUrls: {
@@ -4515,15 +4532,20 @@
           this.init();
           if (!this.ctx) return;
           const now = this.ctx.currentTime;
-          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.7;
+          lp.connect(this.sfxGain);
+          [329.63, 392.0, 493.88, 523.25, 659.25].forEach((f, idx) => {
             const osc = this.ctx.createOscillator();
             const g = this.ctx.createGain();
-            osc.type = 'triangle';
-            const t = now + idx * 0.05;
+            osc.type = 'sine';
+            const t = now + idx * 0.055;
             osc.frequency.setValueAtTime(f, t);
-            g.gain.setValueAtTime(0.13, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-            osc.connect(g); g.connect(this.sfxGain);
-            osc.start(t); osc.stop(t + 0.48);
+            g.gain.setValueAtTime(0.0005, t);
+            g.gain.linearRampToValueAtTime(0.072, t + 0.014);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.36);
+            osc.connect(g); g.connect(lp);
+            osc.start(t); osc.stop(t + 0.40);
           });
         },
 
@@ -9135,30 +9157,33 @@
       const farmGroup = new THREE.Group();
       farmGroup.position.set(FARM_X, farmY, FARM_Z);
       scene.add(farmGroup);
-      // Warm arched crystal greenhouse canopy over the 12 plots
-      const ghGlassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
-      const ghFrameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.45, roughness: 0.35 });
+      // Single unified Victorian Crystal Greenhouse (procedural fallback hidden cleanly once Blender GLB loads)
+      const ghFallbackMeshes = [];
+      const ghGlassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.2, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+      const ghFrameMat = new THREE.MeshStandardMaterial({ color: 0x1a4736, metalness: 0.55, roughness: 0.35 });
       const ghArchGeo = new THREE.TorusGeometry(6.1, 0.08, 8, 28, Math.PI);
       [-4.2, -1.4, 1.4, 4.2].forEach((az) => {
         const arch = new THREE.Mesh(ghArchGeo, ghFrameMat);
         arch.position.set(0, 0.2, az);
         farmGroup.add(arch);
+        ghFallbackMeshes.push(arch);
       });
       const ghCanopy = new THREE.Mesh(new THREE.CylinderGeometry(6.08, 6.08, 8.5, 24, 1, true, 0, Math.PI), ghGlassMat);
       ghCanopy.rotation.z = Math.PI / 2; ghCanopy.rotation.y = Math.PI / 2;
       ghCanopy.position.set(0, 0.2, 0);
-      // Warm grow-light ridge strip inside greenhouse roof
       const growStrip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 8.2), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
       growStrip.position.set(0, 6.18, 0);
       farmGroup.add(ghCanopy, growStrip);
-      loadGlbIntoGroup('models/greenhouse_frame.glb', farmGroup);
-      // Low wooden rail fence along West, East & North edges (South entrance wide open)
-      [[-6.15, 0, 0.2, 8.8], [6.15, 0, 0.2, 8.8], [0, -4.45, 12.4, 0.2]].forEach(([fx, fz, fw, fd]) => {
+      ghFallbackMeshes.push(ghCanopy, growStrip);
+      // Low dwarf wall colliders along West, East, North & South flanking wings (South doorway X: -2.55..+2.55 wide open)
+      [[-6.15, 0, 0.28, 8.9], [6.15, 0, 0.28, 8.9], [0, -4.45, 12.4, 0.28], [-4.35, 4.45, 3.6, 0.28], [4.35, 4.45, 3.6, 0.28]].forEach(([fx, fz, fw, fd]) => {
         const rail1 = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.12, fd), fenceWoodMat); rail1.position.set(fx, 0.72, fz);
         const rail2 = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.12, fd), fenceWoodMat); rail2.position.set(fx, 0.38, fz);
         farmGroup.add(rail1, rail2);
-        addBoxCollider(FARM_X + fx, FARM_Z + fz, fw + 0.16, fd + 0.16);
+        ghFallbackMeshes.push(rail1, rail2);
+        addBoxCollider(FARM_X + fx, FARM_Z + fz, fw + 0.12, fd + 0.12, { exact: true });
       });
+      loadGlbIntoGroup('models/greenhouse_frame.glb', farmGroup, { hideFallback: ghFallbackMeshes });
       // Gardener's tool bench with 3D metallic watering can, seed sack & harvest basket
       const bench = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 0.78), beamMat); bench.position.set(4.5, 0.88, -3.55);
       const canBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.26, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.3 }));
@@ -9176,31 +9201,31 @@
 
       const CROP_TYPES = [
         // 12 Vegetables
-        { name: '红润番茄', cat: 'veg', shape: 'bush_round', col: 0xef4444, pts: 25 },
-        { name: '冰晶胡萝卜', cat: 'veg', shape: 'root', col: 0xf97316, pts: 25 },
-        { name: '玉雪白萝卜', cat: 'veg', shape: 'root', col: 0xf8fafc, pts: 25 },
-        { name: '霜降大白菜', cat: 'veg', shape: 'leafy', col: 0xbef264, pts: 25 },
-        { name: '翠绿西兰花', cat: 'veg', shape: 'leafy', col: 0x16a34a, pts: 25 },
-        { name: '甜金玉米', cat: 'veg', shape: 'corn', col: 0xfacc15, pts: 28 },
-        { name: '紫玉茄子', cat: 'veg', shape: 'elongated', col: 0x7e22ce, pts: 25 },
-        { name: '脆甜青椒', cat: 'veg', shape: 'bush_round', col: 0x22c55e, pts: 25 },
-        { name: '清爽黄瓜', cat: 'veg', shape: 'elongated', col: 0x15803d, pts: 25 },
-        { name: '暖冬土豆', cat: 'veg', shape: 'tuber', col: 0xd97706, pts: 22 },
-        { name: '紫皮洋葱', cat: 'veg', shape: 'tuber', col: 0xa855f7, pts: 22 },
-        { name: '黄金南瓜', cat: 'veg', shape: 'pumpkin', col: 0xf59e0b, pts: 30 },
+        { name: '红润番茄', cat: 'veg', shape: 'bush_round', col: 0xef4444, pts: 25, glb: 'crop_tomato.glb' },
+        { name: '冰晶胡萝卜', cat: 'veg', shape: 'root', col: 0xf97316, pts: 25, glb: 'crop_carrot.glb' },
+        { name: '玉雪白萝卜', cat: 'veg', shape: 'root', col: 0xf8fafc, pts: 25, glb: 'crop_radish.glb' },
+        { name: '霜降大白菜', cat: 'veg', shape: 'leafy', col: 0xbef264, pts: 25, glb: 'crop_cabbage.glb' },
+        { name: '翠绿西兰花', cat: 'veg', shape: 'leafy', col: 0x16a34a, pts: 25, glb: 'crop_broccoli.glb' },
+        { name: '甜金玉米', cat: 'veg', shape: 'corn', col: 0xfacc15, pts: 28, glb: 'crop_corn.glb' },
+        { name: '紫玉茄子', cat: 'veg', shape: 'elongated', col: 0x7e22ce, pts: 25, glb: 'crop_eggplant.glb' },
+        { name: '脆甜青椒', cat: 'veg', shape: 'bush_round', col: 0x22c55e, pts: 25, glb: 'crop_pepper.glb' },
+        { name: '清爽黄瓜', cat: 'veg', shape: 'elongated', col: 0x15803d, pts: 25, glb: 'crop_cucumber.glb' },
+        { name: '暖冬土豆', cat: 'veg', shape: 'tuber', col: 0xd97706, pts: 22, glb: 'crop_potato.glb' },
+        { name: '紫皮洋葱', cat: 'veg', shape: 'tuber', col: 0xa855f7, pts: 22, glb: 'crop_onion.glb' },
+        { name: '黄金南瓜', cat: 'veg', shape: 'pumpkin', col: 0xf59e0b, pts: 30, glb: 'crop_pumpkin.glb' },
         // 12 Fruits
-        { name: '圣诞草莓', cat: 'fruit', shape: 'berry', col: 0xf43f5e, pts: 30 },
-        { name: '红富士苹果', cat: 'fruit', shape: 'bush_round', col: 0xdc2626, pts: 28 },
-        { name: '巨峰葡萄', cat: 'fruit', shape: 'grape', col: 0x6b21a8, pts: 32 },
-        { name: '冰糖西瓜', cat: 'fruit', shape: 'melon', col: 0x15803d, pts: 35 },
-        { name: '粉嫩水蜜桃', cat: 'fruit', shape: 'bush_round', col: 0xfda4af, pts: 30 },
-        { name: '蜜甜砂糖橘', cat: 'fruit', shape: 'bush_round', col: 0xf97316, pts: 28 },
-        { name: '金钻菠萝', cat: 'fruit', shape: 'pineapple', col: 0xeab308, pts: 35 },
-        { name: '极光蓝莓', cat: 'fruit', shape: 'grape', col: 0x3b82f6, pts: 32 },
-        { name: '车厘子樱桃', cat: 'fruit', shape: 'berry', col: 0x991b1b, pts: 34 },
-        { name: '红心火龙果', cat: 'fruit', shape: 'pineapple', col: 0xe11d48, pts: 34 },
-        { name: '冰糖雪梨', cat: 'fruit', shape: 'bush_round', col: 0xfef08a, pts: 28 },
-        { name: '阳光青提', cat: 'fruit', shape: 'grape', col: 0x84cc16, pts: 32 }
+        { name: '圣诞草莓', cat: 'fruit', shape: 'berry', col: 0xf43f5e, pts: 30, glb: 'crop_strawberry.glb' },
+        { name: '红富士苹果', cat: 'fruit', shape: 'bush_round', col: 0xdc2626, pts: 28, glb: 'crop_apple.glb' },
+        { name: '巨峰葡萄', cat: 'fruit', shape: 'grape', col: 0x6b21a8, pts: 32, glb: 'crop_grape.glb' },
+        { name: '冰糖西瓜', cat: 'fruit', shape: 'melon', col: 0x15803d, pts: 35, glb: 'crop_watermelon.glb' },
+        { name: '粉嫩水蜜桃', cat: 'fruit', shape: 'bush_round', col: 0xfda4af, pts: 30, glb: 'crop_peach.glb' },
+        { name: '蜜甜砂糖橘', cat: 'fruit', shape: 'bush_round', col: 0xf97316, pts: 28, glb: 'crop_orange.glb' },
+        { name: '金钻菠萝', cat: 'fruit', shape: 'pineapple', col: 0xeab308, pts: 35, glb: 'crop_pineapple.glb' },
+        { name: '极光蓝莓', cat: 'fruit', shape: 'grape', col: 0x3b82f6, pts: 32, glb: 'crop_blueberry.glb' },
+        { name: '车厘子樱桃', cat: 'fruit', shape: 'berry', col: 0x991b1b, pts: 34, glb: 'crop_cherry.glb' },
+        { name: '红心火龙果', cat: 'fruit', shape: 'pineapple', col: 0xe11d48, pts: 34, glb: 'crop_dragonfruit.glb' },
+        { name: '冰糖雪梨', cat: 'fruit', shape: 'bush_round', col: 0xfef08a, pts: 28, glb: 'crop_pear.glb' },
+        { name: '阳光青提', cat: 'fruit', shape: 'grape', col: 0x84cc16, pts: 32, glb: 'crop_green_grape.glb' }
       ];
       let unlockedCropSet = new Set();
       try { unlockedCropSet = new Set(JSON.parse(localStorage.getItem('xmas3d_crop_dex') || '[]')); } catch (_) {}
@@ -9218,6 +9243,8 @@
       function rebuildFarmPlotVisual(fp) {
         while (fp.cropGroup.children.length > 0) fp.cropGroup.remove(fp.cropGroup.children[0]);
         if (fp.stage === 1) {
+          const stageGrp = new THREE.Group();
+          const fbGrp = new THREE.Group();
           for (let s = 0; s < 4; s++) {
             const sx = -0.58 + s * 0.38;
             const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.22, 5), leafMat);
@@ -9225,23 +9252,28 @@
             const lf1 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), leafMat);
             lf1.scale.set(1.4, 0.45, 0.8); lf1.position.set(sx - 0.07, 0.38, stem.position.z); lf1.rotation.z = 0.4;
             const lf2 = lf1.clone(); lf2.position.x = sx + 0.07; lf2.rotation.z = -0.4;
-            fp.cropGroup.add(stem, lf1, lf2);
+            fbGrp.add(stem, lf1, lf2);
           }
+          stageGrp.add(fbGrp);
+          fp.cropGroup.add(stageGrp);
+          loadGlbIntoGroup('models/crop_sprout.glb', stageGrp, { hideFallback: [fbGrp] });
         } else if (fp.stage >= 2) {
           const cIdx = fp.cropIdx % CROP_TYPES.length;
           const ct = CROP_TYPES[cIdx];
+          const stageGrp = new THREE.Group();
+          const fbGrp = new THREE.Group();
           const cMat = new THREE.MeshStandardMaterial({ color: ct.col, emissive: ct.col, emissiveIntensity: 0.22, roughness: 0.34 });
           if (ct.shape === 'berry') {
             for (let s = 0; s < 3; s++) {
               const bx = (s - 1) * 0.52, bz = (s % 2 - 0.5) * 0.26;
               const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), darkLeafMat);
               bush.scale.set(1.15, 0.72, 1.15); bush.position.set(bx, 0.36, bz);
-              fp.cropGroup.add(bush);
+              fbGrp.add(bush);
               for (let b = 0; b < 4; b++) {
                 const ba = (b / 4) * Math.PI * 2 + s;
                 const berry = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.12, 7), cMat);
                 berry.rotation.x = Math.PI; berry.position.set(bx + Math.cos(ba) * 0.22, 0.34, bz + Math.sin(ba) * 0.22);
-                fp.cropGroup.add(berry);
+                fbGrp.add(berry);
               }
             }
           } else if (ct.shape === 'pumpkin' || ct.shape === 'melon') {
@@ -9251,16 +9283,16 @@
                 for (let lb = 0; lb < 4; lb++) {
                   const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), cMat);
                   lobe.scale.set(1.18, 0.82, 0.72); lobe.rotation.y = (lb / 4) * Math.PI; lobe.position.set(px, 0.38, pz);
-                  fp.cropGroup.add(lobe);
+                  fbGrp.add(lobe);
                 }
               } else {
                 const mel = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), cMat);
                 mel.scale.set(1.18, 0.9, 0.95); mel.position.set(px, 0.42, pz);
-                fp.cropGroup.add(mel);
+                fbGrp.add(mel);
               }
               const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.18, 6), darkLeafMat);
               stem.position.set(px, 0.66, pz); stem.rotation.z = 0.25;
-              fp.cropGroup.add(stem);
+              fbGrp.add(stem);
             }
           } else if (ct.shape === 'root' || ct.shape === 'tuber') {
             for (let s = 0; s < 4; s++) {
@@ -9270,11 +9302,11 @@
                 : new THREE.Mesh(new THREE.SphereGeometry(0.15, 9, 7), cMat);
               if (ct.shape === 'root') root.rotation.x = Math.PI;
               root.position.set(rx, 0.28, rz);
-              fp.cropGroup.add(root);
+              fbGrp.add(root);
               for (let fr = 0; fr < 3; fr++) {
                 const frond = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 5), leafMat);
                 frond.position.set(rx + (fr - 1) * 0.06, 0.54, rz); frond.rotation.z = (fr - 1) * 0.28;
-                fp.cropGroup.add(frond);
+                fbGrp.add(frond);
               }
             }
           } else if (ct.shape === 'corn' || ct.shape === 'pineapple') {
@@ -9284,25 +9316,25 @@
               body.position.set(cx, 0.44, cz);
               const crown = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 6), leafMat);
               crown.position.set(cx, 0.74, cz);
-              fp.cropGroup.add(body, crown);
+              fbGrp.add(body, crown);
             }
           } else if (ct.shape === 'leafy') {
             for (let s = 0; s < 3; s++) {
               const lx = (s - 1) * 0.54, lz = (s % 2 - 0.5) * 0.24;
               const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), cMat);
               head.scale.set(1.1, 0.9, 1.1); head.position.set(lx, 0.36, lz);
-              fp.cropGroup.add(head);
+              fbGrp.add(head);
             }
           } else if (ct.shape === 'grape') {
             for (let s = 0; s < 3; s++) {
               const gx = (s - 1) * 0.52, gz = (s % 2 - 0.5) * 0.24;
               const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.78, 6), darkLeafMat);
               post.position.set(gx, 0.48, gz);
-              fp.cropGroup.add(post);
+              fbGrp.add(post);
               for (let b = 0; b < 5; b++) {
                 const orb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 7, 6), cMat);
                 orb.position.set(gx + Math.cos(b * 1.4) * 0.12, 0.45 + (b % 3) * 0.1, gz + Math.sin(b * 1.4) * 0.12);
-                fp.cropGroup.add(orb);
+                fbGrp.add(orb);
               }
             }
           } else if (ct.shape === 'elongated') {
@@ -9312,7 +9344,7 @@
               pod.position.set(ex, 0.38, ez); pod.rotation.z = 0.28;
               const cap = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 5), darkLeafMat);
               cap.position.set(ex - 0.04, 0.56, ez);
-              fp.cropGroup.add(pod, cap);
+              fbGrp.add(pod, cap);
             }
           } else {
             // bush_round: tomato, apple, peach, orange, pear, pepper
@@ -9320,15 +9352,18 @@
               const bx = (s - 1) * 0.54, bz = (s % 2 - 0.5) * 0.26;
               const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), darkLeafMat);
               bush.position.set(bx, 0.44, bz);
-              fp.cropGroup.add(bush);
+              fbGrp.add(bush);
               for (let f = 0; f < 3; f++) {
                 const fa = (f / 3) * Math.PI * 2 + s;
                 const fr = new THREE.Mesh(new THREE.SphereGeometry(0.095, 9, 7), cMat);
                 fr.position.set(bx + Math.cos(fa) * 0.2, 0.44 + (f % 2) * 0.08, bz + Math.sin(fa) * 0.2);
-                fp.cropGroup.add(fr);
+                fbGrp.add(fr);
               }
             }
           }
+          stageGrp.add(fbGrp);
+          fp.cropGroup.add(stageGrp);
+          if (ct.glb) loadGlbIntoGroup('models/' + ct.glb, stageGrp, { hideFallback: [fbGrp] });
         }
       }
 

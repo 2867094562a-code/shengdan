@@ -7910,27 +7910,48 @@
       const carouselPivot = new THREE.Group();
       carouselGroup.add(carouselPivot);
       const carouselHorses = [];
-      const horsePalette = [0xffffff, 0xfbcfe8, 0xfef08a, 0xbae6fd, 0xfde68a, 0xf9a8d4, 0xe0e7ff, 0xffe4e6];
+      const macaronHorsePalettes = [
+        { body: 0xffd1dc, mane: 0xff8fab, saddle: 0xfb7185, light: 0xfff3b0 }, // 樱花粉
+        { body: 0xc7f9e5, mane: 0x5eead4, saddle: 0x14b8a6, light: 0xfef9c3 }, // 薄荷奶油
+        { body: 0xe4d4ff, mane: 0xc084fc, saddle: 0x9333ea, light: 0xfde68a }, // 香芋紫
+        { body: 0xfef3b0, mane: 0xfcd34d, saddle: 0xf59e0b, light: 0xffffff }, // 柠檬黄油
+        { body: 0xcceeff, mane: 0x7dd3fc, saddle: 0x0ea5e9, light: 0xfef08a }, // 海盐晴空
+        { body: 0xffdac1, mane: 0xfda4af, saddle: 0xf97316, light: 0xfffbeb }, // 蜜桃杏子
+        { body: 0xdcfce7, mane: 0x86efac, saddle: 0x22c55e, light: 0xfef08a }, // 开心果抹茶
+        { body: 0xfce7f3, mane: 0xf472b6, saddle: 0xec4899, light: 0xbae6fd }  // 莓果奶霜
+      ];
+      const poleLightGeo = new THREE.SphereGeometry(0.042, 6, 5);
       for (let h = 0; h < 8; h++) {
+        const pal = macaronHorsePalettes[h % macaronHorsePalettes.length];
         const a = (h / 8) * Math.PI * 2;
         const r = 4.6;
+        const px = Math.cos(a) * r, pz = Math.sin(a) * r;
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 5.4, 8), fwGoldMat);
-        pole.position.set(Math.cos(a) * r, 3.3, Math.sin(a) * r);
+        pole.position.set(px, 3.3, pz);
         carouselPivot.add(pole);
+        // Spiral glowing fairy-light beads climbing each carousel pole
+        const poleBulbMat = new THREE.MeshBasicMaterial({ color: pal.light });
+        for (let sb = 0; sb < 7; sb++) {
+          const sy = 1.2 + sb * 0.68;
+          const sa = sb * 1.15 + h;
+          const sBulb = new THREE.Mesh(poleLightGeo, poleBulbMat);
+          sBulb.position.set(px + Math.cos(sa) * 0.09, sy, pz + Math.sin(sa) * 0.09);
+          carouselPivot.add(sBulb);
+        }
 
         const horseG = new THREE.Group();
-        horseG.position.set(Math.cos(a) * r, 2.0, Math.sin(a) * r);
+        horseG.position.set(px, 2.0, pz);
         horseG.rotation.y = -a;
-        const hMat = new THREE.MeshStandardMaterial({ color: horsePalette[h % horsePalette.length], roughness: 0.35, metalness: 0.15 });
+        const hMat = new THREE.MeshStandardMaterial({ color: pal.body, roughness: 0.32, metalness: 0.1 });
         const hBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 1.05, 12), hMat);
         hBody.rotation.x = Math.PI / 2;
         const hNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.65, 10), hMat);
         hNeck.position.set(0, 0.38, 0.48); hNeck.rotation.x = 0.45;
         const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.46), hMat);
         hHead.position.set(0, 0.68, 0.68); hHead.rotation.x = 0.25;
-        const hSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.56), fwPinkMat);
+        const hSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.56), new THREE.MeshStandardMaterial({ color: pal.saddle, roughness: 0.38 }));
         hSaddle.position.set(0, 0.28, 0);
-        const hMane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.22), fwGoldMat);
+        const hMane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.22), new THREE.MeshStandardMaterial({ color: pal.mane, roughness: 0.4 }));
         hMane.position.set(0, 0.48, 0.34);
         // 4 sculpted legs
         [[-0.16, 0.34], [0.16, 0.34], [-0.16, -0.36], [0.16, -0.36]].forEach(([lx, lz]) => {
@@ -7941,7 +7962,37 @@
         });
         horseG.add(hBody, hNeck, hHead, hSaddle, hMane);
         const horseFallback = horseG.children.slice();
-        loadGlbIntoGroup('models/carousel_horse.glb', horseG, { pos: [0, -1.05, 0], hideFallback: horseFallback });
+        loadGlbIntoGroup('models/carousel_horse.glb', horseG, {
+          pos: [0, -1.05, 0],
+          hideFallback: horseFallback,
+          onReady: (clone) => {
+            clone.traverse((child) => {
+              if (!child.isMesh || !child.material) return;
+              const mName = child.material.name || '';
+              if (mName.startsWith('HorseBody')) {
+                const m = child.material.clone();
+                m.color.setHex(pal.body);
+                m.roughness = 0.28; m.metalness = 0.08;
+                child.material = m;
+              } else if (mName.startsWith('HorseMane')) {
+                const m = child.material.clone();
+                m.color.setHex(pal.mane);
+                m.roughness = 0.36; m.metalness = 0.12;
+                child.material = m;
+              } else if (mName.startsWith('HorseSaddle')) {
+                const m = child.material.clone();
+                m.color.setHex(pal.saddle);
+                m.roughness = 0.34; m.metalness = 0.16;
+                child.material = m;
+              } else if (mName.startsWith('HorseLight')) {
+                const m = child.material.clone();
+                m.color.setHex(pal.light);
+                if (m.emissive) { m.emissive.setHex(pal.light); m.emissiveIntensity = 2.0; }
+                child.material = m;
+              }
+            });
+          }
+        });
         carouselPivot.add(horseG);
         carouselHorses.push({ group: horseG, phase: h * 0.9 });
       }

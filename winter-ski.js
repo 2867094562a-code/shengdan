@@ -4,143 +4,171 @@
 
   function makeMountain(length, height, width) {
     const pi = Math.PI;
+    const chunks = 9;
+    const snow = new THREE.Color(0xe0ebf4), shade = new THREE.Color(0x819eb6), stone = new THREE.Color(0x4b6075);
+    const ice = new THREE.Color(0xa7d5f0), fresh = new THREE.Color(0xf0f4f8), groom = new THREE.Color(0xcfe0ed);
+    const terrainMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 });
+    const tint = new THREE.Color();
+    const mountain = new THREE.Group(), skiStrip = new THREE.Group(), plants = new THREE.Group();
+    mountain.name = 'Segmented Alpine terrain';
+    skiStrip.name = 'Groomed slalom trail sections';
+    mountain.visible = false;
+
     function trail(rawT, sideways = 0) {
       const t = THREE.MathUtils.clamp(rawT, 0, 1);
       const eased = 1 - t * t * (3 - 2 * t);
-      const center = Math.sin(t * pi * 3.0) * 18 * Math.sin(t * pi) + Math.sin(t * pi * 2) * 6;
-      const ground = height * (eased * 0.60 + (1 - t) * 0.40) + 2.2 * Math.sin(t * pi * 7.0) * Math.sin(t * pi);
+      const foreAft = Math.sin(pi * t);
+      const center = (Math.sin(t * pi * 6) * 31 + Math.sin(t * pi * 11) * 12) * foreAft;
+      const crest = (Math.sin(t * pi * 8) * 3.3 + Math.cos(t * pi * 15) * 1.8) * foreAft;
+      const ground = height * (eased * 0.51 + (1 - t) * 0.49) + crest;
       return { x: -length * (1 - rawT), y: ground, z: center + sideways, center };
     }
+
+    function widthAt(t) {
+      const neck = (at, span) => Math.exp(-Math.pow((t - at) / span, 4));
+      return width - neck(0.36, 0.085) * 3.6 - neck(0.58, 0.093) * 3.05;
+    }
+
     function mountainHalfWidth(t) {
-      const distanceFromVillage = Math.max(0, (1 - t) * length);
-      const widening = THREE.MathUtils.smoothstep(distanceFromVillage, 12, 54);
+      const distance = Math.max(0, (1 - t) * length);
+      const widening = THREE.MathUtils.smoothstep(distance, 12, 54);
       const broad = 64 + Math.sin(Math.max(0, Math.min(1, t)) * pi) * 34;
       return THREE.MathUtils.lerp(width * 0.61, broad, widening);
     }
 
     function ridgeHeight(t, u, course) {
       const off = Math.abs(u);
-      const fade = THREE.MathUtils.smoothstep(off, 0.105, 0.94);
-      const ridge = Math.sin(t * 16.2 + u * 8.7) * 8 + Math.sin(t * 34 - u * 11.5) * 4.2
-        + Math.cos(t * 7.3 + u * 4.9) * 10;
+      const fade = THREE.MathUtils.smoothstep(off, 0.11, 0.94);
+      const ridge = Math.sin(t * 34.2 + u * 8.7) * 8 + Math.sin(t * 65 - u * 11.5) * 4.2
+        + Math.cos(t * 23.3 + u * 4.9) * 17;
       const shoulders = Math.max(0, Math.sin((off - 0.13) * 4.8)) * 0.68;
       const dome = Math.max(0, Math.cos((t - 0.26) * 2.45));
-      const foothill = shoulders * dome * (28 + ridge);
+      const foothill = shoulders * dome * (53 + ridge);
       const edgeFade = 1 - THREE.MathUtils.smoothstep(off, 0.77, 1);
       const endFade = 1 - THREE.MathUtils.smoothstep(t, 0.82, 1.02);
       return Math.max(-0.24, (course.y * (1 - fade) + foothill * endFade) * edgeFade - 0.18 * fade);
     }
 
-    const terrainCols = 54, terrainRows = 96;
-    const terrainPositions = [], terrainColors = [], terrainFaces = [];
-    const tint = new THREE.Color();
-    const snow = new THREE.Color(0xe0ebf4), shade = new THREE.Color(0x819eb6), stone = new THREE.Color(0x4b6075);
-    for (let row = 0; row <= terrainRows; row++) {
-      const t = -0.105 + row / terrainRows * 1.134;
-      const center = trail(t);
-      const flank = mountainHalfWidth(t);
-      for (let col = 0; col <= terrainCols; col++) {
-        const u = col / terrainCols * 2 - 1;
-        const wobble = Math.sin(t * 106 + u * 47) * 0.34 + Math.sin(t * 64 - u * 19) * 0.28;
-        const rawHeight = ridgeHeight(t, u, center);
-        const y = rawHeight + wobble * THREE.MathUtils.smoothstep(Math.abs(u), 0.13, 0.62);
-        terrainPositions.push(center.x, y, center.z + u * flank);
-        const texture = Math.sin(t * 31 + u * 32) * 0.50 + Math.sin(t * 57 - u * 16) * 0.50;
-        tint.copy(snow).lerp(shade, Math.min(0.73, 0.15 + Math.abs(u) * 0.48 + Math.max(0, texture) * 0.16));
-        if (Math.abs(u) > 0.31 && Math.abs(u) < 0.65 && rawHeight > 18 && texture > 0.34) {
-          tint.lerp(stone, Math.min(0.72, (texture - 0.34) * 1.75));
-        }
-        terrainColors.push(tint.r, tint.g, tint.b);
-        if (row && col) {
-          const a = (row - 1) * (terrainCols + 1) + col - 1;
-          const b = a + terrainCols + 1;
-          terrainFaces.push(a, a + 1, b, a + 1, b + 1, b);
+    function makeSurface(from, to, rows, cols, paved) {
+      const positions = [], colors = [], indices = [];
+      for (let row = 0; row <= rows; row++) {
+        const t = THREE.MathUtils.lerp(from, to, row / rows);
+        const pt = trail(t);
+        const half = paved ? widthAt(t) * 0.58 : mountainHalfWidth(t);
+        for (let col = 0; col <= cols; col++) {
+          const u = col / cols * 2 - 1;
+          let y;
+          if (paved) {
+            const iceSection = (t > 0.24 && t < 0.43) || (t > 0.51 && t < 0.65);
+            const furrow = 0.046 * Math.sin(t * pi * 110 + u * 8);
+            y = pt.y + 0.29 + Math.pow(Math.abs(u), 7) * 0.36;
+            tint.copy(groom).lerp(iceSection ? ice : fresh, Math.abs(u) * 0.65 + furrow);
+            if (iceSection && Math.abs(u) < 0.86) tint.lerp(ice, 0.36);
+          } else {
+            const raw = ridgeHeight(t, u, pt);
+            const wobble = Math.sin(t * 189 + u * 47) * 0.41 + Math.sin(t * 133 - u * 19) * 0.32;
+            y = raw + wobble * THREE.MathUtils.smoothstep(Math.abs(u), 0.13, 0.62);
+            const grain = Math.sin(t * 63 + u * 32) * 0.51 + Math.sin(t * 87 - u * 16) * 0.49;
+            tint.copy(snow).lerp(shade, Math.min(0.73, 0.15 + Math.abs(u) * 0.48 + Math.max(0, grain) * 0.16));
+            if (Math.abs(u) > 0.31 && Math.abs(u) < 0.71 && raw > 25 && grain > 0.26) {
+              tint.lerp(stone, Math.min(0.83, (grain - 0.26) * 1.68));
+            }
+          }
+          positions.push(pt.x, y, pt.z + u * half);
+          colors.push(tint.r, tint.g, tint.b);
+          if (row && col) {
+            const a = (row - 1) * (cols + 1) + col - 1;
+            const b = a + cols + 1;
+            indices.push(a, a + 1, b, a + 1, b + 1, b);
+          }
         }
       }
-    }
-    function surface(positions, indices, colors) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       geo.setIndex(indices);
       geo.computeVertexNormals();
-      return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-        vertexColors: true, roughness: 0.93, metalness: 0, flatShading: false
-      }));
+      geo.computeBoundingSphere();
+      return new THREE.Mesh(geo, terrainMaterial);
     }
-    const mountain = surface(terrainPositions, terrainFaces, terrainColors);
-    mountain.name = 'Sculpted Alpine snow terrain';
-    const previewPositions = [], previewColors = [], previewFaces = [];
-    for (let row = 0; row <= terrainRows; row += 2) {
-      for (let col = 0; col <= terrainCols; col += 2) {
-        const at = 3 * (row * (terrainCols + 1) + col);
-        previewPositions.push(terrainPositions[at], terrainPositions[at + 1], terrainPositions[at + 2]);
-        previewColors.push(terrainColors[at], terrainColors[at + 1], terrainColors[at + 2]);
-        if (row && col) {
-          const prev = (row / 2 - 1) * (terrainCols / 2 + 1) + col / 2 - 1;
-          const next = prev + terrainCols / 2 + 1;
-          previewFaces.push(prev, prev + 1, next, prev + 1, next + 1, next);
-        }
-      }
-    }
-    const previewMountain = surface(previewPositions, previewFaces, previewColors);
-    previewMountain.name = 'Village view of the Alpine mountain';
-    mountain.visible = false;
-    const routePositions = [], routeColors = [], routeFaces = [];
-    const sections = 132, lanes = 8;
-    const ice = new THREE.Color(0xb0daf0), fresh = new THREE.Color(0xf0f4f8), groom = new THREE.Color(0xcfe0ed);
-    for (let row = 0; row <= sections; row++) {
-      const t = row / sections;
-      for (let col = 0; col <= lanes; col++) {
-        const u = col / lanes * 2 - 1;
-        const pt = trail(t, u * width * 0.59);
-        routePositions.push(pt.x, pt.y + 0.29 + Math.pow(Math.abs(u), 7) * 0.36, pt.z);
-        tint.copy(groom).lerp(t > 0.36 && t < 0.66 ? ice : fresh, Math.abs(u) * 0.67 + 0.04 * Math.sin(t * pi * 32));
-        routeColors.push(tint.r, tint.g, tint.b);
-        if (row && col) {
-          const a = (row - 1) * (lanes + 1) + col - 1;
-          const b = a + lanes + 1;
-          routeFaces.push(a, a + 1, b, a + 1, b + 1, b);
-        }
-      }
-    }
-    const skiStrip = surface(routePositions, routeFaces, routeColors);
-    skiStrip.name = 'Groomed slalom trail';
 
-    const plants = new THREE.Group();
-    const treeCounts = 102;
-    const evergreen = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 2.4, 7), new THREE.MeshStandardMaterial({ color: 0x235247 }), treeCounts * 2);
-    const frosted = new THREE.InstancedMesh(new THREE.ConeGeometry(0.78, 0.94, 7), new THREE.MeshStandardMaterial({ color: 0xbad4dd }), treeCounts * 2);
-    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.095, 0.14, 1, 5), new THREE.MeshStandardMaterial({ color: 0x58463c }), treeCounts);
-    const marker = new THREE.Object3D();
-    function place(instances, i, x, y, z, size, turn = 0) {
-      marker.position.set(x, y, z);
-      marker.rotation.y = turn;
-      marker.scale.setScalar(size);
-      marker.updateMatrix();
-      instances.setMatrixAt(i, marker.matrix);
+    const previewMountain = makeSurface(-0.042, 1.019, 120, 26, false);
+    previewMountain.name = 'Village view of Alpine mountain';
+    const previewStrip = makeSurface(0, 1, 220, 6, true);
+    skiStrip.add(previewStrip);
+    const firGeo = new THREE.ConeGeometry(1, 2.4, 7);
+    const snowGeo = new THREE.ConeGeometry(0.78, 0.94, 7);
+    const trunkGeo = new THREE.CylinderGeometry(0.095, 0.14, 1, 5);
+    const firMat = new THREE.MeshStandardMaterial({ color: 0x235247 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xbad4dd });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x58463c });
+    const matrix = new THREE.Object3D();
+    const sections = [];
+    function stamp(target, idx, x, y, z, size, turn = 0) {
+      matrix.position.set(x, y, z);
+      matrix.rotation.y = turn;
+      matrix.scale.setScalar(size);
+      matrix.updateMatrix();
+      target.setMatrixAt(idx, matrix.matrix);
     }
-    for (let i = 0; i < treeCounts; i++) {
-      const t = 0.15 + (i + 0.5) / treeCounts * 0.72;
-      const sign = i % 2 ? -1 : 1;
-      const half = mountainHalfWidth(t);
-      const offset = sign * Math.min(half * 0.81, width * 0.79 + (0.5 + Math.sin(i * 7.79) * 0.5) * 23);
-      const p = trail(t, offset);
-      const base = ridgeHeight(t, offset / half, p);
-      const size = 0.70 + (0.5 + Math.sin(i * 5.31) * 0.5) * 1.0;
-      place(trunk, i, p.x, base + size * 0.47, p.z, size);
-      for (let tier = 0; tier < 2; tier++) {
-        const y = base + size * (1.62 + tier * 0.83);
-        const layerSize = size * (1 - tier * 0.24);
-        place(evergreen, i * 2 + tier, p.x, y, p.z, layerSize, i * 0.17);
-        place(frosted, i * 2 + tier, p.x, y + layerSize * 0.48, p.z, layerSize, i * 0.17);
+
+    for (let section = 0; section < chunks; section++) {
+      const start = section / chunks, end = (section + 1) / chunks;
+      const meshStart = section === 0 ? -0.042 : start;
+      const meshEnd = section === chunks - 1 ? 1.019 : end;
+      const terrain = makeSurface(meshStart, meshEnd, 38, 48, false);
+      const distant = makeSurface(meshStart, meshEnd, 15, 21, false);
+      const strip = makeSurface(start, end, 45, 8, true);
+      const forest = new THREE.Group();
+      mountain.add(terrain, distant);
+      skiStrip.add(strip);
+      plants.add(forest);
+      sections.push({ terrain, distant, strip, forest });
+      if (section === 0) continue;
+
+      const count = section === 8 ? 17 : 26;
+      const fir = new THREE.InstancedMesh(firGeo, firMat, count * 2);
+      const frosted = new THREE.InstancedMesh(snowGeo, snowMat, count * 2);
+      const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+      for (let i = 0; i < count; i++) {
+        const t = THREE.MathUtils.lerp(start, Math.min(end, 0.936), (i + 0.5) / count);
+        const side = i % 2 ? -1 : 1;
+        const phase = i + section * 27.92;
+        const half = mountainHalfWidth(t);
+        const offset = side * Math.min(half * 0.80, widthAt(t) * 0.76 + (0.5 + Math.sin(phase * 7.79) * 0.5) * 25);
+        const p = trail(t, offset);
+        const base = ridgeHeight(t, offset / half, p);
+        const size = 0.73 + (0.5 + Math.sin(phase * 5.31) * 0.5) * 1.07;
+        stamp(trunks, i, p.x, base + size * 0.47, p.z, size);
+        for (let tier = 0; tier < 2; tier++) {
+          const y = base + size * (1.62 + tier * 0.83);
+          const s = size * (1 - tier * 0.24);
+          stamp(fir, i * 2 + tier, p.x, y, p.z, s, i * 0.17);
+          stamp(frosted, i * 2 + tier, p.x, y + s * 0.48, p.z, s, i * 0.17);
+        }
       }
+      for (const mesh of [fir, frosted, trunks]) mesh.frustumCulled = false;
+      forest.add(fir, frosted, trunks);
     }
-    // The instanced forests span the entire run, so a single-origin bound would cull them incorrectly in r128.
-    for (const trees of [evergreen, frosted, trunk]) trees.frustumCulled = false;
-    plants.add(evergreen, frosted, trunk);
-    return { mountain, previewMountain, skiStrip, plants, trail };
+
+    let activeChunk = null;
+    function setCourseView(fraction) {
+      const current = fraction === null ? null : Math.min(chunks - 1, Math.floor(fraction * chunks));
+      if (current === activeChunk && current !== null) return;
+      activeChunk = current;
+      previewStrip.visible = current === null;
+      sections.forEach(({ terrain, distant, strip, forest }, i) => {
+        const relative = current === null ? -Infinity : i - current;
+        terrain.visible = relative >= -1 && relative <= 1;
+        distant.visible = relative >= 2 && relative <= 5;
+        strip.visible = relative >= -1 && relative <= 5;
+        forest.visible = current === null ? i >= chunks - 2 : relative >= -1 && relative <= 3;
+      });
+    }
+    setCourseView(null);
+    return { mountain, previewMountain, skiStrip, plants, trail, widthAt, setCourseView };
   }
+
 
   function makeJumpRamp(trail, at, length, width, material) {
     const middle = trail(at);
@@ -182,10 +210,10 @@
     const moon = new THREE.DirectionalLight(0xffe4c3, 1.12);
     moon.position.set(42, 68, 25);
     world.add(moon);
-    const valleyFloor = new THREE.Mesh(new THREE.PlaneGeometry(900, 700), new THREE.MeshStandardMaterial({
+    const valleyFloor = new THREE.Mesh(new THREE.PlaneGeometry(1560, 850), new THREE.MeshStandardMaterial({
       color: 0xb8cbd9, roughness: 0.96
     }));
-    valleyFloor.position.set(-210, baseY - 0.42, 0);
+    valleyFloor.position.set(-465, baseY - 0.42, 0);
     valleyFloor.rotation.x = -Math.PI / 2;
     world.add(valleyFloor);
     for (const [layer, depth, hue] of [[0, 23, 0x748ca9], [1, 107, 0x64809e]]) {

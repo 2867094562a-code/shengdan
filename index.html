@@ -5232,52 +5232,19 @@
       scene.add(treePivot);
       const treeShake = { angleX: 0, angleZ: 0, velX: 0, velZ: 0 };
 
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.62, 2.3, 12), trunkSimpleMat);
-      trunk.position.y = 1.08;
-      trunk.castShadow = true;
-      trunk.receiveShadow = true;
+      // Invisible raycast hit cylinder on trunk so clicking still shakes the tree (visible trunk & foliage come purely from Blender GLB)
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.72, 2.5, 10),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      trunk.position.y = 1.15;
       trunk.userData = { type: 'trunk' };
       treePivot.add(trunk);
       interactables.push(trunk);
 
-      const boughCount = isMobile ? 680 : 1250;
-      const boughGeo = new THREE.ConeGeometry(0.42, 1.05, 6);
-      boughGeo.rotateX(Math.PI * 0.36);
-      const boughInst = new THREE.InstancedMesh(
-        boughGeo,
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.05 }),
-        boughCount
-      );
-      boughInst.castShadow = true;
-      boughInst.receiveShadow = true;
-
-      const dummy = new THREE.Object3D();
-      const tmpColor = new THREE.Color();
       const treeBaseY = 1.45;
       const treeHeight = 7.9;
-
-      for (let i = 0; i < boughCount; i++) {
-        const t = Math.pow(Math.random(), 0.78);
-        const y = treeBaseY + t * treeHeight;
-        const r = ((1 - t) * 3.15 + 0.12) * (1 + 0.14 * Math.sin(t * Math.PI * 12)) * (0.55 + Math.random() * 0.45);
-        const angle = Math.random() * Math.PI * 2;
-        dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
-        dummy.rotation.set((Math.random() - 0.5) * 0.35, -angle + Math.PI / 2, (Math.random() - 0.5) * 0.25);
-        dummy.scale.setScalar((1 - t * 0.55) * (0.72 + Math.random() * 0.55));
-        dummy.updateMatrix();
-        boughInst.setMatrixAt(i, dummy.matrix);
-        if (Math.random() < 0.14) tmpColor.setHex(0xcbe2f5);
-        else tmpColor.setHSL(0.37 + (Math.random() - 0.5) * 0.05, 0.58 + Math.random() * 0.18, 0.14 + Math.random() * 0.11);
-        boughInst.setColorAt(i, tmpColor);
-      }
-      boughInst.instanceMatrix.needsUpdate = true;
-      if (boughInst.instanceColor) boughInst.instanceColor.needsUpdate = true;
-      treePivot.add(boughInst);
-
-      const coreCone = new THREE.Mesh(new THREE.ConeGeometry(2.55, 7.6, 18), new THREE.MeshStandardMaterial({ color: 0x0b3522, roughness: 0.9 }));
-      coreCone.position.y = treeBaseY + 3.7;
-      treePivot.add(coreCone);
-      loadGlbIntoGroup('models/christmas_tree_hero.glb', treePivot, { hideFallback: [coreCone] });
+      loadGlbIntoGroup('models/christmas_tree_hero.glb', treePivot);
 
       // Spiral Ribbon & Fairy Lights
       const ribbonCount = isMobile ? 280 : 500;

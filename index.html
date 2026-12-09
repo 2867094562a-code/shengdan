@@ -2682,13 +2682,14 @@
       .context-action-bar { bottom: calc(68px + var(--safe-bottom)); }
     }
   </style>
-  <link rel="stylesheet" href="./festival.css?v=36497d5">
+  <link rel="stylesheet" href="./festival.css?v=arena-preview-1">
   <style>
-    #arena-modal[hidden], #arena-hud[hidden] { display:none }
+    #arena-modal[hidden], #arena-hud[hidden], #arena-modal [hidden], #arena-hud [hidden] { display:none }
     #arena-modal { position:fixed; inset:0; display:grid; place-items:center; background:#052130b8; z-index:1160; padding:12px; color:#fff5e4 }
     .arena-panel { width:min(100%,510px); max-height:85dvh; overflow:auto; padding:18px; border:1px solid #bf974e; border-radius:18px; background:#153142; box-shadow:0 16px 44px #060e18bd }
     .arena-panel h2 { margin:0; font-size:1.2rem }
     .arena-header { justify-content:space-between; margin-bottom:13px }
+    .arena-preview { gap:8px; flex-wrap:wrap; margin-bottom:10px }
     .arena-panel button, #arena-hud button, .arena-panel select { background:#25485a; border:1px solid #809ca6; border-radius:8px; color:#fff8ec; min-height:37px; padding:4px 10px; font:inherit; cursor:pointer }
     .arena-panel button:disabled, #arena-hud button:disabled { opacity:.53; cursor:default }
     .arena-panel button[data-arena-team="red"] { background:#8b3244 }
@@ -2835,6 +2836,10 @@
       <div class="festival-row arena-header"><h2>极光角斗场</h2><button type="button" data-arena-close>关闭</button></div>
       <label>比赛模式 <select data-arena-mode></select></label>
       <p data-arena-description></p>
+      <div class="festival-row arena-preview">
+        <label>预览地图 <select data-arena-preview-mode></select></label>
+        <button type="button" data-arena-preview>单人看地图</button>
+      </div>
       <div class="festival-row">
         <button type="button" data-arena-team="red">加入红队</button>
         <button type="button" data-arena-team="blue">加入蓝队</button>
@@ -2916,7 +2921,7 @@
         </div>
       </section>
       <p class="festival-key-label">A/D 或方向键转向 · W 加速 · S 刹车 · 空格起跳 · 空中再按空格或 X 空翻 · V 切视角</p>
-      <p class="festival-touch-label">按住方向键转向，右侧加速或刹车，到跳台点起跳，腾空后再点空翻。</p>
+      <p class="festival-touch-label">拖动摇杆左右转向，长按按钮加速或刹车，到跳台点起跳，腾空后再点空翻。</p>
     </section>
   </div>
   <div class="festival-dialog" id="drop-mode-modal" role="dialog" aria-modal="true" aria-labelledby="drop-mode-title" hidden>
@@ -2947,11 +2952,8 @@
   <p id="ski-trick-feedback" role="status" hidden></p>
   <button id="ski-touch-exit" type="button">退出滑雪</button>
   <div id="ski-touch-controls" class="ski-touch-controls" aria-label="滑雪触屏控件" hidden>
-    <div>
-      <button type="button" data-ski-hold="left" aria-label="向左" aria-pressed="false">←</button>
-      <button type="button" data-ski-hold="right" aria-label="向右" aria-pressed="false">→</button>
-    </div>
-    <div>
+    <div id="ski-joystick-slot"></div>
+    <div class="ski-touch-actions">
       <button type="button" data-ski-hold="brake" aria-pressed="false">刹车</button>
       <button type="button" data-ski-hold="accelerate" aria-pressed="false">加速</button>
       <button type="button" id="ski-jump-btn">起跳</button>
@@ -3688,12 +3690,12 @@
     </div>
   </div>
 
-  <script src="./festival.js?v=36497d5"></script>
+  <script src="./festival.js?v=arena-preview-1"></script>
   <script src="./winter-ski.js?v=36497d5"></script>
   <script src="./ski-party.js"></script>
   <script src="./outdoor-kitchen.js?v=36497d5"></script>
   <script src="./winter-garden.js?v=36497d5"></script>
-  <script src="./snow-arena.js?v=36497d5"></script>
+  <script src="./snow-arena.js?v=arena-preview-1"></script>
   <script src="./drop-space.js?v=36497d5"></script>
   <script>
     (function () {
@@ -7892,8 +7894,7 @@
         }
       }
       function enterPoolGame() {
-        if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
-        if (typeof forceResetAllJoysticks === 'function') forceResetAllJoysticks();
+        releaseControlsForModal();
         poolState.active = true;
         poolLampGroup.visible = false;
         document.body.classList.add('pool-mode');
@@ -8258,22 +8259,9 @@
       stationGroup.updateWorldMatrix(true, true);
       const stationCameraSolids = stationGroup.children.filter((part) => part !== stHit && part.isMesh && part !== stDeck)
         .map((part) => new THREE.Box3().setFromObject(part).expandByScalar(0.17));
-      const stationCameraRay = new THREE.Ray();
-      const stationCameraHit = new THREE.Vector3();
       function stationCameraFraction(x, y, z, lookX, lookY, lookZ) {
         if (Math.abs(lookX - COASTER_X - coasterStation.x) > 15 || Math.abs(lookZ - COASTER_Z - coasterStation.z) > 14) return 1;
-        stationCameraRay.origin.set(lookX, lookY, lookZ);
-        const direction = stationCameraRay.direction.set(x - lookX, y - lookY, z - lookZ);
-        const length = direction.length();
-        if (length < 0.001) return 1;
-        direction.multiplyScalar(1 / length);
-        let best = length;
-        for (const box of stationCameraSolids) {
-          if (stationCameraRay.intersectBox(box, stationCameraHit)) {
-            best = Math.min(best, stationCameraHit.distanceTo(stationCameraRay.origin) - 0.14);
-          }
-        }
-        return THREE.MathUtils.clamp(best / length, 0.10, 1);
+        return SnowVillageFestival.cameraClearance(stationCameraSolids, x, y, z, lookX, lookY, lookZ);
       }
 
       // 5 Deluxe Sleigh-Style Coaster Cars (Windshield, Safety Bar, Velvet Seat, Star Headlight!)
@@ -8282,6 +8270,9 @@
       const coasterEyeAnchor = new THREE.Vector3(0, 1.50, -0.10);
       const coasterLookAnchor = new THREE.Vector3(0, 1.07, -0.08);
       const coasterPassengerScale = 0.79;
+      const coasterLookOffset = new THREE.Vector2();
+      const coasterViewEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+      const coasterViewRotation = new THREE.Quaternion();
       function placeCoasterPassenger(avatar, car) {
         car.updateWorldMatrix(true, false);
         car.localToWorld(avatar.root.position.copy(coasterSeatAnchor));
@@ -10219,16 +10210,47 @@
           pos.z = beforeZ;
         }
       }
-      function clipVehicleCamera(x, y, z, lookX, lookY, lookZ) {
-        for (let i = 1; i <= 12; i++) {
-          const t = i / 12;
+      function clipMountainCamera(x, y, z, lookX, lookY, lookZ) {
+        const steps = Math.max(1, Math.ceil(Math.hypot(x - lookX, z - lookZ) / 0.28));
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
           const px = THREE.MathUtils.lerp(lookX, x, t);
           const pz = THREE.MathUtils.lerp(lookZ, z, t);
           if (mountainGround(px, pz) + 0.22 >= THREE.MathUtils.lerp(lookY, y, t)) {
-            return Math.max(0.12, (i - 1) / 12);
+            return (i - 1) / steps;
           }
         }
         return 1;
+      }
+      const cabinCameraMeshes = [backWall, leftWall, rightWall, frontLeft, frontRight, frontHeader, roofLeft, roofRight];
+      const cabinCameraBoxes = cabinCameraMeshes.map(part => {
+        part.updateMatrix();
+        part.geometry.computeBoundingBox();
+        return part.geometry.boundingBox.clone().applyMatrix4(part.matrix).expandByScalar(0.16);
+      });
+      const cabinCameraDoor = new THREE.Box3(
+        new THREE.Vector3(-doorW * 0.5 - 0.12, 0, cabinD * 0.5 - 0.2),
+        new THREE.Vector3(doorW * 0.5 + 0.12, doorH, cabinD * 0.5 + 0.2)
+      );
+      const closedCabinCameraBoxes = [...cabinCameraBoxes, cabinCameraDoor];
+      const cabinCameraOrigin = new THREE.Vector3(), cabinCameraTip = new THREE.Vector3();
+      function clipVillageCamera(x, y, z, lookX, lookY, lookZ) {
+        let fraction = stationCameraFraction(x, y, z, lookX, lookY, lookZ);
+        if (Math.min(x, lookX) < SKI_X + SKI_LEN * 0.019) {
+          fraction = Math.min(fraction, clipMountainCamera(x, y, z, lookX, lookY, lookZ));
+        }
+        if (Math.hypot(lookX - CABIN_X, lookZ - CABIN_Z) < 26) {
+          cabinCameraOrigin.set(lookX, lookY, lookZ);
+          cabinCameraTip.set(x, y, z);
+          cabinGroup.updateWorldMatrix(true, false);
+          cabinGroup.worldToLocal(cabinCameraOrigin);
+          cabinGroup.worldToLocal(cabinCameraTip);
+          const boxes = STATE.cabinDoorOpen ? cabinCameraBoxes : closedCabinCameraBoxes;
+          fraction = Math.min(fraction, SnowVillageFestival.cameraClearance(boxes,
+            cabinCameraTip.x, cabinCameraTip.y, cabinCameraTip.z,
+            cabinCameraOrigin.x, cabinCameraOrigin.y, cabinCameraOrigin.z));
+        }
+        return fraction;
       }
       const skiLandscape = SnowVillageFestival.alpineScene(THREE, glowTexSoft, skiY);
       const skiEffects = SnowVillageFestival.makeSkiEffects(skiLandscape.world, glowTexSoft);
@@ -10561,26 +10583,38 @@
         showToast(touchControls ? `驾驶${vehicle.spec.label} · 左摇杆开车，拖动环顾` :
           `驾驶${vehicle.spec.label} · WASD 开车，C 锁鼠标，V 切视角，E 下车`, 3200);
       }
-      function leaveVillageVehicle() {
+      function leaveVillageVehicle(force = false) {
         const vehicle = activeVillageVehicle;
+        const { x, y, z } = vehicle.group.position;
+        let exit = null;
+        if (!force) {
+          for (const offset of [Math.PI / 2, -Math.PI / 2, Math.PI * 0.30, -Math.PI * 0.30,
+            Math.PI * 0.72, -Math.PI * 0.72, Math.PI, 0]) {
+            const angle = vehicle.yaw + offset;
+            const radius = vehicle.spec.radius + 0.93;
+            const px = x + Math.sin(angle) * radius, pz = z + Math.cos(angle) * radius;
+            if (canPlaceVillageFeet(px, pz, 0.44)) {
+              exit = [px, getSnowHeight(px, pz) + walkCtrl.eyeHeight, pz];
+              break;
+            }
+          }
+          if (!exit) {
+            showToast('这里没有足够的下车空间，先把车挪到空地。', 1900);
+            return false;
+          }
+        }
         AudioEngine.stopVehicle();
         setVehicleCockpit(vehicle, false);
-        const { x, y, z } = vehicle.group.position;
-        const sideX = Math.cos(vehicle.yaw) * 1.95;
-        const sideZ = -Math.sin(vehicle.yaw) * 1.95;
-        const exitX = x + sideX, exitZ = z + sideZ;
-        const outside = Math.hypot(exitX, exitZ) > AIR_WALL_RADIUS - 0.5 || isInsideCabin(exitX, exitZ);
-        walkCtrl.pos.set(x + (outside ? -sideX : sideX), y + walkCtrl.eyeHeight, z + (outside ? -sideZ : sideZ));
+        walkCtrl.pos.set(...(exit || [x, y + walkCtrl.eyeHeight, z]));
         const marker = villagePlaceById.get(vehicle.id);
         marker.x = x;
         marker.z = z;
         marker.arrive = [walkCtrl.pos.x, walkCtrl.pos.z];
         STATE.thirdPerson = vehicle.previousCamera;
-        walkCtrl.yaw = vehicle.yaw;
-        walkCtrl.pitch = 0;
         activeVillageVehicle = null;
         document.body.classList.remove('driving-village');
         syncWalkCamUI();
+        return true;
       }
       function driveVillageVehicle(vehicle, forward, turn, dt, onIce) {
         const limit = vehicle.spec.speed * (onIce ? 0.6 : 1);
@@ -12061,12 +12095,15 @@
           if (!r) {
             if (this.remotes.size >= MAX_PLAYERS - 1) return null;
             const av = buildPlayerAvatar(data.avatar || 'snowman', data.nick || '圣诞好友', data.headAcc || 'none', data.backAcc || 'none', highDetail);
-            av.root.position.set(data.x || 0, getSnowHeight(data.x || 0, data.z || 8), data.z || 8);
+            const x = Number.isFinite(data.x) ? data.x : 0;
+            const z = Number.isFinite(data.z) ? data.z : 8;
+            const y = Number.isFinite(data.y) ? data.y : getSnowHeight(x, z);
+            av.root.position.set(x, y, z);
             scene.add(av.root);
             r = {
               avatar: av,
               data: Object.assign({}, data),
-              targetPos: new THREE.Vector3(data.x || 0, getSnowHeight(data.x || 0, data.z || 8), data.z || 8),
+              targetPos: av.root.position.clone(),
               targetYaw: data.yaw || 0,
               lastSeen: performance.now()
             };
@@ -12089,7 +12126,7 @@
               r.avatar.nameSprite.material.needsUpdate = true;
             }
             Object.assign(r.data, data);
-            r.targetPos.set(data.x, data.y, data.z);
+            if ([data.x, data.y, data.z].every(Number.isFinite)) r.targetPos.set(data.x, data.y, data.z);
             r.targetYaw = data.yaw;
             r.lastSeen = performance.now();
           }
@@ -12479,10 +12516,13 @@
               yaw: Number(yaw.toFixed(2)),
               seated: (STATE.seatedStoolIdx >= 0 || STATE.inFerris || STATE.inCoaster || STATE.inSleigh || STATE.inHotSpring
                 || STATE.inCarousel || STATE.inDropTower || STATE.inPirateShip || STATE.inPendulum || STATE.inBumperCar || STATE.ridingDeerIdx >= 0),
+              vehicle: Boolean(activeVillageVehicle),
               airborne: STATE.viewMode === 'walk' && !walkCtrl.grounded,
               vertical: Math.round(walkCtrl.velY * 10) / 10,
               ski: STATE.inSkiing,
-              arena: arena.active(),
+              arena: arena.playing(),
+              haunted: hauntedState.active,
+              arenaPreview: arena.previewing(),
               ride: STATE.inFerris ? { type: 'ferris', seat: STATE.ferrisSeatSide }
                 : STATE.inCoaster ? { type: 'coaster', car: STATE.coasterCarIdx }
                 : STATE.inDropTower ? { type: 'drop', seat: dropRide.seat, mode: dropRide.mode }
@@ -12502,9 +12542,12 @@
             if (r.santaSleigh) r.santaSleigh.visible = rideInfo?.type === 'santa-flight' && !hauntedState.active;
             r.avatar.nameSprite.visible = rideInfo?.type !== 'ferris';
             const remoteArena = Boolean(r.data.arena);
-            if (r.wasInArena !== remoteArena) r.avatar.root.position.copy(r.targetPos);
-            r.wasInArena = remoteArena;
-            r.avatar.root.visible = remoteArena === arena.active() && (!remoteArena || (arena.player(id)?.hp || 0) > 0);
+            const area = remoteArena ? 'arena' : r.data.arenaPreview ? 'preview' : r.data.haunted ? 'haunted' : 'village';
+            if (r.area !== area) r.avatar.root.position.copy(r.targetPos);
+            r.area = area;
+            r.avatar.root.visible = !r.data.arenaPreview && !arena.previewing() &&
+              remoteArena === arena.playing() && Boolean(r.data.haunted) === hauntedState.active &&
+              (!remoteArena || (arena.player(id)?.hp || 0) > 0);
             arena.dress(r.avatar, id);
             let moveDist = 0;
             let motion = 'idle';
@@ -12637,6 +12680,7 @@
           if (poolState.active) exitPoolGame();
           if (photoState.active) exitPhotoMode();
           if (kitchenActive || !kitchenModal.hidden) closeKitchenModal();
+          if (activeVillageVehicle && leaveVillageVehicle(true)) standUpBtn.classList.remove('show');
           standUpFromStool();
           if (STATE.ridingDeerIdx >= 0 || STATE.huggingDeerIdx >= 0) dismountOrDropDeer();
           if (STATE.carriedStoolIdx >= 0) toggleCarryStool();
@@ -13334,7 +13378,7 @@
         clearDropWait();
         clearSantaFlight();
         const wasDriving = Boolean(activeVillageVehicle);
-        if (wasDriving) leaveVillageVehicle();
+        if (wasDriving && !leaveVillageVehicle()) return;
         if (!wasDriving && STATE.seatedStoolIdx < 0 && !STATE.inHotSpring && !STATE.inSleigh && !STATE.inFerris && !STATE.inCoaster && !STATE.inCarousel && !STATE.inDropTower && !STATE.inPirateShip && !STATE.inPendulum && !STATE.inBumperCar && !STATE.inSkiing) return;
         if (STATE.inFerris) {
           walkCtrl.pos.set(FERRIS_X - 5.8, getSnowHeight(FERRIS_X - 5.8, FERRIS_Z + 4.5) + walkCtrl.eyeHeight, FERRIS_Z + 4.5);
@@ -13455,9 +13499,72 @@
         pos.z = _cabinTmpVec.z;
       }
 
+      function parkedVehicleBlocks(x, z, radius) {
+        for (const vehicle of villageVehicles) {
+          if (vehicle === activeVillageVehicle) continue;
+          const dx = x - vehicle.group.position.x, dz = z - vehicle.group.position.z;
+          if (dx * dx + dz * dz > (radius + 2.8) ** 2) continue;
+          const sin = Math.sin(vehicle.yaw), cos = Math.cos(vehicle.yaw);
+          const halfW = vehicle.type === 'crawler' ? 1.25 : 1.04;
+          const halfD = vehicle.type === 'crawler' ? 1.55 : 1.52;
+          const px = Math.max(0, Math.abs(dx * cos - dz * sin) - halfW);
+          const pz = Math.max(0, Math.abs(dx * sin + dz * cos) - halfD);
+          if (px * px + pz * pz < radius * radius) return true;
+        }
+        return false;
+      }
+      const standProbe = new THREE.Vector3();
+      function canPlaceVillageFeet(x, z, radius) {
+        if (Math.hypot(x, z) > AIR_WALL_RADIUS - radius || parkedVehicleBlocks(x, z, radius)) return false;
+        for (const c of COLLIDERS) {
+          const clearance = c.r + (c.exact ? radius : 0);
+          if ((x - c.x) ** 2 + (z - c.z) ** 2 < clearance ** 2) return false;
+        }
+        for (const b of BOX_COLLIDERS) {
+          if (!b.disabled && Math.abs(x - b.x) < b.hx + radius && Math.abs(z - b.z) < b.hz + radius) return false;
+        }
+        for (const seg of SEGMENT_COLLIDERS) {
+          if (seg.disabled) continue;
+          const dx = seg.x2 - seg.x1, dz = seg.z2 - seg.z1;
+          const lengthSq = dx * dx + dz * dz;
+          if (!lengthSq) continue;
+          const t = THREE.MathUtils.clamp(((x - seg.x1) * dx + (z - seg.z1) * dz) / lengthSq, 0, 1);
+          if ((x - seg.x1 - dx * t) ** 2 + (z - seg.z1 - dz * t) ** 2 < (seg.r + radius) ** 2) return false;
+        }
+        standProbe.set(x, walkCtrl.pos.y, z);
+        resolveCabinCollision(standProbe);
+        return Math.abs(standProbe.x - x) + Math.abs(standProbe.z - z) < 0.001 &&
+          mountainObstruction(x, z, radius) <= 0.55;
+      }
+      function separateWalkingPlayers(radius) {
+        const footY = walkCtrl.pos.y - walkCtrl.eyeHeight;
+        for (const [id, remote] of MP.remotes) {
+          const { data, avatar } = remote;
+          if (!avatar.root.visible || data.seated || data.ski || data.vehicle || data.ride ||
+              Boolean(data.arena) !== arena.playing()) continue;
+          const other = avatar.root.position;
+          if (Math.abs(other.y - footY) >= 1.25) continue;
+          const dx = walkCtrl.pos.x - other.x, dz = walkCtrl.pos.z - other.z;
+          const distance = Math.hypot(dx, dz);
+          if (distance >= radius * 2) continue;
+          const separation = (radius * 2 - distance) * 0.55;
+          const x = walkCtrl.pos.x + (distance > 0.001 ? dx / distance : (id < MP.myId ? 1 : -1)) * separation;
+          const z = walkCtrl.pos.z + (distance > 0.001 ? dz / distance : 0) * separation;
+          const clear = arena.playing() ? !arena.collides(x, z, radius) : canPlaceVillageFeet(x, z, radius);
+          if (clear) {
+            walkCtrl.pos.x = x;
+            walkCtrl.pos.z = z;
+          }
+        }
+      }
+
       function setViewMode(mode) {
         if (arena.active() && mode !== 'walk') return;
         if (kitchenActive && mode !== 'walk') closeKitchenModal();
+        if (mode !== 'walk') {
+          standUpFromStool();
+          if (activeVillageVehicle) return;
+        }
         STATE.viewMode = mode;
         const isWalk = mode === 'walk';
         document.body.classList.toggle('walk-mode', isWalk);
@@ -13475,8 +13582,7 @@
           walkCtrl.grounded = true;
           showToast(isTouchDevice ? '自由漫步：左下角摇杆行走，右半屏拖动看四周，点击板凳可坐下' : '自由漫步：WASD 移动，空格跳跃，E 摇树，走路会留下雪地脚印！', 3000);
         } else {
-          standUpFromStool();
-          if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+          releaseControlsForModal();
           showToast('已切回 360° 环绕观赏视角');
         }
       }
@@ -13510,13 +13616,22 @@
         }
       }
 
-      // Anti-Stuck-Keys & Auto-Unlock Pointer helper (called on blur or any modal open)
-      function releaseControlsForModal() {
+      function clearWalkInput() {
         Object.keys(walkCtrl.keys).forEach((k) => { walkCtrl.keys[k] = false; });
-        if (typeof forceResetAllJoysticks === 'function') forceResetAllJoysticks();
-        if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) {} }
+        forceResetAllJoysticks();
+        clearScenePointers();
+      }
+      function releaseControlsForModal() {
+        clearWalkInput();
+        releaseWalkPointerLock();
       }
       window.addEventListener('blur', releaseControlsForModal);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) releaseControlsForModal();
+      });
+      document.addEventListener('focusin', (event) => {
+        if (event.target.matches('input, textarea, [contenteditable="true"]')) releaseControlsForModal();
+      });
       let walkHintExpanded = false;
 
       // Pool HUD Hover Aim Freeze (prevents moving mouse to click Shoot from ruining aim!)
@@ -13528,14 +13643,15 @@
 
       // Keyboard Controls (WASD auto-enters walk mode, E smart interact, F use item / carry stool, H hint toggle, Esc layered close)
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'Escape' && document.pointerLockElement === domEl) {
-          document.exitPointerLock();
+        if (e.code === 'Escape' && (document.pointerLockElement === domEl || pendingWalkLock)) {
+          releaseControlsForModal();
           return;
         }
         if (arena.showing()) {
           if (e.code === 'Escape') arena.closeMenu();
           return;
         }
+        if (e.code !== 'Escape' && document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) return;
         if (arena.active() && ['KeyF', 'KeyE', 'KeyM'].includes(e.code)) {
           if (e.repeat) return;
           e.preventDefault();
@@ -13567,6 +13683,10 @@
           }
           return;
         }
+        if (e.code === 'KeyC' && !e.repeat && STATE.viewMode === 'walk') {
+          requestWalkPointerLock();
+          return;
+        }
         if (STATE.inSkiing) {
           if (e.code.startsWith('Key') || e.code.startsWith('Arrow')) walkCtrl.keys[e.code] = true;
           if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) requestSkiJump(); }
@@ -13579,7 +13699,7 @@
           if (e.code.startsWith('Arrow')) e.preventDefault();
           return;
         }
-        if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) return;
+        if (e.code !== 'Escape' && isControlPanelOpen()) return;
         if (STATE.viewMode === 'orbit' && !poolState.active && !photoState.active && (e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD')) {
           setViewMode('walk');
           showToast('已自动切换至自由漫步模式！', 1400);
@@ -13643,10 +13763,7 @@
           if (e.code === 'KeyK') { spawnMeteor(); spawnMeteor(); MP.broadcastEvent({ evt: 'meteor' }); AudioEngine.playMagicChime(); showToast('许愿流星划过极光夜空！', 1600); }
           if (e.code === 'KeyL') { launchSkyLantern(); showToast('一盏温暖的圣诞许愿天灯缓缓升向极光夜空！', 2200); }
         }
-        if (e.code === 'KeyC' && STATE.viewMode === 'walk' && !poolState.active && !photoState.active) {
-          requestWalkPointerLock();
-        }
-        if (e.code === 'KeyV') {
+        if (e.code === 'KeyV' && !e.repeat) {
           if (STATE.viewMode === 'walk' && !poolState.active && !photoState.active && !hauntedState.active) toggleThirdPerson();
         }
         if (e.code === 'Escape') {
@@ -13674,19 +13791,78 @@
         }
       });
 
-      // Pointer Lock
       const domEl = renderer.domElement;
-      function requestWalkPointerLock() {
-        if (!domEl.requestPointerLock || document.pointerLockElement === domEl) return;
-        try { domEl.requestPointerLock()?.catch(() => {}); } catch (_) {}
-      }
-      document.getElementById('pointer-lock-btn').addEventListener('click', requestWalkPointerLock);
+      const pointerLockBtn = document.getElementById('pointer-lock-btn');
       const hauntedLockBtn = document.getElementById('haunted-lock-btn');
+      let pendingWalkLock = null;
+      let wasWalkLocked = false;
+      function isControlPanelOpen() {
+        return Boolean(document.querySelector(
+          '.drawer-panel.open, .modal-backdrop.open, .village-modal-backdrop.open, .festival-dialog:not([hidden]), #arena-modal:not([hidden]), #haunted-select-modal.open, #minimap-wrap.open'
+        ));
+      }
+      function allowsWalkPointerLock() {
+        return STATE.viewMode === 'walk' && !document.hidden && !isControlPanelOpen() &&
+          !poolState.active && !photoState.active && !kitchenActive;
+      }
+      function updatePointerLockButtons() {
+        const locked = document.pointerLockElement === domEl;
+        for (const button of [pointerLockBtn, hauntedLockBtn]) {
+          if (!button) continue;
+          button.setAttribute('aria-pressed', String(locked));
+          button.textContent = locked ? '解锁鼠标 (Esc / C)' :
+            pendingWalkLock ? (pendingWalkLock.cancelled ? '正在取消锁定' : '取消锁定 (C)') : '锁定鼠标视角 (C)';
+        }
+      }
+      function releaseWalkPointerLock() {
+        if (pendingWalkLock) pendingWalkLock.cancelled = true;
+        if (document.pointerLockElement === domEl) {
+          try { document.exitPointerLock(); } catch (_) {}
+        }
+        updatePointerLockButtons();
+      }
+      function failWalkPointerLock(request) {
+        if (!request || request !== pendingWalkLock) return;
+        pendingWalkLock = null;
+        updatePointerLockButtons();
+        if (!request.cancelled && allowsWalkPointerLock()) {
+          showToast('鼠标锁定未生效。可按 C 重试，或拖动画面环顾。', 2200);
+        }
+      }
+      function requestWalkPointerLock() {
+        if (document.pointerLockElement === domEl || pendingWalkLock) {
+          releaseControlsForModal();
+          return;
+        }
+        if (!allowsWalkPointerLock()) return;
+        if (!domEl.requestPointerLock) {
+          showToast('当前浏览器可拖动画面环顾。', 1800);
+          return;
+        }
+        const request = { cancelled: false };
+        pendingWalkLock = request;
+        updatePointerLockButtons();
+        try {
+          domEl.requestPointerLock()?.catch(() => failWalkPointerLock(request));
+        } catch (_) {
+          failWalkPointerLock(request);
+        }
+      }
+      pointerLockBtn.addEventListener('click', requestWalkPointerLock);
       if (hauntedLockBtn) hauntedLockBtn.addEventListener('click', requestWalkPointerLock);
+      document.addEventListener('pointerlockerror', () => failWalkPointerLock(pendingWalkLock));
       document.addEventListener('pointerlockchange', () => {
         const locked = document.pointerLockElement === domEl;
-        document.getElementById('pointer-lock-btn').textContent = locked ? '按 Esc 退出锁定' : '锁定鼠标视角';
-        if (hauntedLockBtn) hauntedLockBtn.textContent = locked ? 'Esc 解锁' : '锁定鼠标 (C)';
+        if (locked) {
+          const accept = !pendingWalkLock?.cancelled && allowsWalkPointerLock();
+          pendingWalkLock = null;
+          clearScenePointers();
+          if (!accept) releaseWalkPointerLock();
+        } else if (wasWalkLocked) {
+          clearWalkInput();
+        }
+        wasWalkLocked = locked;
+        updatePointerLockButtons();
       });
 
       // Local player's own 3D avatar displayed inside the Ferris glass cabin during 3rd-person view
@@ -13798,17 +13974,23 @@
       // Mobile Virtual Joystick (Isolated Pointer ID for True Multi-Touch)
       const joyZone = document.getElementById('joystick-zone');
       const joyKnob = document.getElementById('joystick-knob');
+      const walkJoystickSlot = joyZone.parentElement;
       let joyPointerId = null;
 
       function updateJoystick(clientX, clientY) {
         const rect = joyZone.getBoundingClientRect();
         const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
         const maxR = rect.width * 0.38;
-        let dx = clientX - cx, dy = clientY - cy;
+        let dx = clientX - cx, dy = STATE.inSkiing ? 0 : clientY - cy;
         const dist = Math.hypot(dx, dy);
         if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
         joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
         const nx = dx / maxR, ny = dy / maxR;
+        if (STATE.inSkiing) {
+          walkCtrl.joyX = Math.sign(nx) * THREE.MathUtils.clamp((Math.abs(nx) - 0.10) / 0.90, 0, 1);
+          walkCtrl.joyY = 0;
+          return;
+        }
         const mag = Math.hypot(nx, ny);
         if (mag < 0.08) { walkCtrl.joyX = 0; walkCtrl.joyY = 0; }
         else { walkCtrl.joyX = nx; walkCtrl.joyY = ny; }
@@ -13831,16 +14013,18 @@
       function resetJoystick(e) {
         if (e.pointerId !== joyPointerId) return;
         e.stopPropagation();
+        resetWalkJoystick();
+      }
+      function resetWalkJoystick() {
+        const captured = joyPointerId;
         joyPointerId = null;
         walkCtrl.joyX = 0;
         walkCtrl.joyY = 0;
         joyKnob.style.transform = 'translate(0px, 0px)';
+        if (captured !== null && joyZone.hasPointerCapture(captured)) joyZone.releasePointerCapture(captured);
       }
       function forceResetAllJoysticks() {
-        joyPointerId = null;
-        walkCtrl.joyX = 0;
-        walkCtrl.joyY = 0;
-        if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+        resetWalkJoystick();
         if (typeof photoState !== 'undefined') {
           photoState.joyX = 0;
           photoState.joyY = 0;
@@ -13871,8 +14055,27 @@
       // Pointer & Touch Orbit/Look/Tap
       const activePointers = new Map();
       let pointerDownPos = null, pointerDownTime = 0, isDragging = false, prevPinchDist = 0, lastSinglePos = null;
+      function clearScenePointers() {
+        for (const id of activePointers.keys()) {
+          if (domEl.hasPointerCapture(id)) domEl.releasePointerCapture(id);
+        }
+        activePointers.clear();
+        pointerDownPos = lastSinglePos = null;
+        prevPinchDist = 0;
+        isDragging = false;
+      }
+      function turnWalkView(dx, dy) {
+        if (STATE.inCoaster && !STATE.thirdPerson) {
+          coasterLookOffset.x = THREE.MathUtils.clamp(coasterLookOffset.x - dx, -1.32, 1.32);
+          coasterLookOffset.y = THREE.MathUtils.clamp(coasterLookOffset.y - dy, -0.83, 0.83);
+        } else {
+          walkCtrl.yaw -= dx;
+          walkCtrl.pitch = THREE.MathUtils.clamp(walkCtrl.pitch - dy, -1.15, 1.35);
+        }
+      }
 
       domEl.addEventListener('pointerdown', (e) => {
+        if ((e.pointerType === 'mouse' && e.button !== 0) || pendingWalkLock || isControlPanelOpen()) return;
         if (poolState.active && e.button === 0 && !isMobile && !isPoolMoving() && isMyPoolTurn()) {
           poolState.charging = true;
           poolState.power = 0.15;
@@ -13920,6 +14123,7 @@
       }
 
       domEl.addEventListener('pointermove', (e) => {
+        if ((document.pointerLockElement === domEl || activeVillageVehicle) && isControlPanelOpen()) return;
         // Direct intuitive mouse aiming / Ball-in-Hand placement in Pool Mode
         if (poolState.active && !poolHudHovered && !isPoolMoving() && activePointers.size === 0) {
           if (poolState.ballInHand) {
@@ -13941,13 +14145,11 @@
         }
         // Pointer-locked FPS mouse look
         if (document.pointerLockElement === domEl && STATE.viewMode === 'walk') {
-          walkCtrl.yaw -= e.movementX * 0.0024 * STATE.lookSens;
-          walkCtrl.pitch = THREE.MathUtils.clamp(walkCtrl.pitch - e.movementY * 0.0022 * STATE.lookSens, -1.15, 1.35);
+          turnWalkView(e.movementX * 0.0024 * STATE.lookSens, e.movementY * 0.0022 * STATE.lookSens);
           return;
         }
         if (activeVillageVehicle && e.pointerType === 'mouse' && !activePointers.has(e.pointerId) && !STATE.minimapOpen) {
-          walkCtrl.yaw -= e.movementX * 0.0038 * STATE.lookSens;
-          walkCtrl.pitch = THREE.MathUtils.clamp(walkCtrl.pitch - e.movementY * 0.0033 * STATE.lookSens, -1.15, 1.15);
+          turnWalkView(e.movementX * 0.0038 * STATE.lookSens, e.movementY * 0.0033 * STATE.lookSens);
           return;
         }
         if (!activePointers.has(e.pointerId)) return;
@@ -13971,8 +14173,7 @@
               camCtrl.desiredTheta -= dx * 0.0065;
               camCtrl.desiredPhi = THREE.MathUtils.clamp(camCtrl.desiredPhi - dy * 0.0055, camCtrl.minPhi, camCtrl.maxPhi);
             } else {
-              walkCtrl.yaw -= dx * 0.0052 * STATE.lookSens;
-              walkCtrl.pitch = THREE.MathUtils.clamp(walkCtrl.pitch - dy * 0.0046 * STATE.lookSens, -1.15, 1.35);
+              turnWalkView(dx * 0.0052 * STATE.lookSens, dy * 0.0046 * STATE.lookSens);
             }
           }
           lastSinglePos = { x: e.clientX, y: e.clientY };
@@ -13991,6 +14192,7 @@
       });
 
       function onPointerEnd(e) {
+        if (!activePointers.has(e.pointerId) && !(e.type === 'pointerup' && poolState.charging)) return;
         if (poolState.active && poolState.ballInHand) {
           const isMouse = e && e.pointerType === 'mouse';
           if (isMouse && !isDragging) {
@@ -14025,7 +14227,12 @@
         }
       }
       domEl.addEventListener('pointerup', onPointerEnd);
-      domEl.addEventListener('pointercancel', onPointerEnd);
+      function cancelScenePointer(e) {
+        if (activePointers.has(e.pointerId)) clearScenePointers();
+        if (poolState.charging) poolState.charging = false;
+      }
+      domEl.addEventListener('pointercancel', cancelScenePointer);
+      domEl.addEventListener('lostpointercapture', cancelScenePointer);
       domEl.addEventListener('wheel', (e) => {
         if (photoState.active) {
           e.preventDefault();
@@ -14042,7 +14249,7 @@
       // ============================================================
       const raycaster = new THREE.Raycaster();
       const pointerNDC = new THREE.Vector2();
-      const festivalInteractRange = { cooking_kitchen: 8.5, ski_resort: 15, village_vehicle: 4.7, bbq_seasoning: 4.5 };
+      const festivalInteractRange = { cooking_kitchen: 8.5, ski_resort: 15, village_vehicle: 4.7, bbq_seasoning: 4.5, arena_entrance: 7 };
       const festivalInteractBtn = document.getElementById('festival-touch-interact');
       festivalInteractBtn.addEventListener('click', () => {
         if (festivalInteractBtn.dataset.vehicle === 'true') boardVillageVehicle(nearbyVillageVehicle());
@@ -14326,6 +14533,7 @@
             });
             STATE.coasterCarIdx = occupiedCars % coasterCars.length;
             STATE.inCoaster = true; STATE.inFerris = false; STATE.inHotSpring = false; STATE.inSleigh = false; STATE.seatedStoolIdx = -1;
+            coasterLookOffset.set(0, 0);
             standUpText.textContent = '走下过山车';
             standUpBtn.classList.add('show');
             AudioEngine.playJingle();
@@ -15222,6 +15430,7 @@
       const skiModal = document.getElementById('ski-modal');
       const skiHud = document.getElementById('ski-hud');
       const skiTouch = document.getElementById('ski-touch-controls');
+      const skiJoystickSlot = document.getElementById('ski-joystick-slot');
       const skiTimeText = document.getElementById('ski-time');
       const skiDetail = document.getElementById('ski-detail');
       const skiProgress = document.getElementById('ski-progress');
@@ -15244,6 +15453,7 @@
       const skiParty = SnowVillageFestival.makeSkiParty(MP, {
         gateCount: skiSlalomGates.length,
         begin(data) {
+          if (arena.previewing()) arena.exit();
           if (photoState.active) exitPhotoMode();
           if (poolState.active) exitPoolGame();
           if (hauntedState.active) exitHauntedMansion(false);
@@ -15279,6 +15489,8 @@
         standUpFromStool();
         releaseControlsForModal();
         STATE.inSkiing = true;
+        skiJoystickSlot.appendChild(joyZone);
+        joyZone.setAttribute('aria-label', '滑雪转向摇杆');
         skiState.previousThirdPerson = STATE.thirdPerson;
         STATE.thirdPerson = true;
         Object.assign(skiState, {
@@ -15314,6 +15526,9 @@
       function clearSkiRun() {
         if (skiState.party && !skiState.partyReported) skiParty.finish(skiState.party.id, null);
         clearSkiTouchInputs();
+        resetWalkJoystick();
+        walkJoystickSlot.appendChild(joyZone);
+        joyZone.setAttribute('aria-label', '移动摇杆');
         STATE.thirdPerson = skiState.previousThirdPerson;
         skiEquipment.visible = false;
         skiHud.hidden = true;
@@ -15393,12 +15608,12 @@
       function skiInputs() {
         const k = walkCtrl.keys;
         const held = (action) => Array.from(skiHoldInputs.values()).includes(action);
-        const left = k.KeyA || k.ArrowLeft || held('left');
-        const right = k.KeyD || k.ArrowRight || held('right');
+        const left = k.KeyA || k.ArrowLeft;
+        const right = k.KeyD || k.ArrowRight;
         const accelerate = k.KeyW || k.ArrowUp || held('accelerate');
         const brake = k.KeyS || k.ArrowDown || held('brake');
         return [THREE.MathUtils.clamp(Number(!!right) - Number(!!left) + walkCtrl.joyX, -1, 1),
-          THREE.MathUtils.clamp(Number(!!accelerate) - Number(!!brake) - walkCtrl.joyY, -1, 1)];
+          Number(!!accelerate) - Number(!!brake)];
       }
       function rampAt(t, lateral, lead = 0) {
         const point = skiTrail(t, lateral);
@@ -15824,7 +16039,7 @@
       const modalWishInput = document.getElementById('modal-wish-input');
 
       function openStockingModal(idx) {
-        if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+        releaseControlsForModal();
         STATE.activeStockingIdx = idx;
         modalTitleSpan.textContent = `第 ${idx + 1} 号圣诞袜里的惊喜`;
         modalWishDisplay.textContent = STOCKING_WISHES[idx];
@@ -15862,6 +16077,7 @@
         mpDrawer.classList.remove('open');
         mpToggleBtn.classList.remove('active');
         const isOpen = settingsDrawer.classList.toggle('open');
+        if (isOpen) releaseControlsForModal();
         drawerToggleBtn.classList.toggle('active', isOpen);
       });
 
@@ -15869,6 +16085,7 @@
         settingsDrawer.classList.remove('open');
         drawerToggleBtn.classList.remove('active');
         const isOpen = mpDrawer.classList.toggle('open');
+        if (isOpen) releaseControlsForModal();
         mpToggleBtn.classList.toggle('active', isOpen);
       }
       mpToggleBtn.addEventListener('click', toggleMpDrawer);
@@ -16340,7 +16557,7 @@
       const noticePreview = document.getElementById('notice-preview');
       const noticeInput = document.getElementById('notice-input');
       function openNoticeModal() {
-        if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+        releaseControlsForModal();
         noticePreview.textContent = currentNoticeText;
         noticeInput.value = '';
         noticeModal.classList.add('open');
@@ -16512,6 +16729,7 @@
         if (STATE.viewMode !== 'walk') setViewMode('walk');
         standUpFromStool();
         if (poolState.active) exitPoolGame();
+        if (activeVillageVehicle && leaveVillageVehicle(true)) standUpBtn.classList.remove('show');
         walkCtrl.pos.set(0, getSnowHeight(0, 11.2) + walkCtrl.eyeHeight, 11.2);
         walkCtrl.yaw = 0; walkCtrl.pitch = 0.08;
         AudioEngine.playMagicChime();
@@ -16551,7 +16769,7 @@
         if (arena.active()) { arena.open(); return; }
         if (hauntedState.active) { showToast('鬼屋迷宫内无雷达信号，请靠手电寻找 5 枚封印逃出！', 2000); return; }
         STATE.minimapOpen = !STATE.minimapOpen;
-        if (STATE.minimapOpen && (activeVillageVehicle || kitchenActive)) releaseControlsForModal();
+        if (STATE.minimapOpen) releaseControlsForModal();
         minimapWrap.classList.toggle('open', STATE.minimapOpen);
         mapToggleBtn.classList.toggle('active', STATE.minimapOpen);
       }
@@ -16729,6 +16947,7 @@
         if (STATE.viewMode !== 'walk') setViewMode('walk');
         standUpFromStool();
         if (poolState.active) exitPoolGame();
+        if (activeVillageVehicle && leaveVillageVehicle(true)) standUpBtn.classList.remove('show');
         const [x, z] = place.arrive;
         if (_glbRequests.length) _scheduleGlbPump(0);
         walkCtrl.pos.set(x, getSnowHeight(x, z) + walkCtrl.eyeHeight, z);
@@ -17099,7 +17318,7 @@
       function enterPhotoMode() {
         if (kitchenActive) closeKitchenModal();
         if (hauntedState.active) { showToast('鬼屋探险中无法打开相机，请先逃出或点上方「撤离鬼屋」！', 2000); return; }
-        if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) {} }
+        releaseControlsForModal();
         if (poolState.active) exitPoolGame();
         photoState.active = true;
         document.body.classList.add('photo-mode');
@@ -17725,7 +17944,7 @@
           camera.lookAt(camCtrl.target);
         } else {
           let moveF = 0, moveR = 0;
-          if (nowMs >= STATE.frozenUntil && (!arena.active() || (arena.player(MP.myId)?.hp || 0) > 0)) {
+          if (nowMs >= STATE.frozenUntil && (!arena.playing() || (arena.player(MP.myId)?.hp || 0) > 0)) {
             if (walkCtrl.keys['KeyW'] || walkCtrl.keys['ArrowUp']) moveF += 1;
             if (walkCtrl.keys['KeyS'] || walkCtrl.keys['ArrowDown']) moveF -= 1;
             if (walkCtrl.keys['KeyD'] || walkCtrl.keys['ArrowRight']) moveR += 1;
@@ -17881,6 +18100,11 @@
                   resolveCabinCollision(walkCtrl.pos, Boolean(activeVillageVehicle));
                 }
                 resolveMountainMotion(walkCtrl.pos, beforeX, beforeZ, PLAYER_R, Boolean(activeVillageVehicle));
+                if (parkedVehicleBlocks(walkCtrl.pos.x, walkCtrl.pos.z, PLAYER_R) &&
+                    !parkedVehicleBlocks(beforeX, beforeZ, PLAYER_R)) {
+                  walkCtrl.pos.x = beforeX;
+                  walkCtrl.pos.z = beforeZ;
+                }
               } else {
                 // 13x13 Labyrinth AABB wall sliding collision (2-pass, zero wall clipping!)
                 const pRad = 0.52;
@@ -17900,20 +18124,8 @@
                 }
               }
             }
-            // Soft Player-vs-Player capsule separation so multiplayer avatars never overlap
-            if (typeof MP !== 'undefined' && MP.peers && STATE.seatedStoolIdx < 0 && STATE.ridingDeerIdx < 0) {
-              const minPeerDist = PLAYER_R * 2.0;
-              MP.peers.forEach((p) => {
-                if (!p || !p.avatar || !p.avatar.root || !p.avatar.root.visible) return;
-                if (Boolean(p.inHaunted) !== Boolean(hauntedState.active)) return;
-                const px = p.avatar.root.position.x, pz = p.avatar.root.position.z;
-                const dx = walkCtrl.pos.x - px, dz = walkCtrl.pos.z - pz;
-                const d = Math.hypot(dx, dz);
-                if (d < minPeerDist && d > 0.001) {
-                  const push = ((minPeerDist - d) * 0.5) / d;
-                  walkCtrl.pos.x += dx * push; walkCtrl.pos.z += dz * push;
-                }
-              });
+            if (!activeVillageVehicle && !hauntedState.active && !arena.previewing() && STATE.ridingDeerIdx < 0) {
+              separateWalkingPlayers(PLAYER_R);
             }
             const inCabinNow = !hauntedState.active && isInsideCabin(walkCtrl.pos.x, walkCtrl.pos.z);
             const inPavilionNow = !hauntedState.active && Math.hypot(walkCtrl.pos.x - PAVILION_X, walkCtrl.pos.z - PAVILION_Z) < 3.95;
@@ -17940,7 +18152,7 @@
             }
             if (walkCtrl.pos.y <= targetEyeY) {
               walkCtrl.pos.y = targetEyeY; walkCtrl.velY = 0; walkCtrl.grounded = true;
-            }
+            } else walkCtrl.grounded = false;
           }
 
           walkCtrl._lastInputMag = inputMag;
@@ -18953,13 +19165,6 @@
           }
           const myCar = coasterCars[STATE.coasterCarIdx] || coasterCars[0];
           walkCtrl.pos.copy(coasterEyeAnchor).applyMatrix4(myCar.matrixWorld);
-          if (!STATE.thirdPerson) {
-            const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(myCar.quaternion);
-            const yaw = Math.atan2(-dir.x, -dir.z);
-            const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
-            walkCtrl.yaw += THREE.MathUtils.euclideanModulo(yaw - walkCtrl.yaw + Math.PI, Math.PI * 2) - Math.PI;
-            walkCtrl.pitch = THREE.MathUtils.clamp(pitch, -1.05, 1.05);
-          }
         }
 
         // ---- UNIFIED 1ST / 3RD-PERSON CAMERA & AVATAR PIPELINE (ALL WALK, SIT, DEER & RIDES) ----
@@ -19100,14 +19305,9 @@
               cz = THREE.MathUtils.clamp(cz, BUMPER_Z - BUMP_D * 0.5 + 0.9, BUMPER_Z + BUMP_D * 0.5 - 0.9);
               cy = THREE.MathUtils.clamp(cy, bumperY + 1.1, bumperY + 6.35);
             }
-            if (activeVillageVehicle && Math.min(cx, lookX) < SKI_X + SKI_LEN * 0.019) {
-              const t = clipVehicleCamera(cx, cy, cz, lookX, lookY, lookZ);
-              cx = THREE.MathUtils.lerp(lookX, cx, t);
-              cy = THREE.MathUtils.lerp(lookY, cy, t);
-              cz = THREE.MathUtils.lerp(lookZ, cz, t);
-            }
-            if (STATE.inCoaster) {
-              const t = stationCameraFraction(cx, cy, cz, lookX, lookY, lookZ);
+            if (arena.active() || !hauntedState.active) {
+              const t = arena.active() ? arena.cameraFraction(cx, cy, cz, lookX, lookY, lookZ)
+                : clipVillageCamera(cx, cy, cz, lookX, lookY, lookZ);
               cx = THREE.MathUtils.lerp(lookX, cx, t);
               cy = THREE.MathUtils.lerp(lookY, cy, t);
               cz = THREE.MathUtils.lerp(lookZ, cz, t);
@@ -19129,11 +19329,9 @@
             camera.quaternion.setFromEuler(eulerWalk);
             if (STATE.inCoaster) {
               const car = coasterCars[STATE.coasterCarIdx] || coasterCars[0];
-              const up = new THREE.Vector3(0, 1, 0).applyQuaternion(car.quaternion);
-              const target = new THREE.Vector3(0, 0, 1).applyQuaternion(car.quaternion).add(camera.position);
-              camera.up.copy(up);
-              camera.lookAt(target);
-              camera.up.set(0, 1, 0);
+              coasterViewEuler.set(coasterLookOffset.y, Math.PI + coasterLookOffset.x, 0);
+              coasterViewRotation.setFromEuler(coasterViewEuler);
+              car.getWorldQuaternion(camera.quaternion).multiply(coasterViewRotation);
             }
           }
         } else if (localFerrisAvatar && !photoState.active) {

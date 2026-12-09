@@ -349,5 +349,21 @@
     rightLeg.position.y = lerp(rightLeg.position.y, rest.legY + Math.max(0, -wave) * footLift, blend);
   }
 
-  window.SnowVillageFestival = { decorate, makeDish, poseAvatar };
+  const cameraRay = new THREE.Ray();
+  const cameraHit = new THREE.Vector3();
+  function cameraClearance(boxes, x, y, z, lookX, lookY, lookZ) {
+    cameraRay.origin.set(lookX, lookY, lookZ);
+    const direction = cameraRay.direction.set(x - lookX, y - lookY, z - lookZ);
+    const length = direction.length();
+    if (length < 0.001) return 1;
+    direction.multiplyScalar(1 / length);
+    let best = length;
+    for (const box of boxes) {
+      if (box.containsPoint(cameraRay.origin) || !cameraRay.intersectBox(box, cameraHit)) continue;
+      best = Math.min(best, cameraHit.distanceTo(cameraRay.origin) - 0.10);
+    }
+    return THREE.MathUtils.clamp(best / length, 0, 1);
+  }
+
+  window.SnowVillageFestival = { decorate, makeDish, poseAvatar, cameraClearance };
 })();

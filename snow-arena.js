@@ -72,6 +72,8 @@
   function createArena(scene, api, ui) {
     let round = createRound('duel');
     let nextSend = 0, nextAction = 0, active = false, renderedAt = 0;
+    let previewMode = null;
+    const fieldMode = () => previewMode || round.mode;
     let seenSpawn = -1, seenShot = 0, seenHit = 0, leftSerial = -1;
     let sequence = 0, seenSequence = 0;
     const combat = new Map();
@@ -130,6 +132,8 @@
     projectile.visible = false;
     stage.add(projectile);
     let tilesMesh=null, markers={}, renderedMode=null, displayedBroken=null;
+    const cameraSolids = [];
+    const intactTiles = new Set();
     const pose = new THREE.Object3D();
     const shotFrom=new THREE.Vector3(), shotTo=new THREE.Vector3();
     let shotTime=0;
@@ -225,13 +229,21 @@
       trims.count=trimCount;
       lamps.count=lampCount;
       scenery.add(trims,lamps);
+      scenery.updateWorldMatrix(true, true);
+      cameraSolids.length = 0;
+      for (const piece of scenery.children) {
+        if (piece.isMesh && !piece.isInstancedMesh) {
+          cameraSolids.push(new THREE.Box3().setFromObject(piece).expandByScalar(0.18));
+        }
+      }
     }
 
     function terrainVisibility() {
-      if(tilesMesh && displayedBroken!==broken) {
+      const displayedTiles = previewMode ? intactTiles : broken;
+      if(tilesMesh && displayedBroken!==displayedTiles) {
         let count=0;
         for (let i=0;i<layerSize*3;i++) {
-          if (broken.has(i)) continue;
+          if (displayedTiles.has(i)) continue;
           pose.position.set(tileX(i)-origin.x,tiles.levels[Math.floor(i/layerSize)]-.25,tileZ(i));
           pose.scale.set(tiles.size-.025,.50,tiles.size-.025);
           pose.updateMatrix();
@@ -239,26 +251,40 @@
         }
         tilesMesh.count=count;
         tilesMesh.instanceMatrix.needsUpdate=true;
-        displayedBroken=broken;
+        displayedBroken=displayedTiles;
       }
       for (const team of Object.keys(teams)) if (markers[team]) {
-        markers[team].visible=round.mode==='beds'?round.beds[team]:!round.carriers[team];
+        markers[team].visible=Boolean(previewMode) || (round.mode==='beds'?round.beds[team]:!round.carriers[team]);
       }
     }
 
     function floorAt(x,z,foot) {
-      if (round.mode!=='dig') return origin.y;
+      if (fieldMode()!=='dig') return origin.y;
       for(let level=2;level>=0;level--) {
         const y=origin.y+tiles.levels[level];
         const index=tileAt(x,z,level);
-        if(foot>=y-.32 && index>=0 && !broken.has(index)) return y;
+        if(foot>=y-.32 && index>=0 && (previewMode || !broken.has(index))) return y;
       }
       return origin.y-4.5;
     }
 
-    function collides(x,z,radius) {
+    function collides(x,z,radius,mode=fieldMode()) {
       if (Math.abs(x-origin.x)>width/2-radius || Math.abs(z)>depth/2-radius) return true;
-      return (cover[round.mode]||[]).some(([cx,cz,w,d])=>Math.abs(x-origin.x-cx)<w/2+radius && Math.abs(z-cz)<d/2+radius);
+      return (cover[mode]||[]).some(([cx,cz,w,d])=>Math.abs(x-origin.x-cx)<w/2+radius && Math.abs(z-cz)<d/2+radius);
+    }
+
+    function cameraFraction(x, y, z, lookX, lookY, lookZ) {
+      const fraction = SnowVillageFestival.cameraClearance(cameraSolids, x, y, z, lookX, lookY, lookZ);
+      if (fieldMode() !== 'dig' || lookY === y) return fraction;
+      let best = fraction;
+      for (const [level, height] of tiles.levels.entries()) {
+        const plane = origin.y + height + (lookY < y ? -0.68 : 0.18);
+        const t = (plane - lookY) / (y - lookY);
+        if (t <= 0 || t >= best) continue;
+        const key = tileAt(THREE.MathUtils.lerp(lookX, x, t), THREE.MathUtils.lerp(lookZ, z, t), level);
+        if (key >= 0 && (previewMode || !broken.has(key))) best = t;
+      }
+      return best;
     }
 
     const me = () => round.players[api.id()];
@@ -315,7 +341,7 @@
       const steps=Math.ceil(dist(from,to)/.4);
       for(let i=1;i<steps;i++) {
         const u=i/steps;
-        if(collides(from.x+(to.x-from.x)*u,from.z+(to.z-from.z)*u,.05)) return false;
+        if(collides(from.x+(to.x-from.x)*u,from.z+(to.z-from.z)*u,.05,round.mode)) return false;
       }
       return true;
     }
@@ -457,8 +483,14 @@
     const health=ui.hud.querySelector('[data-arena-hp]');
     const fill=ui.hud.querySelector('[data-arena-fill]');
     const actionButton=ui.hud.querySelector('[data-arena-action]');
+    const previewButton=ui.modal.querySelector('[data-arena-preview]');
+    const previewSelect=ui.modal.querySelector('[data-arena-preview-mode]');
+    const previewControls=previewButton.closest('.festival-row');
+    const exitButton=ui.modal.querySelector('[data-arena-leave]');
     const hint=ui.hud.querySelector('[data-arena-hint]');
     setOptions(modeSelect,Object.entries(modes).map(([key,[label]])=>[key,label]));
+    setOptions(previewSelect,Object.entries(modes).map(([key,[label]])=>[key,label]));
+    previewSelect.value='duel';
     setOptions(weaponSelect,Object.entries(weapons).map(([key,[label]])=>[key,label]));
     gearSelects.forEach(select=>setOptions(select,Object.entries(armor).map(([key,[label]])=>[key,label])));
     function sendKit() {
@@ -475,7 +507,21 @@
     startButton.addEventListener('click',()=>message('start'));
     nextButton.addEventListener('click',()=>message('reset'));
     ui.modal.querySelector('[data-arena-close]').addEventListener('click',()=>{ ui.modal.hidden=true; });
-    ui.modal.querySelector('[data-arena-leave]').addEventListener('click',()=>exit());
+    exitButton.addEventListener('click',exit);
+    previewButton.addEventListener('click',() => {
+      if (active || !Object.hasOwn(modes,previewSelect.value)) return;
+      previewMode=previewSelect.value;
+      build(previewMode);
+      terrainVisibility();
+      stage.visible=true;
+      projectile.visible=false;
+      shotTime=0;
+      ui.modal.hidden=true;
+      api.teleport(spawnAt('red',previewMode,1));
+      setText(score,'单人看地图 · '+modes[previewMode][0]);
+      setText(hint,modes[previewMode][1]);
+      refresh();
+    });
     ui.hud.querySelector('[data-arena-menu]').addEventListener('click',()=>open());
     actionButton.addEventListener('click',act);
 
@@ -487,6 +533,14 @@
       ui.modal.querySelector('[data-arena-close]').focus({preventScroll:true});
     }
     function exit() {
+      if (previewMode) {
+        previewMode=null;
+        stage.visible=false;
+        ui.modal.hidden=true;
+        api.leave();
+        refresh();
+        return;
+      }
       leftSerial=round.serial;
       if(me()) message('exit');
       if(active) api.leave();
@@ -496,8 +550,9 @@
       ui.modal.hidden=true;
     }
     function clear() {
-      if(active) api.leave();
+      if(active || previewMode) api.leave();
       active=false;
+      previewMode=null;
       seenSpawn=-1;
       seenShot=0;
       seenHit=0;
@@ -512,6 +567,8 @@
     }
     function refresh() {
       const own=me(), isHost=api.host(), connected=api.connected(), lobby=round.phase==='lobby';
+      previewControls.hidden=active;
+      setText(exitButton,previewMode?'返回雪村':'退出比赛');
       modeSelect.value=round.mode;
       modeSelect.disabled=!isHost || !lobby;
       const gearAllowed=lobby && round.mode!=='dig' && round.mode!=='snow';
@@ -529,7 +586,9 @@
         Object.entries(teams).map(([team,name])=>name+' · '+(Object.values(round.players)
           .filter(p=>p.team===team).map(p=>p.name).join('、') || '等待加入')).join('　|　')+
           (round.phase==='done' ? '　·　'+(teams[round.winner] ? teams[round.winner]+'获胜' : '平局') : ''));
-      ui.hud.hidden=!active;
+      ui.hud.hidden=!active && !previewMode;
+      health.parentElement.hidden=Boolean(previewMode);
+      actionButton.hidden=Boolean(previewMode);
     }
 
     function act() {
@@ -578,6 +637,7 @@
       if(api.host() && now>=nextSend && playerIds().length) publish();
       const own=me(), shouldEnter=!!own && round.phase!=='lobby' && round.serial!==leftSerial;
       if(shouldEnter && !active) {
+        previewMode=null;
         active=true;
         seenSpawn=-1;
         seenShot=0;
@@ -661,9 +721,11 @@
         return group;
       }
       const teamMat=p.team==='red'?red:blue;
-      const colorMark=mount(avatar.bodyPivot,0,.90,.34);
-      slab(colorMark,0,0,0,.31,.084,.08,teamMat);
       const [head,body,legs,boots]=p.kit.gear;
+      const depth = { snowman:.34, elf:.25, gingerbread:.15, penguin:.31, santa:.40,
+        polarbear:.37, deerboy:.29, treesprite:.32 }[avatar.rigType] || .33;
+      const colorMark=mount(avatar.bodyPivot,0,.90,depth+(body==='none'?.025:.092));
+      slab(colorMark,0,0,0,.29,.078,.031,teamMat);
       if(head!=='none') {
         const h={snowman:1.55,elf:1.43,gingerbread:1.45,penguin:1.38,santa:1.45,polarbear:1.38,deerboy:1.48,treesprite:1.76}[avatar.rigType] || 1.45;
         const shell=mount(avatar.bodyPivot,0,h,0);
@@ -675,8 +737,8 @@
       }
       if(body!=='none') {
         const jacket=mount(avatar.bodyPivot,0,.86,0);
-        slab(jacket,0,0,.37,.50,.32,.10,gearMaterial(body));
-        slab(jacket,0,0,-.34,.47,.28,.09,gearMaterial(body));
+        slab(jacket,0,0,depth+.031,.50,.32,.095,gearMaterial(body));
+        slab(jacket,0,0,-depth-.021,.47,.28,.086,gearMaterial(body));
         for(const arm of [avatar.leftArm,avatar.rightArm]) {
           const shoulder=mount(arm,0,-.045,0);
           slab(shoulder,0,0,0,.24,.20,.25,gearMaterial(body));
@@ -697,8 +759,9 @@
       if(objective) slab(mount(avatar.bodyPivot,0,.82,-.49),0,0,0,.38,.38,.34,warm);
     }
 
-    return { open,exit,clear,receive,tick,dress,act,floorAt,collides,
-      active:()=>active, showing:()=>!ui.modal.hidden, player:(id)=>round.players[id],
+    return { open,exit,clear,receive,tick,dress,act,floorAt,collides,cameraFraction,
+      active:()=>active || Boolean(previewMode), playing:()=>active, previewing:()=>Boolean(previewMode),
+      showing:()=>!ui.modal.hidden, player:(id)=>round.players[id],
       remoteLeft:(id)=>{if(api.host()) command(id,{action:'disconnect'});},
       closeMenu:()=>{ui.modal.hidden=true;} };
   }

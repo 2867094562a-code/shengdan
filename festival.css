@@ -189,6 +189,22 @@
   pointer-events: none;
 }
 .ski-touch-controls > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.ski-touch-controls .ski-touch-actions { justify-content: flex-end; }
+body.joystick-right .ski-touch-controls { flex-direction: row-reverse; }
+body.joystick-right .ski-touch-controls .ski-touch-actions { justify-content: flex-start; }
+#ski-joystick-slot { flex: 0 0 auto; }
+#ski-joystick-slot .joystick-zone {
+  width: clamp(88px, 24vw, 104px);
+  height: clamp(88px, 24vw, 104px);
+  background: #142c49e0;
+  border-color: #a8deef99;
+}
+#ski-joystick-slot .joystick-knob {
+  width: 40px;
+  height: 40px;
+  background: radial-gradient(circle at 33% 28%, #e7faff, #65afcf 72%, #3d7496);
+  border-color: #e0f5ff;
+}
 .ski-touch-controls button, #festival-touch-interact, #ski-touch-exit { pointer-events: auto; background: #17283bed; }
 .ski-touch-controls button { min-width: 49px; min-height: 49px; touch-action: none; }
 .ski-touch-controls button[aria-pressed="true"] { color: #0d2534; background: #b0e5f5; }
@@ -264,6 +280,7 @@ body.skiing:not(.hud-hidden) #ski-touch-exit {
   .festival-hud { top: max(47px, env(safe-area-inset-top)); }
   #ski-trick-feedback:not([hidden]) { top: max(96px, calc(84px + env(safe-area-inset-top))); }
   .ski-touch-controls { bottom: max(54px, calc(44px + env(safe-area-inset-bottom))); }
+  #ski-joystick-slot .joystick-zone { width: 82px; height: 82px; }
   body.skiing:not(.hud-hidden) #ski-touch-exit { bottom: max(108px, calc(96px + env(safe-area-inset-bottom))); }
   #festival-touch-interact { bottom: max(118px, env(safe-area-inset-bottom)); }
   .festival-card { padding: 10px 14px; }
